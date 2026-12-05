@@ -1,0 +1,36 @@
+# P040 FIX-R2 — TASK.md (coordinator state, resume from here)
+
+## Status: IN PROGRESS — P0 fix implemented + unit tests pass; verify:offline re-run in flight
+
+- R2 verdict: FAIL, P0×1 (P0-R2-01 doctor LiteLLM import fetches remote cost map), P1×0, P2×2 non-blocking. Full text: `~/workspace/P040_R2_VERDICT.md`.
+- R2 identity: source freeze `0641d13`, final freeze `65c06c12308a7cc6b15c568f0b62a394ddbf716a`, ZIP 4,574,456 B SHA-256 `fcfea69ab36bf3cf798bdaa2a8d4e5c52da482bfebe9e9529f90d241f820adec`, 411 files, bundle 8,229,147 B SHA-256 `c0231d80f0a9a36f9ac984d569ba44934ff99851bb46c452d9e806644d96678a`.
+- R3 goes in the SAME conversation `c/6b0c19b0-3c58-83ed-af81-fe0d34ea1c33` (2/5 rounds used). Main chat sends R3; this coordinator does NOT send anything to GPT.
+- Rules: no source/fixture/golden/capture changes beyond the P0 fix + its regression test. runHash `d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c` and determinism hash `cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b` must stay UNCHANGED; if they move, STOP and report why. No GitHub push (needs Sam's approval, only after a PASS). No edit to historical handoff records.
+
+## Done (2026-12-04 ~22:26–22:36 GMT)
+
+1. **P0 fix** — `04_source/src/cli/doctor.ts`: new exported `doctorEnv()` (copies process.env, deletes 6 proxy vars, sets NO_PROXY/no_proxy `localhost,127.0.0.1,::1`, FORCES `LITELLM_LOCAL_MODEL_COST_MAP=true`). `realCommandRunner` passes `env: doctorEnv()`. Header comment records the P0. Adapter `sanitizedEnv()` (`04_source/src/adapters/litellm/litellm-adapter.ts:163`) untouched; tests pin the two agreeing. Only two venv-python spawn sites in the tree: adapter (already sanitized) + doctor.
+2. **verify:offline extended** — `04_source/scripts/verify-offline.mjs`: second strace phase running `node scripts/provider-contract.mjs doctor`; requires doctor exit 0 + "doctor PASS", zero non-loopback connects, zero external-hostname hits; recorded in audit JSON under `doctor:`; `externalRequests` includes the doctor phase. `parseStraceLog()` now takes a path argument. 120s budget still applies to core suite only.
+3. **Regression tests** — `04_source/src/cli/cli.test.ts`: 3 new tests (18 total, was 15): realCommandRunner env contract under hostile parent env; doctorEnv vs sanitizedEnv agreement; real doctor through the built CLI with hostile parent env exits 0. Honest limitation (in test comment + PROGRESS): vitest pins the env contract deterministically; the OS-level zero-external-connect proof is the `verify:offline` doctor phase, NOT the tests (in this VM doctor passed 8/8 pre-fix even under a dead proxy — the fetch fails fast; the P0 is the fetch ATTEMPT, proven by the clean-room failure).
+4. Build, lint, typecheck pass. `npx vitest run src/cli/cli.test.ts`: **18/18 pass** (hostile-env real doctor 8.2s).
+5. **verify:offline run 1 (~22:29–22:32)**: live core suite PASS 28 PASS / 2 NOT_APPLICABLE, runHash `d975d0d5…` UNCHANGED ✓. Doctor phase: exit 0, doctor PASS 8/8, **0 strace connects, 0 external hostname hits** ✓ — P0 fix PROVEN at OS level. BUT the gate reported FAIL on one item: **live suite wall time 124.3s > 120s budget** (FIX-R1: 108.7s). Suite's own reported time was 110.6s (within budget); the outer wall time includes strace + build overhead. Cause is environmental slowness (VM under severe memory pressure; bridge dying ~every 5 min; VM restarted 21:53), NOT the fix — the doctor phase runs AFTER the core suite and cannot affect its wall time. **Re-run in flight** (session proc_413737271b6a, log `03_tasks/handoffs/P040-FIX-R2/verify-offline-rerun.log`): if it passes <120s, record the variance; if it fails again ~124s, record as environmental budget miss with the suite's own 110.6s within budget — DO NOT weaken the gate to make it pass.
+6. **HOW_TO_REPRODUCE.md §3 updated** (in untracked `08_release/` only — NOT in the freeze/ZIP): the FIX-R1 workaround note replaced — doctor now sets the var itself; the shell var is no longer needed for doctor; the pytest gate line still sets it for in-process litellm imports.
+
+## Toolchain (verified this session)
+- Node v24.22.1, Python 3.12.3, npm 10.9.4, strace present.
+- **pytest is NOT installed system-wide** (VM reboots wipe it) — reinstall before the pytest gate, per the FIX-R1 note (pytest==9.2.0 into the venv from warm pip cache, then system-wide).
+
+## Remaining steps (in order)
+1. Confirm verify:offline re-run (see log above). Then full gate re-run on the compliant toolchain with raw log `gates-fix-r2.log` (reuse FIX-R1 `03_tasks/handoffs/P040-FIX-R1/run-gates.sh` chunks: fast, cli-e2e, py, live, offline, privacy — adapt paths/log name; capture exit codes WITHOUT piping, the `| tail` pipeline masks them).
+2. Source freeze S3: commit all fixes; `git rm --cached -r 08_release` per ADR-021 (08_release stays out of the frozen tree).
+3. Regenerate REVIEW_INDEX.md + packs from S3 with an adapted `gen_index.py` (PREV_FREEZE `65c06c1`; freeze the 37-row FIX-R1 appendix as a static list — paths/who/what extracted from the R2 index — with hashes computed at runtime from the indexed commit; add a new FIX-R2 appendix computed as runtime diff `65c06c1`→S3; adapt `verify-index.py` check 5 to cover T013 + static FIX-R1 + runtime FIX-R2 appendices); verify 0-mismatch vs S3.
+4. Final freeze F3 (diff S3→F3 == exactly the 3 generated review files); ZIP = `git archive` of F3; regenerate manifest/SHA256SUMS/notes/docs with the F3 identity (adapt `build-release-r2.py` → `build-release-r3.py`; release-source-set count assertion 138 should still hold — FIX-R2 modifies existing files, adds no new source files — but verify; SBOM unchanged, no dependency changes); create the Git bundle; run the stale-freeze sweep (stop if any current-identity claim still names the old freeze `65c06c1` / `fcfea69a…`).
+5. Clean-room from the F3 ZIP (adapt FIX-R1 `run-cleanroom.sh`; must be GREEN, including the doctor check with NO env var set — this is the clean-room proof of the P0 fix).
+6. Drive 08_release folder `1PioyWaJHscQH2V8yXIKzMozfVfK9LLJI`: pull latest + diff BEFORE syncing (Drive is authoritative, GPT also writes there), rename R2 files `SUPERSEDED-pre-r3-*` (IDs + MD5s unchanged), upload new ZIP/bundle/manifest/SHA256SUMS/index/packs, update docs in place, verify by fresh listing (MD5+size) + ZIP download-back matching SHA-256.
+7. Deliver R3 draft at `~/workspace/P040_R3_DRAFT.md` (same format as the R2 draft) + completion report at `03_tasks/handoffs/P040-FIX-R2/RESULT.md` + gates/clean-room logs; update PROGRESS.md; paperwork commits.
+
+## Key paths
+- Checkpoint: `03_tasks/handoffs/P040-FIX-R2/PROGRESS-FIX-R2.md` (§1 partially done)
+- FIX-R1 scripts to reuse: `03_tasks/handoffs/P040-FIX-R1/` (gen_index.py, verify-index.py, build-release-r2.py, run-gates.sh, run-cleanroom.sh)
+- Drive CLI: `/opt/hatch/bin/hatch_gws_cli` — download `drive files get --params '{"fileId":"<id>","alt":"media"}' --output <path>`; update in place `drive files update --params '{"fileId":"<id>"}' --upload <path>`; renames via `--json` body.
+- Honest caveats: Windows NOT_TESTED; no vulnerability scan (npm audit egress-blocked 403 — do not claim one); Vercel strict:true and LiteLLM F-12 accepted limitations.

@@ -1,0 +1,17 @@
+04_source/adapters/litellm-python/s0_runner.py
+04_source/adapters/litellm-python/tests/test_s0_litellm.py
+04_source/package.json
+04_source/scripts/verify-s0.mjs
+04_source/src/mock-provider/mock-provider.ts
+04_source/src/s0/adapters.ts
+04_source/src/s0/s0-types.ts
+04_source/src/s0/verify-s0.ts
+07_evidence/s0/S0_REPORT.md
+07_evidence/s0/captures/litellm-zai.json
+07_evidence/s0/captures/openai-node.json
+07_evidence/s0/captures/vercel-ai-anthropic.json
+07_evidence/s0/network-audit.json
+07_evidence/s0/s0-report.json
+07_evidence/s0/strace-connect.log
+07_evidence/s0/verify-s0.log
+PROGRESS.md

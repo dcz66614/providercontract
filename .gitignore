@@ -1,0 +1,6 @@
+# Vitest writes its cache under node_modules/.vitest-cache below the
+# --root when the contract tests run (test:oracle); it is regenerable
+# and never committed. The 04_source/.gitignore covers 04_source's own
+# node_modules; this covers the project root.
+node_modules/
+dist-web/

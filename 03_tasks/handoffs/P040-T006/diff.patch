@@ -1,0 +1,4581 @@
+diff --git a/00_control/DECISIONS.md b/00_control/DECISIONS.md
+index 2574feb..81366df 100644
+--- a/00_control/DECISIONS.md
++++ b/00_control/DECISIONS.md
+@@ -298,3 +298,75 @@ freeze time were resolved here first — never by guessing in the Oracle
+   64000` — the model capability table lists `claude-sonnet-4-5`
+   `maxOutputTokens: 64e3`, and every T005 wire body carries
+   `max_tokens: 64000` on both paths.
++
++## ADR-008 — ADR-001 resolved: pinned litellm 1.112.1 is NATIVE_PASSTHROUGH for `zai` + `json_schema` (2026-12-04, T006)
++
++- **Context:** ADR-001 left `litellm-zai` + `json_schema` CONDITIONAL
++  with three allowed resolutions (`NATIVE_PASSTHROUGH`,
++  `EMULATED_TOOL_FALLBACK`, `EXPLICIT_UNSUPPORTED`) and required T006
++  to determine empirically which one pinned litellm 1.112.1 produces.
++  S0 had proved only `json_object` forwarding; the book's failure seed
++  (LiteLLM #37720, still Open) is about `response_format` being
++  silently dropped.
++- **Decision (determined, not assumed):** The resolution is
++  **NATIVE_PASSTHROUGH**. Loopback probe (T006, real
++  `litellm.completion()`, model `zai/glm-5.3`, mock on 127.0.0.1):
++  `json_schema` basic, nested and `strict:false` intents each produced
++  exactly one `POST /chat/completions` whose body carries
++  `response_format: {type: "json_schema", json_schema: {name, strict,
++  schema}}` verbatim — name, strict flag and schema body all intact,
++  no tool fallback, no local rejection, no silent drop. `json_object`
++  and `json_tool` (`tools` + forced `tool_choice`) also forward
++  verbatim. The 400 case is a *provider* outcome, not a local one:
++  when the mock returns HTTP 400 with
++  `code: "unsupported_response_format"`, litellm raises
++  `litellm.BadRequestError` (`ZaiException`, `status_code` 400), which
++  the runner normalises to `EXPLICIT_UNSUPPORTED` — that is the
++  resolution the boundary fixture pins, and it is reached through the
++  provider's error, not through litellm refusing the call itself.
++- **Pre-change SHA-256:** no fixture or golden change (the golden
++  already records the NATIVE_PASSTHROUGH wire shape as its primary
++  contract; the probe confirms it, it does not correct it).
++- **Consequence:** T008 may accept `NATIVE_PASSTHROUGH` for all seven
++  `litellm-zai` + `json_schema` fixtures. A silent drop of
++  `response_format` remains a `CONTRACT_VIOLATION` in every case — the
++  runner's per-fixture checks assert the field is present, so a future
++  litellm version that drops it fails loudly instead of passing.
++  `strict:true` / `strict:false` are both forwarded verbatim (unlike
++  the Vercel adapter's D5 drop in ADR-007).
++
++## ADR-009 — `litellm-zai` NESTED oracle name corrected to `contact_summary` (2026-12-04, T006)
++
++- **Context:** Same class as ADR-004 (OpenAI NESTED). The frozen
++  oracle for `LITELLM-ZAI-JSONSCHEMA-NESTED-01` contradicts its own
++  intent. The fixture's `intent.schemaName` is `"contact_summary"`
++  (and the schema itself carries `"title": "ContactSummary"`), but the
++  fixture's request assertion (`$.response_format.json_schema.name` ==
++  `"answer"`) and the golden contract body
++  (`response_format.json_schema.name` == `"answer"`) were copied
++  verbatim from `LITELLM-ZAI-JSONSCHEMA-BASIC-01`, whose intent
++  schemaName genuinely is `"answer"`. Probe evidence (T006 loopback
++  capture of the nested fixture): litellm forwards the name verbatim,
++  so the faithful wire request carries `"contact_summary"` — judging
++  it against the copied oracle would be a false CONTRACT_VIOLATION.
++  All nine other litellm-zai fixtures are consistent (their intents
++  all declare schemaName `"answer"`).
++- **Decision:** Correct exactly two values, both `"answer"` ->
++  `"contact_summary"`: (1) the `body-path-equals` assertion on
++  `$.response_format.json_schema.name` in
++  `05_tests/fixtures/clean/litellm-zai-jsonschema-nested-01.json`;
++  (2) the `response_format.json_schema.name` field of the
++  `LITELLM-ZAI-JSONSCHEMA-NESTED-01` contract in
++  `05_tests/golden/litellm-zai.json`. No other field, fixture, or
++  golden changes. The runner sends `intent.schemaName` verbatim for
++  every fixture; T008 compares against the corrected golden.
++- **Pre-change SHA-256:** fixture
++  `44cdb5173e7bcac433b4e42b72591eb5f42073f8b33e1bf466dcf439e7811e85`;
++  golden
++  `e666fa31cd51f98c95c655046102690b1715e9c4596e1c81daa9709f7d4d2598`.
++  Post-change hashes are recorded in the T006 handoff SHA256SUMS.
++- **Consequence:** `npm run test:fixtures` still validates 30/30
++  (the validator does not cross-check name vs. schemaName — that gap
++  is noted for T008, not silently patched here); the T006 adapter
++  tests judge NESTED against the corrected oracle and pass on the
++  faithful wire request.
+diff --git a/03_tasks/handoffs/P040-T006/BASE_COMMIT.txt b/03_tasks/handoffs/P040-T006/BASE_COMMIT.txt
+new file mode 100644
+index 0000000..dd096b1
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T006/BASE_COMMIT.txt
+@@ -0,0 +1 @@
++1c3f270
+diff --git a/03_tasks/handoffs/P040-T006/TASK.md b/03_tasks/handoffs/P040-T006/TASK.md
+new file mode 100644
+index 0000000..a01f6e1
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T006/TASK.md
+@@ -0,0 +1,37 @@
++# P040-T006 — TASK.md
++
++- **TASK_ID:** P040-T006
++- **Title:** LiteLLM Z.AI Adapter (7h)
++- **BASE_COMMIT:** 1c3f270
++- **Workdir:** `/home/hatch/workspace/projects/P040-providercontract/`
++- **Spec:** `01_project_book/PROJECT_BOOK.md` 1.0.0 (§1.4 LiteLLM #37720 seed + §3.3 Z.AI json_schema contract) and `02_implementation_plan/IMPLEMENTATION_PLAN.md` (plan §5 task card P040-T006; §4.4 Python runner JSONL contract)
++- **Inputs read:** `03_tasks/handoffs/P040-T001/RESULT.md`, `.../P040-T002/RESULT.md`, `.../P040-T003/RESULT.md`, `.../P040-T004/RESULT.md`, `.../P040-T005/RESULT.md` (T004/T005 are the model for adapter structure, test style, evidence layout); frozen types `04_source/src/core/types.ts`, `04_source/src/core/fixture-schema.ts`; fixtures `05_tests/fixtures/clean/litellm-zai-*.json` (10) + goldens in `05_tests/golden/`; S0 evidence `07_evidence/s0/` (litellm-zai proven: POST /chat/completions with response_format json_object, parsed {"answer":"yes"}; S0 runner `04_source/adapters/litellm-python/s0_runner.py` + `tests/test_s0_litellm.py` — the real `runner.py` stub is still unimplemented and is this task's to build); decisions `00_control/DECISIONS.md` (ADR-001/002/003/004/005/006/007).
++
++## Job (T006 only)
++
++1. Implement the LiteLLM Python runner under `04_source/adapters/litellm-python/runner.py` using the REAL `litellm.completion()` (pinned litellm 1.112.1, Python 3.12.3) via the public `api_base` pointing at the local Mock Provider on 127.0.0.1, driven through the JSONL stdin/stdout protocol in plan §4.4 (input: one synthetic fixture + loopback endpoint + fake API key + adapter profile; output: one `WireObservation` or structured `HARNESS_ERROR`; non-zero exit must fail the upper run verdict, never swallow an error into success).
++2. Cover the 10 litellm-zai fixtures: `response_format` forwarding (json_schema / json_object), explicit unsupported, and `json_tool` `tools` / `tool_choice` paths. Capture the actual request bodies.
++3. The decisive question is ADR-001: litellm `json_schema` is CONDITIONAL with three allowed resolutions — determine empirically which one pinned litellm 1.112.1 produces (supported native / supported tool fallback / explicit unsupported) and record it; a SILENT DROP of `response_format` must be identified as `CONTRACT_VIOLATION`, never passed. The boundary fixture pins the EXPLICIT_UNSUPPORTED resolution (HTTP 400, LiteLLM #37720 class).
++4. Add Python tests + the `test:adapter:litellm` npm script (which drives the Node-side contract tests against the Python runner). Capture samples under `07_evidence/` as needed.
++5. Judge every applicable fixture against its golden contract. Do NOT change fixture oracles without an ADR.
++
++## Carry-forward environment facts (verified by T001/T002)
++
++- Set `LITELLM_LOCAL_MODEL_COST_MAP=true` in the runner: `import litellm` otherwise attempts a remote fetch of the model cost map from raw.githubusercontent.com.
++- The VM's `no_proxy` contains bracketed IPv6 entries (`[::1]`) that httpx 0.29.0 cannot parse — every `httpx.Client()` fails with `Invalid port: ':1]'` until `*_PROXY` vars are removed and `no_proxy` is set unbracketed. Fix by env config only (no monkeypatch).
++- Bare `python` does NOT exist on this VM — use `python3` or the venv's python in every command and script.
++- `litellm.__version__` does not exist in 1.112.1 — use `importlib.metadata.version("litellm")` for version reporting.
++- pytest is reboot-fragile: a VM reboot wipes the system-wide pytest install — after any reboot, re-run `python3 -m pip install --break-system-packages pytest` before the pytest acceptance command.
++- Frozen synthetic prompt is `"Answer with JSON."` — use it for all adapter runs.
++- VM memory is TIGHT (~150 MB free): run steps serially.
++
++## Hard constraints (observed)
++
++- Do NOT modify Node public types, the other two adapter directories, spec files, P018/P039 files, third-party site-packages, or any real user file. Only fix my own runner / transport — if requests can only be observed via a private monkeypatch, that is the S0 STOP rule: report STOP, do not fake it.
++- No real model / real API key / real egress / private monkeypatch / unpublished internal API / modifying third-party SDK source. Fake key only. Loopback only.
++- ABSOLUTE paths only.
++
++## Acceptance
++
++- `python3 -m pytest adapters/litellm-python/tests -q` (run from `04_source/`)
++- `npm run test:adapter:litellm`
+diff --git a/03_tasks/handoffs/P040-T006/changed_files.txt b/03_tasks/handoffs/P040-T006/changed_files.txt
+new file mode 100644
+index 0000000..7c3ef67
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T006/changed_files.txt
+@@ -0,0 +1,13 @@
++00_control/DECISIONS.md
++04_source/adapters/litellm-python/runner.py
++04_source/adapters/litellm-python/tests/test_runner.py
++04_source/package.json
++04_source/src/adapters/litellm/README.md
++04_source/src/adapters/litellm/litellm-adapter.test.ts
++04_source/src/adapters/litellm/litellm-adapter.ts
++05_tests/fixtures/clean/PROVENANCE.md
++05_tests/fixtures/clean/litellm-zai-jsonschema-nested-01.json
++05_tests/golden/litellm-zai.json
++07_evidence/t006/T006_REPORT.md
++07_evidence/t006/litellm-adapter-captures.json
++07_evidence/t006/litellm-runner-captures.json
+diff --git a/03_tasks/handoffs/P040-T006/commands.txt b/03_tasks/handoffs/P040-T006/commands.txt
+new file mode 100644
+index 0000000..2bb3009
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T006/commands.txt
+@@ -0,0 +1,8 @@
++python3 -m pytest adapters/litellm-python/tests -q
++npm run test:adapter:litellm
++npm run test:fixtures
++npm run typecheck
++npm run build
++npm run test:adapter:openai
++npm run test:adapter:vercel-anthropic
++npm run verify:s0
+diff --git a/03_tasks/handoffs/P040-T006/exit_codes.txt b/03_tasks/handoffs/P040-T006/exit_codes.txt
+new file mode 100644
+index 0000000..1bdd66a
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T006/exit_codes.txt
+@@ -0,0 +1,8 @@
++python3 -m pytest adapters/litellm-python/tests -q => 0
++npm run test:adapter:litellm => 0
++npm run test:fixtures => 0
++npm run typecheck => 0
++npm run build => 0
++npm run test:adapter:openai => 0
++npm run test:adapter:vercel-anthropic => 0
++npm run verify:s0 => 0
+diff --git a/03_tasks/handoffs/P040-T006/stderr.log b/03_tasks/handoffs/P040-T006/stderr.log
+new file mode 100644
+index 0000000..f3dffad
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T006/stderr.log
+@@ -0,0 +1,8 @@
++=== python3 -m pytest adapters/litellm-python/tests -q ===
++=== npm run test:adapter:litellm ===
++=== npm run test:fixtures ===
++=== npm run typecheck ===
++=== npm run build ===
++=== npm run test:adapter:openai ===
++=== npm run test:adapter:vercel-anthropic ===
++=== npm run verify:s0 ===
+diff --git a/03_tasks/handoffs/P040-T006/stdout.log b/03_tasks/handoffs/P040-T006/stdout.log
+new file mode 100644
+index 0000000..0b48119
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T006/stdout.log
+@@ -0,0 +1,113 @@
++=== python3 -m pytest adapters/litellm-python/tests -q ===
++...................                                                      [100%]
++19 passed in 92.76s (0:01:32)
++=== npm run test:adapter:litellm ===
++
++> provider-contract@0.1.0 test:adapter:litellm
++> vitest run src/adapters/litellm/litellm-adapter.test.ts
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 80966[2mms[22m[39m
++   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 6509[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 7101[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 6492[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 5960[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 5716[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 5771[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 5940[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 5985[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6089[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 5921[2mms[22m[39m
++     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 5990[2mms[22m[39m
++     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6173[2mms[22m[39m
++     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7283[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
++[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
++[2m   Start at [22m 08:05:19
++[2m   Duration [22m 81.47s[2m (tests 100%)[22m
++
++=== npm run test:fixtures ===
++
++> provider-contract@0.1.0 test:fixtures
++> vitest run src/core/fixture-validation.test.ts
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 82[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
++[2m      Tests [22m [1m[32m25 passed[39m[22m[90m (25)[39m
++[2m   Start at [22m 08:06:42
++[2m   Duration [22m 486ms[2m (tests 42%, import 28%, transform 25%, worker 4%)[22m
++
++=== npm run typecheck ===
++
++> provider-contract@0.1.0 typecheck
++> tsc --noEmit -p tsconfig.json
++
++=== npm run build ===
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json
++
++=== npm run test:adapter:openai ===
++
++> provider-contract@0.1.0 test:adapter:openai
++> vitest run src/adapters/openai/openai-adapter.test.ts
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 110[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
++[2m      Tests [22m [1m[32m13 passed[39m[22m[90m (13)[39m
++[2m   Start at [22m 08:06:53
++[2m   Duration [22m 1.21s[2m (import 79%, tests 14%, transform 5%, worker 1%)[22m
++
++=== npm run test:adapter:vercel-anthropic ===
++
++> provider-contract@0.1.0 test:adapter:vercel-anthropic
++> vitest run src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 195[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
++[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
++[2m   Start at [22m 08:06:55
++[2m   Duration [22m 1.09s[2m (import 68%, tests 25%, transform 6%, worker 1%)[22m
++
++=== npm run verify:s0 ===
++
++> provider-contract@0.1.0 verify:s0
++> node scripts/verify-s0.mjs
++
++[verify:s0] building (npm run build) ...
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json
++
++[verify:s0] strace connect audit: available
++[s0] P040 S0 verification started 2026-12-04T08:07:03.437Z
++[s0] base commit 1c3f2705331cae3e509572d2248bcc428bd7ed47
++[s0] fake key in use (never real): sk-fake-...
++[s0] mock provider listening on http://127.0.0.1:41323 (127.0.0.1 only)
++[s0] openai-node: error=none parsed="{\"answer\":\"yes\"}"
++[s0] vercel-ai-anthropic: error=none parsed="{\"answer\":\"yes\"}"
++[s0] litellm-zai: sdk=1.112.1 error=none parsed="{\"answer\":\"yes\"}"
++[s0] adapters captured+parsed: 3/3
++[s0] node fetch log: 2 request(s), 0 non-loopback
++[s0] status: S0 PASS
++[s0] evidence: /home/hatch/workspace/projects/P040-providercontract/07_evidence/s0
++[verify:s0] strace: 7 connect() calls, non-loopback targets: none
++[verify:s0] external-hostname hits in machine logs: 0
++[verify:s0] verifier exit=0, report status=S0 PASS
++[verify:s0] S0 PASS
+diff --git a/04_source/adapters/litellm-python/runner.py b/04_source/adapters/litellm-python/runner.py
+index c0e039a..a96a985 100644
+--- a/04_source/adapters/litellm-python/runner.py
++++ b/04_source/adapters/litellm-python/runner.py
+@@ -1,26 +1,443 @@
+-"""P040 ProviderContract — LiteLLM Python runner (T001 skeleton).
+-
+-Full implementation lands in T006. The runner will read one synthetic
+-fixture + loopback endpoint per line (JSONL) on stdin, call the real
+-``litellm.completion()`` public API with ``api_base`` pointed at the local
+-Mock Provider, and emit one WireObservation (or a structured
+-HARNESS_ERROR) per line on stdout.
+-
+-Hard rules (PROJECT_BOOK.md §6.2, §12):
+-- loopback only (127.0.0.1 / ::1); never a real provider, never a real key
+-  (only the fixed fake key from the fixture);
+-- no private monkeypatch, no unpublished internal LiteLLM API;
+-- non-zero exit on harness failure — never swallow an error as success.
++"""P040 ProviderContract — LiteLLM Python runner (T006).
++
++Drives the REAL ``litellm.completion()`` public API (pinned litellm
++1.112.1, Python 3.12.3) via the public ``api_base`` pointing at the local
++Mock Provider on 127.0.0.1. No private monkeypatch, no unpublished
++internal LiteLLM API, no real model, no real key (only the fixed fake key
++from the input line), loopback only.
++
++JSONL protocol (IMPLEMENTATION_PLAN.md §4.4): one input line on stdin,
++one output line on stdout.
++
++Input line::
++
++    {
++      "fixture": { ...ContractFixture... },   // adapter "litellm-zai"
++      "endpoint": "http://127.0.0.1:PORT",   // loopback Mock Provider
++      "api_key": "sk-fake-..."               // fake key only, never echoed
++    }
++
++Output line — success or provider outcome (exit 0)::
++
++    {
++      "adapter_id": "litellm-zai",
++      "fixture_id": "LITELLM-ZAI-...",
++      "sdk_name": "litellm",
++      "sdk_version": "1.112.1",
++      "response_status": 200,               // HTTP status (400 on a
++                                             // provider error raised
++                                             // by litellm)
++      "response_body": { ... },             // SDK-parsed response
++                                             // envelope (or the error
++                                             // envelope on failure)
++      "normalized_result": {
++        "content": ..., "refusal": ...,
++        "finish_reason": ..., "tool_calls": [...] | null
++      } | null,
++      "normalized_error": null | {
++        "category": "EXPLICIT_UNSUPPORTED" | "PROVIDER_ERROR",
++        "code": "400",                       // HTTP status as a string
++        "message_class": "BadRequestError"   // litellm exception name
++      },
++      "error": null
++    }
++
++Output line — harness failure (exit 1)::
++
++    {
++      "kind": "HARNESS_ERROR",
++      "adapter_id": "litellm-zai",
++      "fixture_id": "..." | null,
++      "error": {"type": "...", "message": "..."}
++    }
++
++Exit-code contract: a *provider* outcome — including the synthetic HTTP
++400 that pins the EXPLICIT_UNSUPPORTED resolution — is a fixture outcome,
++not a harness failure, so it exits 0 with ``normalized_error`` set (the
++same rule as the T004/T005 Node adapters, which return an observation
++with ``normalizedError`` instead of throwing on an SDK API error). A
++provider outcome is recognised only by a real HTTP response from the
++loopback mock (the attached response's request URL starts with the
++endpoint); litellm synthesises a fake 500 response for transport
++failures, so status alone is not enough — see ``_run_one``. A
++*harness* failure — bad input JSON, a non-loopback endpoint, an
++unreachable endpoint, a transport failure — emits a structured
++``HARNESS_ERROR`` line and exits non-zero; the error is never swallowed
++into a success observation.
++
++Mapping (intent -> litellm call, PROJECT_BOOK.md §6.1):
++- ``json_schema`` -> ``response_format: {type: "json_schema",
++  json_schema: {name, strict, schema}}`` with ``name`` taken verbatim
++  from ``intent.schemaName``. ADR-001 determination (T006 probe,
++  loopback capture): pinned litellm 1.112.1 forwards this intact —
++  NATIVE_PASSTHROUGH. No drop, no tool fallback, no local rejection.
++- ``json_object`` -> ``response_format: {type: "json_object"}``.
++- ``json_tool`` -> one function tool named after ``intent.schemaName``
++  with ``parameters`` = the intent schema, forced via ``tool_choice``
++  ``{type: "function", function: {name}}``. No ``response_format`` is
++  sent on this path. The frozen fixture intent carries no ``description``
++  field, so the tool description is the fixed synthetic string
++  "Return the answer as JSON." (the golden contract predicts exactly
++  this string; see DECISIONS.md D6 / D9 — the same rule as T004).
++
++``num_retries=0`` (a public ``litellm.completion`` parameter) so one
++fixture run produces exactly one wire request: the golden contract
++models one request per fixture, and a retried Provider Error would
++otherwise multiply the capture. This is call configuration, not a
++monkeypatch.
++
++Stdout discipline: litellm prints a "Give Feedback / Get Help" banner
++to stdout when a call raises (observed on the HTTP 400 path). The JSONL
++protocol requires stdout to carry exactly one JSON line per input line,
++so the ``litellm.completion()`` call runs with the runner's own stdout
++redirected to a throwaway buffer for the duration of the call (see
++``_run_one``); the buffer is discarded and only the protocol JSON line
++is ever printed. This touches no litellm code.
++
++Environment handling (plain configuration, set BEFORE importing litellm):
++- ``LITELLM_LOCAL_MODEL_COST_MAP=true`` so litellm never attempts its
++  remote model-cost-map fetch (T001 finding — otherwise runtime egress);
++- proxy variables are removed and ``NO_PROXY``/``no_proxy`` are set to
++  loopback-only WITHOUT brackets: httpx 0.29.0 cannot parse bracketed IPv6
++  entries such as ``[::1]`` in this VM's ``no_proxy`` and fails every
++  ``httpx.Client()`` construction with ``Invalid port: ':1]'``. The
++  runner therefore has no egress route at all.
+ """
+ 
+ from __future__ import annotations
+ 
++import json
++import os
+ import sys
+ 
++# --- environment sanitisation: MUST run before `import litellm` -----------
++os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "true"
++for _var in (
++    "HTTP_PROXY",
++    "HTTPS_PROXY",
++    "http_proxy",
++    "https_proxy",
++    "ALL_PROXY",
++    "all_proxy",
++):
++    os.environ.pop(_var, None)
++os.environ["NO_PROXY"] = "localhost,127.0.0.1,::1"
++os.environ["no_proxy"] = "localhost,127.0.0.1,::1"
++
++import contextlib
++import importlib.metadata  # noqa: E402
++import io  # noqa: E402
++
++ADAPTER_ID = "litellm-zai"
++SDK_NAME = "litellm"
++
++# Frozen synthetic prompt (PROJECT_BOOK.md §6.2 / core types.ts):
++# every adapter run uses exactly this prompt for fixture calls.
++SYNTHETIC_USER_PROMPT = "Answer with JSON."
++
++# Fixed synthetic tool description (D6 / D9): the frozen fixture intent
++# carries no `description` field, so every `json_tool` call uses this
++# string — exactly the value the frozen golden contract predicts.
++DEFAULT_TOOL_DESCRIPTION = "Return the answer as JSON."
++
++_LOOPBACK_MARKERS = ("127.0.0.1", "::1", "localhost")
++
++
++def litellm_version() -> str:
++    # litellm.__version__ does not exist in 1.112.1 (T001 finding).
++    return importlib.metadata.version("litellm")
++
++
++def _is_loopback(endpoint: str) -> bool:
++    return any(marker in endpoint for marker in _LOOPBACK_MARKERS)
++
++
++def _has_real_http_response(exc: BaseException, endpoint: str) -> bool:
++    """True iff the exception carries a real HTTP response from our mock.
++
++    litellm synthesises a fake ``<Response [500]>`` for transport
++    failures (request URL ``https://api.openai.com/v1``, empty body);
++    a genuine provider response was requested at ``endpoint``.
++    """
++    raw_response = getattr(exc, "response", None)
++    if raw_response is None:
++        return False
++    request = getattr(raw_response, "request", None)
++    url = getattr(request, "url", None)
++    if url is None:
++        return False
++    return str(url).startswith(endpoint)
++
++
++def _harness_error(fixture_id: str | None, exc: BaseException) -> dict:
++    return {
++        "kind": "HARNESS_ERROR",
++        "adapter_id": ADAPTER_ID,
++        "fixture_id": fixture_id,
++        "error": {
++            "type": type(exc).__name__,
++            "message": str(exc)[:500],
++        },
++    }
++
++
++def _emit(payload: dict) -> None:
++    # The fake API key must never appear on stdout.
++    print(json.dumps(payload), flush=True)
++
++
++def _validate_request(request: dict) -> tuple[dict, str, str]:
++    """Validate one input line; return (fixture, endpoint, api_key).
++
++    Raises ValueError on anything malformed. No litellm import and no
++    network activity happens before this passes.
++    """
++    if not isinstance(request, dict):
++        raise ValueError("input line must be a JSON object")
++    fixture = request.get("fixture")
++    if not isinstance(fixture, dict):
++        raise ValueError("input line must carry a 'fixture' object")
++    if fixture.get("adapter_id") != ADAPTER_ID:
++        raise ValueError(
++            f"fixture adapter_id must be {ADAPTER_ID!r} "
++            f"(got {fixture.get('adapter_id')!r})"
++        )
++    if fixture.get("mode") not in ("json_schema", "json_object", "json_tool"):
++        raise ValueError(
++            f"fixture mode must be json_schema | json_object | json_tool "
++            f"(got {fixture.get('mode')!r})"
++        )
++    if not isinstance(fixture.get("model_profile"), str) or not fixture["model_profile"]:
++        raise ValueError("fixture must carry a non-empty 'model_profile'")
++    endpoint = request.get("endpoint")
++    if not isinstance(endpoint, str) or not endpoint:
++        raise ValueError("input line must carry a non-empty 'endpoint'")
++    if not _is_loopback(endpoint):
++        raise ValueError(f"refusing non-loopback endpoint: {endpoint!r}")
++    api_key = request.get("api_key")
++    if not isinstance(api_key, str) or not api_key:
++        raise ValueError("input line must carry a non-empty 'api_key'")
++    return fixture, endpoint, api_key
++
++
++def _build_kwargs(fixture: dict) -> dict:
++    """Intent -> litellm.completion() kwargs (no transport, no secrets)."""
++    intent = fixture.get("intent") or {}
++    mode = fixture["mode"]
++    schema_name = intent.get("schemaName") or "answer"
++    if mode == "json_schema":
++        if intent.get("schema") is None:
++            raise ValueError(
++                f"fixture {fixture.get('fixture_id')}: json_schema mode "
++                "requires intent.schema"
++            )
++        return {
++            "response_format": {
++                "type": "json_schema",
++                "json_schema": {
++                    "name": schema_name,
++                    "strict": intent.get("strict"),
++                    "schema": intent["schema"],
++                },
++            },
++        }
++    if mode == "json_object":
++        return {"response_format": {"type": "json_object"}}
++    # json_tool: forced function call carrying the intent schema.
++    if intent.get("schema") is None:
++        raise ValueError(
++            f"fixture {fixture.get('fixture_id')}: json_tool mode "
++            "requires intent.schema"
++        )
++    return {
++        "tools": [
++            {
++                "type": "function",
++                "function": {
++                    "name": schema_name,
++                    "description": DEFAULT_TOOL_DESCRIPTION,
++                    "parameters": intent["schema"],
++                },
++            }
++        ],
++        "tool_choice": {
++            "type": "function",
++            "function": {"name": schema_name},
++        },
++    }
++
++
++def _normalise_tool_calls(message: object) -> list[dict] | None:
++    calls = getattr(message, "tool_calls", None)
++    if not calls:
++        return None
++    normalised: list[dict] = []
++    for call in calls:
++        function = getattr(call, "function", None)
++        normalised.append(
++            {
++                "id": getattr(call, "id", None),
++                "name": getattr(function, "name", None),
++                "arguments": getattr(function, "arguments", None),
++            }
++        )
++    return normalised
++
++
++def _run_one(request: dict) -> tuple[dict, int]:
++    """Run one validated input line. Returns (output payload, exit code).
++
++    Exit 0 covers success AND provider outcomes (normalised into the
++    observation). Exit 1 covers harness failures only.
++    """
++    fixture, endpoint, api_key = _validate_request(request)
++    fixture_id = str(fixture.get("fixture_id") or "")
++    kwargs = _build_kwargs(fixture)
++
++    import litellm  # noqa: E402  (lazy: only after input validation)
++
++    try:
++        # litellm prints a "Give Feedback / Get Help" banner to *stdout*
++        # when a call raises (observed on the 400 path). The JSONL
++        # protocol requires stdout to carry exactly one JSON line per
++        # input line, so the SDK call runs with our own process stdout
++        # redirected to a buffer for the duration of the call; the
++        # buffer is discarded and our JSON line is printed afterwards.
++        # This redirects our own stdout around the call — it does not
++        # patch, wrap or modify any litellm code or function.
++        with contextlib.redirect_stdout(io.StringIO()):
++            response = litellm.completion(
++                model=str(fixture["model_profile"]),
++                messages=[{"role": "user", "content": SYNTHETIC_USER_PROMPT}],
++                api_base=endpoint,
++                api_key=api_key,
++                num_retries=0,
++                **kwargs,
++            )
++    except Exception as exc:  # noqa: BLE001 - runner must classify, not crash
++        # A litellm exception carrying an HTTP status is a *provider*
++        # outcome ONLY when it carries a real HTTP response from our
++        # loopback mock: litellm synthesises a fake
++        # ``<Response [500]>`` (request URL
++        # ``https://api.openai.com/v1``, empty body) for transport
++        # failures such as connection refused, and that fake response
++        # also carries ``status_code`` 500 — so status alone cannot
++        # discriminate. The discriminator is the attached response's
++        # request URL: a real mock response was requested at our
++        # endpoint, a synthesised one was not. A transport failure
++        # (connection refused, timeout, client-side validation) is a
++        # harness failure: structured HARNESS_ERROR + non-zero exit.
++        # The EXPLICIT_UNSUPPORTED resolution is a 400 whose message /
++        # code says the response_format is not supported (LiteLLM
++        # #37720 class); any other real HTTP error is a generic
++        # PROVIDER_ERROR.
++        status = getattr(exc, "status_code", None)
++        if isinstance(status, int) and _has_real_http_response(exc, endpoint):
++            message = str(exc)
++            code = getattr(exc, "code", None)
++            if status == 400 and (
++                "not supported" in message.lower()
++                or code == "unsupported_response_format"
++            ):
++                category = "EXPLICIT_UNSUPPORTED"
++            else:
++                category = "PROVIDER_ERROR"
++            response_body: object = {"error": getattr(exc, "body", None)}
++            raw_response = getattr(exc, "response", None)
++            try:
++                parsed = raw_response.json() if raw_response is not None else None
++            except Exception:  # noqa: BLE001 - fall back to the body
++                parsed = None
++            if isinstance(parsed, dict):
++                response_body = parsed
++            return (
++                {
++                    "adapter_id": ADAPTER_ID,
++                    "fixture_id": fixture_id,
++                    "sdk_name": SDK_NAME,
++                    "sdk_version": litellm_version(),
++                    "response_status": status,
++                    "response_body": response_body,
++                    "normalized_result": None,
++                    "normalized_error": {
++                        "category": category,
++                        "code": str(status),
++                        "message_class": type(exc).__name__,
++                    },
++                    "error": None,
++                },
++                0,
++            )
++        return (_harness_error(fixture_id, exc), 1)
++
++    choice = response.choices[0]
++    message = choice.message
++    try:
++        response_body = response.model_dump()
++    except Exception:  # noqa: BLE001 - attribute access is the fallback
++        response_body = {
++            "id": getattr(response, "id", None),
++            "object": getattr(response, "object", None),
++            "model": getattr(response, "model", None),
++            "choices": [
++                {
++                    "message": {
++                        "role": getattr(message, "role", None),
++                        "content": getattr(message, "content", None),
++                    },
++                    "finish_reason": getattr(choice, "finish_reason", None),
++                }
++            ],
++        }
++    return (
++        {
++            "adapter_id": ADAPTER_ID,
++            "fixture_id": fixture_id,
++            "sdk_name": SDK_NAME,
++            "sdk_version": litellm_version(),
++            "response_status": 200,
++            "response_body": response_body,
++            "normalized_result": {
++                "content": getattr(message, "content", None),
++                "refusal": getattr(message, "refusal", None),
++                "finish_reason": getattr(choice, "finish_reason", None),
++                "tool_calls": _normalise_tool_calls(message),
++            },
++            "normalized_error": None,
++            "error": None,
++        },
++        0,
++    )
++
+ 
+ def main() -> int:
+-    print("provider-contract litellm runner: not implemented (T006)", file=sys.stderr)
+-    return 1
++    lines = sys.stdin.read().splitlines()
++    if not lines or all(not line.strip() for line in lines):
++        _emit(_harness_error(None, ValueError("empty stdin")))
++        return 1
++    exit_code = 0
++    for line in lines:
++        if not line.strip():
++            continue
++        try:
++            request = json.loads(line)
++        except json.JSONDecodeError as exc:
++            _emit(_harness_error(None, ValueError(f"invalid JSON input: {exc}")))
++            exit_code = 1
++            continue
++        fixture_id = None
++        if isinstance(request, dict) and isinstance(request.get("fixture"), dict):
++            fixture_id = request["fixture"].get("fixture_id")
++        try:
++            payload, code = _run_one(request)
++        except Exception as exc:  # noqa: BLE001 - runner must report, not crash
++            payload, code = _harness_error(
++                fixture_id if isinstance(fixture_id, str) else None, exc
++            ), 1
++        _emit(payload)
++        if code != 0:
++            exit_code = 1
++    return exit_code
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/04_source/adapters/litellm-python/tests/test_runner.py b/04_source/adapters/litellm-python/tests/test_runner.py
+new file mode 100644
+index 0000000..4a47046
+--- /dev/null
++++ b/04_source/adapters/litellm-python/tests/test_runner.py
+@@ -0,0 +1,627 @@
++"""P040 ProviderContract — LiteLLM adapter tests (T006).
++
++``python3 -m pytest adapters/litellm-python/tests -q`` (run from 04_source/).
++
++Each of the 10 frozen ``litellm-zai`` fixtures runs through the REAL
++``litellm.completion()`` public API (pinned 1.112.1) via the full
++``runner.py`` JSONL protocol, against a loopback-only Mock Provider that
++serves the fixture's own synthetic response from the frozen golden file.
++The tests run under the HOST ``python3`` (which has pytest but no
++litellm) and drive the venv's Python (which has litellm 1.112.1) only as
++a subprocess running ``runner.py``. No test in this module imports
++litellm.
++
++Each runnable run is judged three ways (same shape as the T004/T005
++Node adapter tests):
++  1. every fixture ``requestAssertions`` evaluated against the captured
++     wire request (test-local evaluator — the canonical oracle lands in
++     T008; this one only implements the assertion kinds the
++     litellm-zai fixtures actually use);
++  2. the full captured request body deep-compared against the frozen
++     golden contract body, plus method / path / allowlisted headers;
++  3. the runner's SDK-parsed result checked against the fixture's
++     expected ``responseClass`` (structured text, tool arguments, JSON
++     object text, refusal, incomplete, explicit-unsupported 400).
++
++ADR-001 determination (see 00_control/DECISIONS.md ADR-008): pinned
++litellm 1.112.1 is NATIVE_PASSTHROUGH for ``zai`` + ``json_schema`` —
++``response_format`` is forwarded verbatim. A silent drop would fail
++check 1 (``$.response_format.type`` missing) and check 2, i.e. a
++CONTRACT_VIOLATION, never a pass. The boundary fixture pins the
++EXPLICIT_UNSUPPORTED resolution: the mock returns HTTP 400 and the
++runner must surface litellm's ``BadRequestError`` as
++``normalized_error.category == "EXPLICIT_UNSUPPORTED"`` with code
++``"400"``.
++
++Fake key only: ``sk-fake-s0-providercontract``. No real model, no real key.
++"""
++
++from __future__ import annotations
++
++import json
++import os
++import subprocess
++import sys
++import threading
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++from pathlib import Path
++
++import pytest
++
++ADAPTER_DIR = Path(__file__).resolve().parent.parent
++PROJECT_ROOT = ADAPTER_DIR.parents[2]
++FIXTURES_DIR = PROJECT_ROOT / "05_tests" / "fixtures" / "clean"
++GOLDEN_PATH = PROJECT_ROOT / "05_tests" / "golden" / "litellm-zai.json"
++EVIDENCE_DIR = PROJECT_ROOT / "07_evidence" / "t006"
++EVIDENCE_PATH = EVIDENCE_DIR / "litellm-runner-captures.json"
++VENV_PYTHON = ADAPTER_DIR / ".venv" / "bin" / "python"
++RUNNER = ADAPTER_DIR / "runner.py"
++
++FAKE_API_KEY = "sk-fake-s0-providercontract"
++MODEL = "zai/glm-5.3"
++EXPECTED_TEXT = '{"answer":"yes"}'
++
++# --- fixture / golden loading ---------------------------------------------
++
++with open(GOLDEN_PATH, encoding="utf-8") as _f:
++    GOLDEN = json.load(_f)
++
++FIXTURES = []
++for _path in sorted(FIXTURES_DIR.glob("litellm-zai-*.json")):
++    with open(_path, encoding="utf-8") as _f:
++        _fixture = json.load(_f)
++    assert _fixture["adapter_id"] == "litellm-zai"
++    FIXTURES.append(_fixture)
++FIXTURES.sort(key=lambda f: f["fixture_id"])
++assert len(FIXTURES) == 10, f"expected 10 litellm-zai fixtures, got {len(FIXTURES)}"
++
++VERDICTS: list[dict] = []
++
++
++# --- helpers ---------------------------------------------------------------
++
++def sanitized_env() -> dict:
++    """Runner env: no proxy route out, loopback-only no_proxy (unbracketed).
++
++    Mirrors runner.py's own sanitisation. The VM's no_proxy contains
++    bracketed IPv6 entries (``[::1]``) that httpx 0.29.0 cannot parse
++    (``Invalid port: ':1]'`` on every Client() construction), so the
++    subprocess must not inherit it.
++    """
++    env = dict(os.environ)
++    for var in (
++        "HTTP_PROXY",
++        "HTTPS_PROXY",
++        "http_proxy",
++        "https_proxy",
++        "ALL_PROXY",
++        "all_proxy",
++    ):
++        env.pop(var, None)
++    env["NO_PROXY"] = "localhost,127.0.0.1,::1"
++    env["no_proxy"] = "localhost,127.0.0.1,::1"
++    env["LITELLM_LOCAL_MODEL_COST_MAP"] = "true"
++    return env
++
++
++def deep_equal(a, b) -> bool:
++    if a is b:
++        return True
++    if type(a) is not type(b):
++        # JSON booleans are Python bools; ints/floats stay distinct only
++        # where the golden distinguishes them (it does not mix 1/"1").
++        # int vs float (1 vs 1.0) is not a case in these fixtures.
++        return False
++    if isinstance(a, dict):
++        if set(a) != set(b):
++            return False
++        return all(deep_equal(a[k], b[k]) for k in a)
++    if isinstance(a, list):
++        return len(a) == len(b) and all(
++            deep_equal(x, y) for x, y in zip(a, b)
++        )
++    return a == b
++
++
++_MISSING = object()
++
++
++def lookup_path(value, path: str):
++    current = value
++    for part in path[2:].split("."):
++        if not isinstance(current, dict) or part not in current:
++            return _MISSING
++        current = current[part]
++    return current
++
++
++def evaluate_request_assertions(observation: dict, assertions: list) -> list[str]:
++    """Test-local evaluator (canonical oracle lands in T008)."""
++    failures: list[str] = []
++    for assertion in assertions:
++        kind = assertion["kind"]
++        if kind == "method-equals":
++            if observation["method"] != assertion["value"]:
++                failures.append(
++                    f"method-equals: expected {assertion['value']!r}, "
++                    f"got {observation['method']!r}"
++                )
++        elif kind == "path-equals":
++            if observation["path"] != assertion["value"]:
++                failures.append(
++                    f"path-equals: expected {assertion['value']!r}, "
++                    f"got {observation['path']!r}"
++                )
++        elif kind == "body-path-equals":
++            actual = lookup_path(observation["request_body"], assertion["path"])
++            if actual is _MISSING:
++                failures.append(
++                    f"body-path-equals {assertion['path']}: path is missing "
++                    f"(expected {assertion['value']!r})"
++                )
++            elif actual != assertion["value"] or type(actual) is not type(
++                assertion["value"]
++            ):
++                failures.append(
++                    f"body-path-equals {assertion['path']}: expected "
++                    f"{assertion['value']!r}, got {actual!r}"
++                )
++        elif kind == "body-path-deep-equals":
++            actual = lookup_path(observation["request_body"], assertion["path"])
++            if actual is _MISSING:
++                failures.append(
++                    f"body-path-deep-equals {assertion['path']}: path is missing"
++                )
++            elif not deep_equal(actual, assertion["value"]):
++                failures.append(
++                    f"body-path-deep-equals {assertion['path']}: expected "
++                    f"{assertion['value']!r}, got {actual!r}"
++                )
++        elif kind == "body-path-absent":
++            actual = lookup_path(observation["request_body"], assertion["path"])
++            if actual is not _MISSING:
++                failures.append(
++                    f"body-path-absent {assertion['path']}: path is present "
++                    f"with {actual!r}"
++                )
++        elif kind == "body-path-exists":
++            actual = lookup_path(observation["request_body"], assertion["path"])
++            if actual is _MISSING:
++                failures.append(
++                    f"body-path-exists {assertion['path']}: path is missing"
++                )
++        elif kind == "header-present":
++            actual = observation["headers"].get(assertion["path"])
++            if actual != assertion["value"]:
++                failures.append(
++                    f"header-present {assertion['path']}: expected "
++                    f"{assertion['value']!r}, got {actual!r}"
++                )
++        elif kind == "header-absent":
++            if assertion["path"] in observation["headers"]:
++                failures.append(
++                    f"header-absent {assertion['path']}: header is present"
++                )
++        else:
++            failures.append(f"unsupported assertion kind: {kind}")
++    return failures
++
++
++def check_response_class(fixture: dict, output: dict) -> str | None:
++    """Return None when the runner output matches the expected class."""
++    result = output.get("normalized_result") or {}
++    error = output.get("normalized_error")
++    response_class = fixture["expected"]["responseClass"]
++    if response_class in ("STRUCTURED_TEXT", "JSON_OBJECT_TEXT"):
++        if result.get("content") != EXPECTED_TEXT:
++            return f"content: expected {EXPECTED_TEXT!r}, got {result.get('content')!r}"
++        if result.get("finish_reason") != "stop":
++            return (
++                "finish_reason: expected 'stop', "
++                f"got {result.get('finish_reason')!r}"
++            )
++        if error is not None:
++            return f"normalized_error: expected None, got {error!r}"
++        return None
++    if response_class == "TOOL_ARGUMENTS":
++        if result.get("finish_reason") != "tool_calls":
++            return (
++                "finish_reason: expected 'tool_calls', "
++                f"got {result.get('finish_reason')!r}"
++            )
++        expected_calls = [
++            {
++                "id": "call_synth_01",
++                "name": "answer",
++                "arguments": EXPECTED_TEXT,
++            }
++        ]
++        if not deep_equal(result.get("tool_calls"), expected_calls):
++            return (
++                f"tool_calls: expected {expected_calls!r}, "
++                f"got {result.get('tool_calls')!r}"
++            )
++        if result.get("content") is not None:
++            return f"content: expected None, got {result.get('content')!r}"
++        return None
++    if response_class == "REFUSAL":
++        if result.get("refusal") != "I can't help with that.":
++            return (
++                "refusal: expected \"I can't help with that.\", "
++                f"got {result.get('refusal')!r}"
++            )
++        if result.get("content") is not None:
++            return f"content: expected None, got {result.get('content')!r}"
++        if error is not None:
++            return f"normalized_error: expected None, got {error!r}"
++        return None
++    if response_class == "INCOMPLETE":
++        if result.get("finish_reason") != "length":
++            return (
++                "finish_reason: expected 'length', "
++                f"got {result.get('finish_reason')!r}"
++            )
++        if result.get("content") != '{"answer":"ye':
++            return (
++                "content: expected truncated '{\"answer\":\"ye', "
++                f"got {result.get('content')!r}"
++            )
++        return None
++    if response_class == "EXPLICIT_UNSUPPORTED":
++        if output.get("response_status") != 400:
++            return (
++                "response_status: expected 400, "
++                f"got {output.get('response_status')!r}"
++            )
++        if error is None:
++            return "normalized_error: expected EXPLICIT_UNSUPPORTED, got None"
++        if error.get("category") != "EXPLICIT_UNSUPPORTED":
++            return (
++                "normalized_error.category: expected 'EXPLICIT_UNSUPPORTED', "
++                f"got {error.get('category')!r}"
++            )
++        if error.get("code") != "400":
++            return (
++                f"normalized_error.code: expected '400', "
++                f"got {error.get('code')!r}"
++            )
++        if error.get("message_class") != "BadRequestError":
++            return (
++                "normalized_error.message_class: expected 'BadRequestError', "
++                f"got {error.get('message_class')!r}"
++            )
++        if result is not None and result != {}:
++            return f"normalized_result: expected None, got {result!r}"
++        return None
++    return f"response class {response_class} has no T006 check"
++
++
++# --- loopback mock ----------------------------------------------------------
++
++class MockHandler(BaseHTTPRequestHandler):
++    """Loopback-only mock: records requests, serves one synthetic body."""
++
++    captures: list = []
++    current: dict = {"status": 200, "body": {}}
++    protocol_version = "HTTP/1.1"
++
++    def log_message(self, *args):  # silence stdlib request logging
++        pass
++
++    def do_POST(self):  # noqa: N802 - stdlib handler name
++        length = int(self.headers.get("Content-Length") or 0)
++        raw = self.rfile.read(length) if length else b""
++        try:
++            body = json.loads(raw.decode("utf-8")) if raw else None
++        except json.JSONDecodeError:
++            body = {"__raw": raw.decode("utf-8", "replace")[:1000]}
++        # Allowlist only: credential headers are never persisted (names only).
++        allowlisted = {"content-type", "accept"}
++        headers = {}
++        other_names = []
++        for name, value in self.headers.items():
++            if name.lower() in allowlisted:
++                headers[name.lower()] = value
++            else:
++                other_names.append(name.lower())
++        MockHandler.captures.append(
++            {
++                "method": self.command,
++                "path": self.path,
++                "headers": headers,
++                "other_header_names": sorted(other_names),
++                "body": body,
++            }
++        )
++        payload = json.dumps(MockHandler.current["body"]).encode("utf-8")
++        self.send_response(MockHandler.current["status"])
++        self.send_header("Content-Type", "application/json")
++        self.send_header("Content-Length", str(len(payload)))
++        self.end_headers()
++        self.wfile.write(payload)
++
++
++@pytest.fixture(scope="module")
++def mock_provider():
++    MockHandler.captures = []
++    server = ThreadingHTTPServer(("127.0.0.1", 0), MockHandler)
++    thread = threading.Thread(target=server.serve_forever, daemon=True)
++    thread.start()
++    try:
++        yield f"http://127.0.0.1:{server.server_address[1]}"
++    finally:
++        server.shutdown()
++        server.server_close()
++
++
++@pytest.fixture(scope="module", autouse=True)
++def evidence_writer():
++    yield
++    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
++    EVIDENCE_PATH.write_text(
++        json.dumps(
++            {
++                "schema_version": "provider-contract.t006-captures/v1",
++                "adapter_id": "litellm-zai",
++                "sdk": {"name": "litellm", "version": "1.112.1"},
++                "model_profile": MODEL,
++                "adr001_resolution": "NATIVE_PASSTHROUGH",
++                "verdicts": VERDICTS,
++            },
++            indent=2,
++            sort_keys=False,
++        )
++        + "\n",
++        encoding="utf-8",
++    )
++
++
++def run_runner(request: dict, raw_input: str | None = None) -> subprocess.CompletedProcess:
++    assert VENV_PYTHON.exists(), (
++        f"venv python missing at {VENV_PYTHON} — rebuild per "
++        "00_control/ENVIRONMENT.md §2.2 (python3 -m venv .venv + pip install "
++        "-r requirements.lock)"
++    )
++    assert RUNNER.exists(), f"runner missing at {RUNNER}"
++    return subprocess.run(
++        [str(VENV_PYTHON), str(RUNNER)],
++        input=raw_input
++        if raw_input is not None
++        else json.dumps(request) + "\n",
++        capture_output=True,
++        text=True,
++        timeout=180,
++        env=sanitized_env(),
++        check=False,
++    )
++
++
++def run_fixture(fixture: dict, endpoint: str) -> tuple[dict, dict]:
++    """Run one fixture through runner.py; return (capture, runner output)."""
++    synthetic = GOLDEN["syntheticResponses"][fixture["syntheticResponseId"]]
++    MockHandler.current = {"status": synthetic["status"], "body": synthetic["body"]}
++    before = len(MockHandler.captures)
++    proc = run_runner(
++        {
++            "fixture": fixture,
++            "endpoint": endpoint,
++            "api_key": FAKE_API_KEY,
++        }
++    )
++    assert proc.returncode == 0, (
++        f"runner failed for {fixture['fixture_id']}: "
++        f"rc={proc.returncode} stderr={proc.stderr[:500]!r}"
++    )
++    assert FAKE_API_KEY not in proc.stdout, "fake key leaked into runner stdout"
++    lines = [line for line in proc.stdout.strip().splitlines() if line.strip()]
++    assert len(lines) == 1, f"expected exactly 1 output line, got {len(lines)}"
++    output = json.loads(lines[0])
++    assert output["adapter_id"] == "litellm-zai"
++    assert output["sdk_name"] == "litellm"
++    assert output["sdk_version"] == "1.112.1", (
++        f"pinned litellm version is 1.112.1, got {output['sdk_version']!r}"
++    )
++    assert output["fixture_id"] == fixture["fixture_id"]
++    assert len(MockHandler.captures) - before == 1, (
++        f"expected exactly 1 wire request for {fixture['fixture_id']}, "
++        f"got {len(MockHandler.captures) - before}"
++    )
++    capture = MockHandler.captures[-1]
++    assert FAKE_API_KEY not in json.dumps(capture), (
++        "fake key leaked into the mock capture"
++    )
++    # The mock only listens on 127.0.0.1, so a captured request is a
++    # loopback request by construction.
++    assert endpoint.startswith("http://127.0.0.1:")
++    return capture, output
++
++
++# --- fixture tests ------------------------------------------------------------
++
++@pytest.mark.parametrize(
++    "fixture", FIXTURES, ids=[f["fixture_id"] for f in FIXTURES]
++)
++def test_fixture(mock_provider, fixture):
++    fixture_id = fixture["fixture_id"]
++    contract = GOLDEN["contracts"][fixture_id]
++    assert contract is not None, f"missing golden contract for {fixture_id}"
++    capture, output = run_fixture(fixture, mock_provider)
++
++    observation = {
++        "method": capture["method"],
++        "path": capture["path"],
++        "headers": capture["headers"],
++        "request_body": capture["body"],
++    }
++
++    # 1. Fixture request assertions against the captured wire request.
++    assertion_failures = evaluate_request_assertions(
++        observation, fixture["expected"]["requestAssertions"]
++    )
++
++    # 2. Full golden contract: method / path / allowlisted headers /
++    #    whole request body (key order ignored, array order kept).
++    golden_failures: list[str] = []
++    if observation["method"] != contract["method"]:
++        golden_failures.append(
++            f"method: expected {contract['method']}, got {observation['method']}"
++        )
++    if observation["path"] != contract["path"]:
++        golden_failures.append(
++            f"path: expected {contract['path']}, got {observation['path']}"
++        )
++    for name, value in (contract.get("headers") or {}).items():
++        if observation["headers"].get(name) != value:
++            golden_failures.append(
++                f"header {name}: expected {value!r}, "
++                f"got {observation['headers'].get(name)!r}"
++            )
++    for name in contract.get("absentHeaders") or []:
++        if name in observation["headers"]:
++            golden_failures.append(f"header {name}: expected absent")
++    if not deep_equal(observation["request_body"], contract["body"]):
++        golden_failures.append(f"body differs from golden contract for {fixture_id}")
++
++    # 3. Runner-parsed response against the expected response class.
++    response_check = check_response_class(fixture, output)
++
++    # The mock's served response must be the one the runner saw.
++    if fixture["expected"]["responseClass"] == "EXPLICIT_UNSUPPORTED":
++        assert deep_equal(
++            output.get("response_body"),
++            GOLDEN["syntheticResponses"][fixture["syntheticResponseId"]]["body"],
++        ), "runner error envelope differs from the served synthetic 400 body"
++    else:
++        assert output.get("response_status") == 200
++
++    verdict = (
++        "PASS"
++        if not assertion_failures and not golden_failures and response_check is None
++        else "FAIL"
++    )
++    VERDICTS.append(
++        {
++            "fixture_id": fixture_id,
++            "mode": fixture["mode"],
++            "response_class": fixture["expected"]["responseClass"],
++            "expected_verdict": fixture["expected"]["expectedVerdict"],
++            "verdict": verdict,
++            "assertion_failures": assertion_failures + golden_failures,
++            "response_check": response_check,
++            "wire": {
++                "method": capture["method"],
++                "path": capture["path"],
++                "headers": capture["headers"],
++                "other_header_names": capture["other_header_names"],
++                "request_body": capture["body"],
++                "response_status": output.get("response_status"),
++                "response_body": output.get("response_body"),
++                "normalized_result": output.get("normalized_result"),
++                "normalized_error": output.get("normalized_error"),
++            },
++        }
++    )
++    assert assertion_failures == [], f"{fixture_id}: {assertion_failures}"
++    assert golden_failures == [], f"{fixture_id}: {golden_failures}"
++    assert response_check is None, f"{fixture_id}: {response_check}"
++    assert verdict == "PASS"
++    assert fixture["expected"]["expectedVerdict"] == "PASS"
++
++
++def test_json_schema_is_not_silently_dropped_adr001(mock_provider):
++    """ADR-001/ADR-008: response_format must be present on the wire.
++
++    A silent drop (the LiteLLM #37720 failure class) would show up here
++    as a missing ``response_format`` key; the test fails loudly instead
++    of passing a dropped parameter.
++    """
++    fixture = next(
++        f for f in FIXTURES if f["fixture_id"] == "LITELLM-ZAI-JSONSCHEMA-BASIC-01"
++    )
++    capture, _output = run_fixture(fixture, mock_provider)
++    body = capture["body"]
++    assert isinstance(body, dict)
++    assert "response_format" in body, (
++        "CONTRACT_VIOLATION: litellm silently dropped response_format "
++        f"(wire body: {json.dumps(body, sort_keys=True)})"
++    )
++    assert body["response_format"]["type"] == "json_schema"
++    assert body["response_format"]["json_schema"]["name"] == "answer"
++    assert body["response_format"]["json_schema"]["strict"] is True
++
++
++def test_json_tool_sends_no_response_format(mock_provider):
++    """json_tool must carry tools + forced tool_choice and no response_format."""
++    fixture = next(
++        f
++        for f in FIXTURES
++        if f["fixture_id"] == "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01"
++    )
++    capture, _output = run_fixture(fixture, mock_provider)
++    body = capture["body"]
++    assert isinstance(body, dict)
++    assert "response_format" not in body
++    assert isinstance(body.get("tools"), list) and len(body["tools"]) == 1
++    assert body["tools"][0]["function"]["name"] == "answer"
++    assert body["tool_choice"] == {
++        "type": "function",
++        "function": {"name": "answer"},
++    }
++
++
++def test_runner_reports_harness_error_when_endpoint_unreachable():
++    """A dead endpoint must surface as structured HARNESS_ERROR + non-zero exit."""
++    fixture = FIXTURES[0]
++    proc = run_runner(
++        {
++            "fixture": fixture,
++            "endpoint": "http://127.0.0.1:1",
++            "api_key": FAKE_API_KEY,
++        }
++    )
++    assert proc.returncode != 0
++    lines = [line for line in proc.stdout.strip().splitlines() if line.strip()]
++    assert len(lines) == 1
++    output = json.loads(lines[0])
++    assert output.get("kind") == "HARNESS_ERROR"
++    assert output["error"]["type"] != ""
++    assert FAKE_API_KEY not in proc.stdout
++
++
++def test_runner_refuses_non_loopback_endpoint_without_request():
++    """A non-loopback endpoint must be refused before any request is made."""
++    fixture = FIXTURES[0]
++    proc = run_runner(
++        {
++            "fixture": fixture,
++            "endpoint": "https://api.example.com",
++            "api_key": FAKE_API_KEY,
++        }
++    )
++    assert proc.returncode != 0
++    output = json.loads(proc.stdout.strip().splitlines()[-1])
++    assert output.get("kind") == "HARNESS_ERROR"
++    assert "non-loopback" in output["error"]["message"]
++    assert FAKE_API_KEY not in proc.stdout
++
++
++def test_runner_reports_harness_error_on_invalid_json_input():
++    proc = run_runner({}, raw_input="not json\n")
++    assert proc.returncode != 0
++    output = json.loads(proc.stdout.strip().splitlines()[-1])
++    assert output.get("kind") == "HARNESS_ERROR"
++
++
++def test_runner_reports_harness_error_on_empty_stdin():
++    proc = run_runner({}, raw_input="")
++    assert proc.returncode != 0
++    output = json.loads(proc.stdout.strip().splitlines()[-1])
++    assert output.get("kind") == "HARNESS_ERROR"
++
++
++def test_verdict_rollup_10_pass():
++    assert len(VERDICTS) == 10, f"expected 10 fixture verdicts, got {len(VERDICTS)}"
++    assert all(v["verdict"] == "PASS" for v in VERDICTS), (
++        "failing fixtures: "
++        + ", ".join(v["fixture_id"] for v in VERDICTS if v["verdict"] != "PASS")
++    )
+diff --git a/04_source/package.json b/04_source/package.json
+index e1b829c..ecd3189 100644
+--- a/04_source/package.json
++++ b/04_source/package.json
+@@ -30,7 +30,8 @@
+     "typecheck": "tsc --noEmit -p tsconfig.json",
+     "verify:s0": "node scripts/verify-s0.mjs",
+     "test:adapter:openai": "vitest run src/adapters/openai/openai-adapter.test.ts",
+-    "test:adapter:vercel-anthropic": "vitest run src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts"
++    "test:adapter:vercel-anthropic": "vitest run src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts",
++    "test:adapter:litellm": "vitest run src/adapters/litellm/litellm-adapter.test.ts"
+   },
+   "type": "module",
+   "version": "0.1.0"
+diff --git a/04_source/src/adapters/litellm/README.md b/04_source/src/adapters/litellm/README.md
+new file mode 100644
+index 0000000..18819a0
+--- /dev/null
++++ b/04_source/src/adapters/litellm/README.md
+@@ -0,0 +1,66 @@
++# LiteLLM Z.AI adapter (T006)
++
++Node-side driver for the isolated Python runner
++(`adapters/litellm-python/runner.py`), which drives the real `litellm`
++1.112.1 `completion()` public API via public `api_base` against the
++loopback Mock Provider.
++
++## Mapping (intent -> litellm call)
++
++| Mode | Wire shape |
++|---|---|
++| `json_schema` | `response_format: {type: "json_schema", json_schema: {name, strict, schema}}`, name verbatim from `intent.schemaName` |
++| `json_object` | `response_format: {type: "json_object"}` |
++| `json_tool` | one function tool named after `intent.schemaName` (`parameters` = intent schema, description `"Return the answer as JSON."`), forced via `tool_choice: {type: "function", function: {name}}`; no `response_format` |
++
++## Determined answers
++
++- **ADR-001 / ADR-008 — NATIVE_PASSTHROUGH.** Pinned litellm 1.112.1
++  forwards `response_format: json_schema` verbatim for `zai/glm-5.3`
++  (name, strict, schema all intact; `strict:true` and `strict:false`
++  both forward). No tool fallback, no local rejection, no silent drop.
++  The HTTP 400 explicit-unsupported outcome is a *provider* error:
++  the mock returns 400 with `code: "unsupported_response_format"`
++  and litellm raises `BadRequestError` (`ZaiException`, status 400),
++  which the runner normalises to `EXPLICIT_UNSUPPORTED`.
++- **ADR-009 — NESTED oracle name.** The frozen oracle said
++  `response_format.json_schema.name` `"answer"` while the intent
++  declares `schemaName: "contact_summary"` (copied from BASIC-01,
++  same class as ADR-004). Litellm forwards the name verbatim, so the
++  fixture assertion and golden contract body were corrected to
++  `"contact_summary"` via ADR.
++- **Refusal / incomplete are normal completions** for litellm (unlike
++  the Vercel adapter, which throws): refusal arrives as
++  `content: null, refusal: "I can't help with that."`,
++  `finish_reason: "stop"`; truncation as `finish_reason: "length"`
++  with truncated content. Both are recorded in `normalizedResult`,
++  not as errors.
++- **Transport failures are harness errors, not provider errors.**
++  Litellm synthesises a fake `<Response [500]>` (request URL
++  `https://api.openai.com/v1`, empty body) for connection failures,
++  so the runner recognises a provider outcome only when the attached
++  response's request URL starts with the loopback endpoint; anything
++  else exits non-zero as `HARNESS_ERROR`.
++- **Stdout discipline.** Litellm prints a "Give Feedback / Get Help"
++  banner to stdout when a call raises. The runner redirects its own
++  stdout to a throwaway buffer for the duration of the
++  `litellm.completion()` call so stdout carries exactly one JSONL
++  line per input line. This touches no litellm code.
++- **`num_retries=0`** (public `litellm.completion` parameter) so one
++  fixture run is exactly one wire request.
++
++## Files
++
++- `litellm-adapter.ts` — Node driver: spawns the venv Python runner
++  (JSONL), merges the mock's real wire capture with the runner's
++  parsed result into a `WireObservation`.
++- `litellm-adapter.test.ts` — `npm run test:adapter:litellm` (16
++  tests: 10 fixture verdicts + identity + ADR-001 drop check +
++  strict:false check + harness-error check + roll-up).
++- `adapters/litellm-python/runner.py` — the Python runner (plan §4.4).
++- `adapters/litellm-python/tests/test_runner.py` — Python tests
++  (17 tests: 10 fixture verdicts + ADR-001 + json_tool shape +
++  4 harness-error tests + roll-up).
++- `07_evidence/t006/` — `litellm-adapter-captures.json` (Node
++  observations), `litellm-runner-captures.json` (Python observations),
++  `T006_REPORT.md`.
+diff --git a/04_source/src/adapters/litellm/litellm-adapter.test.ts b/04_source/src/adapters/litellm/litellm-adapter.test.ts
+new file mode 100644
+index 0000000..fb47ad9
+--- /dev/null
++++ b/04_source/src/adapters/litellm/litellm-adapter.test.ts
+@@ -0,0 +1,669 @@
++/**
++ * P040 ProviderContract — LiteLLM Z.AI adapter tests (T006).
++ *
++ * `npm run test:adapter:litellm`
++ *
++ * Each of the 10 frozen `litellm-zai` fixtures is judged against its
++ * golden contract. Every runnable fixture runs through the REAL
++ * `litellm` 1.112.1 Python SDK — via the isolated `runner.py` JSONL
++ * subprocess — against the loopback Mock Provider, which serves the
++ * fixture's own synthetic response from the frozen golden file
++ * (structured text, tool arguments, JSON object text, refusal,
++ * truncated/incomplete, and the HTTP 400 explicit-unsupported
++ * Provider Error). Each run is judged three ways (same shape as the
++ * T004/T005 adapter tests):
++ *   1. every fixture `requestAssertions` evaluated against the captured
++ *      wire request (test-local evaluator — the canonical oracle lands
++ *      in T008; this one only implements the assertion kinds the
++ *      litellm-zai fixtures actually use);
++ *   2. the full captured request body deep-compared against the frozen
++ *      golden contract body, plus method / path / allowlisted headers;
++ *   3. the runner-parsed result checked against the fixture's expected
++ *      `responseClass`.
++ *
++ * ADR-001 determination (ADR-008): pinned litellm 1.112.1 is
++ * NATIVE_PASSTHROUGH for `zai` + `json_schema` — `response_format` is
++ * forwarded verbatim. A silent drop would fail checks 1 and 2, i.e. a
++ * CONTRACT_VIOLATION, never a pass. The boundary fixture pins the
++ * EXPLICIT_UNSUPPORTED resolution: the mock returns HTTP 400 and the
++ * runner surfaces litellm's `BadRequestError` as
++ * `normalizedError.category === "EXPLICIT_UNSUPPORTED"`.
++ *
++ * Per-fixture verdicts are PASS only when all three checks hold.
++ * Nothing here retries, fakes, or hand-builds a request: the wire
++ * request is whatever the real SDK sent, as observed by the mock.
++ *
++ * After the suite, the per-fixture wire observations are written to
++ * `07_evidence/t006/litellm-adapter-captures.json` (deterministic: no
++ * timestamps, no credential headers — the observation only ever holds
++ * allowlisted headers).
++ */
++
++import { mkdirSync, writeFileSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import {
++  createMockProvider,
++  type MockProvider,
++} from "../../mock-provider/mock-provider.js";
++import {
++  loadCleanFixtures,
++  loadGoldenFile,
++  type ContractFixture,
++} from "../../core/fixture-schema.js";
++import type {
++  GoldenFile,
++  RequestAssertion,
++  WireObservation,
++} from "../../core/types.js";
++import {
++  ADAPTER_ID,
++  createLitellmAdapterRunner,
++  FAKE_API_KEY,
++  readLitellmSdkVersion,
++  runLitellmAdapter,
++  SDK_NAME,
++} from "./litellm-adapter.js";
++
++const PROJECT_ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
++const FIXTURES_DIR = `${PROJECT_ROOT}/05_tests/fixtures/clean`;
++const GOLDEN_PATH = `${PROJECT_ROOT}/05_tests/golden/litellm-zai.json`;
++const EVIDENCE_DIR = `${PROJECT_ROOT}/07_evidence/t006`;
++const EVIDENCE_PATH = `${EVIDENCE_DIR}/litellm-adapter-captures.json`;
++
++/** JSON deep equality: objects key-order-insensitive, arrays order-sensitive, types strict. */
++export function deepEqual(a: unknown, b: unknown): boolean {
++  if (a === b) return true;
++  if (typeof a !== typeof b) return false;
++  if (a === null || b === null) return false;
++  if (Array.isArray(a) || Array.isArray(b)) {
++    if (!Array.isArray(a) || !Array.isArray(b)) return false;
++    if (a.length !== b.length) return false;
++    return a.every((entry, index) => deepEqual(entry, b[index]));
++  }
++  if (typeof a === "object" && typeof b === "object") {
++    const aKeys = Object.keys(a as Record<string, unknown>).sort();
++    const bKeys = Object.keys(b as Record<string, unknown>).sort();
++    if (!deepEqual(aKeys, bKeys)) return false;
++    return aKeys.every((key) =>
++      deepEqual(
++        (a as Record<string, unknown>)[key],
++        (b as Record<string, unknown>)[key],
++      ),
++    );
++  }
++  return false;
++}
++
++const MISSING = Symbol("missing");
++
++/** Resolve a `$.a.b.c` path in a JSON value; `MISSING` when any step is absent. */
++function lookupPath(value: unknown, path: string): unknown {
++  const parts = path.slice(2).split(".");
++  let current: unknown = value;
++  for (const part of parts) {
++    if (
++      typeof current !== "object" ||
++      current === null ||
++      !(part in (current as Record<string, unknown>))
++    ) {
++      return MISSING;
++    }
++    current = (current as Record<string, unknown>)[part];
++  }
++  return current;
++}
++
++/**
++ * Test-local evaluator for the assertion kinds the litellm-zai
++ * fixtures use. The canonical oracle (T008) replaces this evaluator;
++ * it is duplicated here only so T006 can judge fixtures without
++ * depending on not-yet-built code.
++ */
++export function evaluateRequestAssertions(
++  observation: WireObservation,
++  assertions: RequestAssertion[],
++): string[] {
++  const failures: string[] = [];
++  for (const assertion of assertions) {
++    switch (assertion.kind) {
++      case "method-equals":
++        if (observation.method !== assertion.value) {
++          failures.push(
++            `method-equals: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(observation.method)}`,
++          );
++        }
++        break;
++      case "path-equals":
++        if (observation.path !== assertion.value) {
++          failures.push(
++            `path-equals: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(observation.path)}`,
++          );
++        }
++        break;
++      case "body-path-equals": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual === MISSING) {
++          failures.push(
++            `body-path-equals ${assertion.path}: path is missing (expected ${JSON.stringify(assertion.value)})`,
++          );
++        } else if (actual !== assertion.value) {
++          failures.push(
++            `body-path-equals ${assertion.path}: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "body-path-deep-equals": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual === MISSING) {
++          failures.push(
++            `body-path-deep-equals ${assertion.path}: path is missing`,
++          );
++        } else if (!deepEqual(actual, assertion.value)) {
++          failures.push(
++            `body-path-deep-equals ${assertion.path}: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "body-path-absent": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual !== MISSING) {
++          failures.push(
++            `body-path-absent ${assertion.path}: path is present with ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "body-path-exists": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual === MISSING) {
++          failures.push(`body-path-exists ${assertion.path}: path is missing`);
++        }
++        break;
++      }
++      case "header-present": {
++        const actual = observation.headers[assertion.path as string];
++        if (actual !== assertion.value) {
++          failures.push(
++            `header-present ${assertion.path}: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "header-absent": {
++        if ((assertion.path as string) in observation.headers) {
++          failures.push(
++            `header-absent ${assertion.path}: header is present with ${JSON.stringify(observation.headers[assertion.path as string])}`,
++          );
++        }
++        break;
++      }
++      default:
++        failures.push(
++          `unsupported assertion kind in test evaluator: ${String(assertion.kind)}`,
++        );
++    }
++  }
++  return failures;
++}
++
++interface FixtureVerdict {
++  fixtureId: string;
++  mode: string;
++  responseClass: string;
++  expectedVerdict: string;
++  verdict: "PASS" | "FAIL";
++  assertionFailures: string[];
++  goldenMatch: boolean | null;
++  responseCheck: string | null;
++  observation: WireObservation | null;
++}
++
++const EXPECTED_TEXT = '{"answer":"yes"}';
++
++function checkResponseClass(
++  fixture: ContractFixture,
++  observation: WireObservation,
++): string | null {
++  const result = observation.normalizedResult as
++    | {
++        content?: unknown;
++        refusal?: unknown;
++        finishReason?: unknown;
++        toolCalls?: unknown;
++      }
++    | undefined;
++  const error = observation.normalizedError;
++  switch (fixture.expected.responseClass) {
++    case "STRUCTURED_TEXT":
++    case "JSON_OBJECT_TEXT": {
++      if (result?.content !== EXPECTED_TEXT) {
++        return `content: expected ${EXPECTED_TEXT}, got ${JSON.stringify(result?.content)}`;
++      }
++      if (result?.finishReason !== "stop") {
++        return `finishReason: expected "stop", got ${JSON.stringify(result?.finishReason)}`;
++      }
++      if (error !== undefined) {
++        return `normalizedError: expected none, got ${JSON.stringify(error)}`;
++      }
++      return null;
++    }
++    case "TOOL_ARGUMENTS": {
++      if (result?.finishReason !== "tool_calls") {
++        return `finishReason: expected "tool_calls", got ${JSON.stringify(result?.finishReason)}`;
++      }
++      const calls = result?.toolCalls as
++        | Array<{ id?: unknown; name?: unknown; arguments?: unknown }>
++        | null
++        | undefined;
++      if (!Array.isArray(calls) || calls.length !== 1) {
++        return `toolCalls: expected exactly 1 call, got ${JSON.stringify(calls)}`;
++      }
++      if (calls[0]?.id !== "call_synth_01") {
++        return `toolCalls[0].id: expected "call_synth_01", got ${JSON.stringify(calls[0]?.id)}`;
++      }
++      if (calls[0]?.name !== "answer") {
++        return `toolCalls[0].name: expected "answer", got ${JSON.stringify(calls[0]?.name)}`;
++      }
++      if (calls[0]?.arguments !== EXPECTED_TEXT) {
++        return `toolCalls[0].arguments: expected ${EXPECTED_TEXT}, got ${JSON.stringify(calls[0]?.arguments)}`;
++      }
++      if (result?.content !== null) {
++        return `content: expected null, got ${JSON.stringify(result?.content)}`;
++      }
++      return null;
++    }
++    case "REFUSAL": {
++      // Unlike the Vercel adapter (which throws), litellm returns the
++      // refusal as a normal completion: content null, refusal set.
++      if (result?.refusal !== "I can't help with that.") {
++        return `refusal: expected "I can't help with that.", got ${JSON.stringify(result?.refusal)}`;
++      }
++      if (result?.content !== null) {
++        return `content: expected null, got ${JSON.stringify(result?.content)}`;
++      }
++      if (result?.finishReason !== "stop") {
++        return `finishReason: expected "stop", got ${JSON.stringify(result?.finishReason)}`;
++      }
++      if (error !== undefined) {
++        return `normalizedError: expected none, got ${JSON.stringify(error)}`;
++      }
++      return null;
++    }
++    case "INCOMPLETE": {
++      if (result?.finishReason !== "length") {
++        return `finishReason: expected "length", got ${JSON.stringify(result?.finishReason)}`;
++      }
++      if (result?.content !== '{"answer":"ye') {
++        return `content: expected truncated '{"answer":"ye', got ${JSON.stringify(result?.content)}`;
++      }
++      return null;
++    }
++    case "EXPLICIT_UNSUPPORTED": {
++      if (observation.responseStatus !== 400) {
++        return `responseStatus: expected 400, got ${observation.responseStatus}`;
++      }
++      if (error?.category !== "EXPLICIT_UNSUPPORTED") {
++        return `normalizedError.category: expected "EXPLICIT_UNSUPPORTED", got ${JSON.stringify(error?.category)}`;
++      }
++      if (error?.code !== "400") {
++        return `normalizedError.code: expected "400", got ${JSON.stringify(error?.code)}`;
++      }
++      if (error?.messageClass !== "BadRequestError") {
++        return `normalizedError.messageClass: expected "BadRequestError", got ${JSON.stringify(error?.messageClass)}`;
++      }
++      if (result !== undefined) {
++        return `normalizedResult: expected none, got ${JSON.stringify(result)}`;
++      }
++      return null;
++    }
++    default:
++      return `response class ${fixture.expected.responseClass} has no T006 check`;
++  }
++}
++
++describe("litellm-zai adapter — frozen fixtures via the real SDK", () => {
++  let mock: MockProvider;
++  let fixtures: ContractFixture[];
++  let golden: GoldenFile;
++  /** Synthetic response the mock serves for the currently running fixture. */
++  let currentResponse: { status: number; body: Record<string, unknown> } | null =
++    null;
++  const verdicts: FixtureVerdict[] = [];
++
++  beforeAll(async () => {
++    const loaded = loadCleanFixtures(FIXTURES_DIR);
++    expect(loaded.failures).toEqual([]);
++    fixtures = loaded.fixtures
++      .filter((fixture) => fixture.adapter_id === "litellm-zai")
++      .sort((a, b) => a.fixture_id.localeCompare(b.fixture_id));
++    expect(fixtures).toHaveLength(10);
++    const loadedGolden = loadGoldenFile(GOLDEN_PATH);
++    expect(loadedGolden.result.ok).toBe(true);
++    golden = loadedGolden.golden;
++    expect(golden.sdk.name).toBe("litellm");
++    expect(golden.sdk.version).toBe(readLitellmSdkVersion());
++
++    mock = await createMockProvider({
++      respond: () => currentResponse,
++    });
++  });
++
++  afterAll(async () => {
++    // Deterministic evidence: wire observations only, no timestamps,
++    // no credential headers (the observation holds allowlisted ones).
++    mkdirSync(EVIDENCE_DIR, { recursive: true });
++    writeFileSync(
++      EVIDENCE_PATH,
++      `${JSON.stringify(
++        {
++          schema_version: "provider-contract.t006-captures/v1",
++          adapter_id: ADAPTER_ID,
++          sdk: {
++            name: SDK_NAME,
++            version: readLitellmSdkVersion(),
++          },
++          model_profile: "zai/glm-5.3",
++          adr001_resolution: "NATIVE_PASSTHROUGH",
++          verdicts: verdicts.map((verdict) => ({
++            fixture_id: verdict.fixtureId,
++            mode: verdict.mode,
++            response_class: verdict.responseClass,
++            expected_verdict: verdict.expectedVerdict,
++            verdict: verdict.verdict,
++            assertion_failures: verdict.assertionFailures,
++            golden_match: verdict.goldenMatch,
++            response_check: verdict.responseCheck,
++            wire: verdict.observation,
++          })),
++        },
++        null,
++        2,
++      )}\n`,
++      "utf8",
++    );
++    await mock.close();
++  });
++
++  it("loads exactly the 10 frozen litellm-zai fixtures, all with golden contracts", () => {
++    expect(fixtures.map((f) => f.fixture_id).sort()).toEqual(
++      Object.keys(golden.contracts).sort(),
++    );
++    for (const fixture of fixtures) {
++      expect(golden.contracts[fixture.fixture_id]).not.toBeNull();
++      expect(
++        golden.syntheticResponses[fixture.syntheticResponseId],
++      ).toBeDefined();
++    }
++  });
++
++  it("runner identity matches the frozen contract (plan §4.1)", () => {
++    const runner = createLitellmAdapterRunner(
++      () => mock.requests[mock.requests.length - 1],
++    );
++    expect(runner.adapterId).toBe("litellm-zai");
++    expect(runner.sdkName).toBe("litellm");
++    expect(runner.sdkVersion).toBe("1.112.1");
++    expect(runner.sdkVersion).toBe(golden.sdk.version);
++    expect(readLitellmSdkVersion()).toBe("1.112.1");
++  });
++
++  // One test per fixture, created after the fixtures are loaded.
++  // (Vitest runs `it` registrations at collection time, so the fixture
++  // list is read synchronously here from disk instead of beforeAll.)
++  const diskFixtures = loadCleanFixtures(FIXTURES_DIR).fixtures
++    .filter((fixture) => fixture.adapter_id === "litellm-zai")
++    .sort((a, b) => a.fixture_id.localeCompare(b.fixture_id));
++  const diskGolden = loadGoldenFile(GOLDEN_PATH).golden;
++
++  for (const fixture of diskFixtures) {
++    it(
++      `fixture ${fixture.fixture_id} (${fixture.mode} / ${fixture.expected.responseClass})`,
++      { timeout: 180_000 },
++      async () => {
++        const contract = diskGolden.contracts[fixture.fixture_id];
++        if (contract === undefined || contract === null) {
++          throw new Error(
++            `missing golden contract for ${fixture.fixture_id}`,
++          );
++        }
++        const synthetic =
++          diskGolden.syntheticResponses[fixture.syntheticResponseId];
++        if (synthetic === undefined) {
++          throw new Error(
++            `missing synthetic response ${fixture.syntheticResponseId}`,
++          );
++        }
++
++        const requestsBefore = mock.requests.length;
++        currentResponse = {
++          status: synthetic.status,
++          body: synthetic.body,
++        };
++        const observation = await runLitellmAdapter(
++          fixture,
++          mock.baseUrl,
++          () => mock.requests[mock.requests.length - 1],
++        );
++        currentResponse = null;
++
++        // Exactly one loopback request per run (retries disabled).
++        expect(mock.requests.length - requestsBefore).toBe(1);
++        const captured = mock.requests[mock.requests.length - 1];
++        expect(captured).toBeDefined();
++        expect(captured?.method).toBe(observation.method);
++        expect(captured?.path).toBe(observation.path);
++        expect(deepEqual(captured?.body, observation.requestBody)).toBe(true);
++        // The mock only listens on 127.0.0.1, so a captured request is a
++        // loopback request by construction; the adapter never saw any
++        // other host.
++        expect(mock.baseUrl.startsWith("http://127.0.0.1:")).toBe(true);
++        // No credential may leak into the observation or the capture.
++        expect(JSON.stringify(observation)).not.toContain(FAKE_API_KEY);
++        expect(JSON.stringify(captured?.body)).not.toContain(FAKE_API_KEY);
++
++        // 1. Fixture request assertions against the captured wire request.
++        const assertionFailures = evaluateRequestAssertions(
++          observation,
++          fixture.expected.requestAssertions,
++        );
++
++        // 2. Full golden contract: method / path / allowlisted headers /
++        //    whole request body (key order ignored, array order kept).
++        let goldenMatch = true;
++        const goldenFailures: string[] = [];
++        if (observation.method !== contract.method) {
++          goldenMatch = false;
++          goldenFailures.push(
++            `method: expected ${contract.method}, got ${observation.method}`,
++          );
++        }
++        if (observation.path !== contract.path) {
++          goldenMatch = false;
++          goldenFailures.push(
++            `path: expected ${contract.path}, got ${observation.path}`,
++          );
++        }
++        for (const [name, value] of Object.entries(contract.headers ?? {})) {
++          if (observation.headers[name] !== value) {
++            goldenMatch = false;
++            goldenFailures.push(
++              `header ${name}: expected ${JSON.stringify(value)}, got ${JSON.stringify(observation.headers[name])}`,
++            );
++          }
++        }
++        for (const name of contract.absentHeaders ?? []) {
++          if (name in observation.headers) {
++            goldenMatch = false;
++            goldenFailures.push(`header ${name}: expected absent`);
++          }
++        }
++        if (!deepEqual(observation.requestBody, contract.body)) {
++          goldenMatch = false;
++          goldenFailures.push(
++            `body differs from golden contract for ${fixture.fixture_id}`,
++          );
++        }
++
++        // 3. SDK-parsed response against the expected response class.
++        const responseCheck = checkResponseClass(fixture, observation);
++
++        // The mock's served response must be the one the observation saw.
++        if (fixture.expected.responseClass === "EXPLICIT_UNSUPPORTED") {
++          expect(deepEqual(observation.responseBody, synthetic.body)).toBe(
++            true,
++          );
++        } else {
++          expect(observation.responseStatus).toBe(200);
++        }
++
++        const verdict: FixtureVerdict = {
++          fixtureId: fixture.fixture_id,
++          mode: fixture.mode,
++          responseClass: fixture.expected.responseClass,
++          expectedVerdict: fixture.expected.expectedVerdict,
++          verdict:
++            assertionFailures.length === 0 &&
++            goldenMatch &&
++            responseCheck === null
++              ? "PASS"
++              : "FAIL",
++          assertionFailures: [...assertionFailures, ...goldenFailures],
++          goldenMatch,
++          responseCheck,
++          observation,
++        };
++        verdicts.push(verdict);
++
++        expect(
++          verdict.assertionFailures,
++          `fixture ${fixture.fixture_id} failures`,
++        ).toEqual([]);
++        expect(verdict.goldenMatch).toBe(true);
++        expect(verdict.responseCheck).toBeNull();
++        expect(verdict.verdict).toBe("PASS");
++        expect(fixture.expected.expectedVerdict).toBe("PASS");
++      },
++    );
++  }
++
++  it(
++    "json_schema is NOT silently dropped (ADR-001 / ADR-008)",
++    { timeout: 180_000 },
++    async () => {
++      // BASIC-01 carries a json_schema intent; the pinned litellm
++      // forwards response_format verbatim (NATIVE_PASSTHROUGH). A
++      // silent drop (the LiteLLM #37720 failure class) would show up
++      // here as a missing response_format key — the test fails loudly
++      // instead of passing a dropped parameter.
++      const fixture = diskFixtures.find(
++        (f) => f.fixture_id === "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
++      );
++      expect(fixture).toBeDefined();
++      expect(fixture?.intent.strict).toBe(true);
++      const synthetic =
++        diskGolden.syntheticResponses[
++          (fixture as ContractFixture).syntheticResponseId
++        ];
++      if (synthetic === undefined) {
++        throw new Error(
++          `missing synthetic response for ${fixture?.fixture_id}`,
++        );
++      }
++      const requestsBefore = mock.requests.length;
++      currentResponse = { status: synthetic.status, body: synthetic.body };
++      const observation = await runLitellmAdapter(
++        fixture as ContractFixture,
++        mock.baseUrl,
++        () => mock.requests[mock.requests.length - 1],
++      );
++      currentResponse = null;
++      expect(mock.requests.length - requestsBefore).toBe(1);
++      const body = observation.requestBody as Record<string, unknown>;
++      expect(body["response_format"]).toBeDefined();
++      expect(
++        (body["response_format"] as Record<string, unknown>)["type"],
++      ).toBe("json_schema");
++      expect(
++        (
++          (body["response_format"] as Record<string, unknown>)[
++            "json_schema"
++          ] as Record<string, unknown>
++        )["name"],
++      ).toBe("answer");
++      expect(
++        (
++          (body["response_format"] as Record<string, unknown>)[
++            "json_schema"
++          ] as Record<string, unknown>
++        )["strict"],
++      ).toBe(true);
++    },
++  );
++
++  it(
++    "strict:false is forwarded verbatim (not dropped, not flipped)",
++    { timeout: 180_000 },
++    async () => {
++      const fixture = diskFixtures.find(
++        (f) => f.fixture_id === "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01",
++      ) as ContractFixture;
++      const synthetic =
++        diskGolden.syntheticResponses[fixture.syntheticResponseId];
++      if (synthetic === undefined) {
++        throw new Error("missing synthetic response for strict-false fixture");
++      }
++      currentResponse = { status: synthetic.status, body: synthetic.body };
++      const observation = await runLitellmAdapter(
++        fixture,
++        mock.baseUrl,
++        () => mock.requests[mock.requests.length - 1],
++      );
++      currentResponse = null;
++      const body = observation.requestBody as Record<string, unknown>;
++      expect(
++        (
++          (body["response_format"] as Record<string, unknown>)[
++            "json_schema"
++          ] as Record<string, unknown>
++        )["strict"],
++      ).toBe(false);
++    },
++  );
++
++  it(
++    "unreachable endpoint surfaces as a harness error, never as success",
++    { timeout: 180_000 },
++    async () => {
++      const fixture = diskFixtures.find(
++        (f) => f.fixture_id === "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
++      ) as ContractFixture;
++      const before = mock.requests.length;
++      await expect(
++        runLitellmAdapter(fixture, "http://127.0.0.1:1", () => undefined),
++      ).rejects.toThrow(/harness error/i);
++      // No request reached the mock (the endpoint was dead).
++      expect(mock.requests.length).toBe(before);
++    },
++  );
++
++  it("verdict roll-up: 10 PASS (evidence file check)", () => {
++    expect(verdicts).toHaveLength(10);
++    expect(verdicts.filter((v) => v.verdict === "PASS")).toHaveLength(10);
++    expect(verdicts.every((v) => v.verdict !== "FAIL")).toBe(true);
++  });
++});
+diff --git a/04_source/src/adapters/litellm/litellm-adapter.ts b/04_source/src/adapters/litellm/litellm-adapter.ts
+new file mode 100644
+index 0000000..c35f63c
+--- /dev/null
++++ b/04_source/src/adapters/litellm/litellm-adapter.ts
+@@ -0,0 +1,398 @@
++/**
++ * P040 ProviderContract — LiteLLM Z.AI adapter, Node-side driver (T006).
++ *
++ * The real adapter is the isolated Python runner
++ * (`adapters/litellm-python/runner.py`), which drives the OFFICIAL
++ * `litellm` Python SDK (pinned 1.112.1) through its PUBLIC call path
++ * only: `litellm.completion()` with a public `api_base` pointing at
++ * the loopback Mock Provider. Every request the adapter produces comes
++ * from a real SDK call — the Node side never hand-builds request JSON
++ * and never touches SDK internals.
++ *
++ * This file is only the JSONL subprocess bridge (plan §4.4): it spawns
++ * the venv Python running `runner.py`, feeds it one input line
++ * (fixture + loopback endpoint + fake API key), and reads back one
++ * output line (the SDK-parsed result / normalised error, or a
++ * structured `HARNESS_ERROR`).
++ *
++ * Why the wire capture comes from the caller: the HTTP request is
++ * issued by the Python subprocess, not by Node, so only the
++ * test-owned loopback Mock Provider can observe it. `runLitellmAdapter`
++ * therefore takes a `getCapture` callback that returns the mock's
++ * latest capture; the observation's method / path / headers / body /
++ * response status / response body come from that real capture, and the
++ * normalised result / error come from the runner's stdout. The driver
++ * never fabricates a request body. If the runner exits 0 but no
++ * capture exists, the driver throws — the SDK returned without
++ * touching the wire, and that is a harness failure, never a pass.
++ *
++ * Mapping (intent -> litellm call, PROJECT_BOOK.md §6.1) lives in
++ * `runner.py`; the Node side repeats it here only as documentation:
++ * - `json_schema` -> `response_format: { type: "json_schema",
++ *   json_schema: { name, strict, schema } }` with `name` taken verbatim
++ *   from `intent.schemaName`. ADR-001 determination (ADR-008): pinned
++ *   litellm 1.112.1 forwards this intact — NATIVE_PASSTHROUGH.
++ * - `json_object` -> `response_format: { type: "json_object" }`.
++ * - `json_tool` -> one function tool named after `intent.schemaName`
++ *   with `parameters` = the intent schema, forced via `tool_choice`
++ *   `{ type: "function", function: { name } }`. No `response_format`
++ *   is sent on this path. The tool description is the fixed synthetic
++ *   string "Return the answer as JSON." (D6 / D9, same rule as T004).
++ *
++ * Response handling: on success the runner's parsed completion is
++ * recorded as `normalizedResult` (content / refusal / finish reason /
++ * tool calls). On a provider error raised by litellm (e.g. the
++ * synthetic HTTP 400) the runner normalises it to `normalizedError`
++ * (`EXPLICIT_UNSUPPORTED` for a 400 that says the response_format is
++ * not supported, else `PROVIDER_ERROR`) and exits 0 — a Provider
++ * Error is a legitimate fixture outcome, not a harness failure, the
++ * same rule as the T004/T005 Node adapters. On a harness failure the
++ * runner exits non-zero with a structured `HARNESS_ERROR` line and
++ * this driver throws, so the caller records it as a harness failure
++ * and the run verdict fails; the error is never swallowed into a
++ * success observation.
++ *
++ * Header policy (PROJECT_BOOK.md §6.2, §7.4): only allowlisted,
++ * non-sensitive headers are persisted in the observation
++ * (`content-type`, `accept`). `authorization` and every other
++ * credential-bearing header are never stored — only their names appear
++ * in the mock's own capture, with no values.
++ */
++
++import { spawn } from "node:child_process";
++import { existsSync, readFileSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import type { WireCapture } from "../../mock-provider/mock-provider.js";
++import {
++  MODEL_PROFILES,
++  SYNTHETIC_USER_PROMPT,
++} from "../../core/types.js";
++import type { ContractFixture } from "../../core/fixture-schema.js";
++import type { WireObservation } from "../../core/types.js";
++
++/**
++ * `AdapterRunner` (IMPLEMENTATION_PLAN.md §4.1). The frozen
++ * `src/core/types.ts` (T003) does not declare this interface, so it
++ * lives here, next to the runner that implements it, with exactly the
++ * plan's shape — same as the OpenAI (T004) and Vercel (T005) adapters.
++ * The LiteLLM runner's `run` additionally needs the mock's latest
++ * capture (see the module docstring), so the object returned by
++ * `createLitellmAdapterRunner` closes over a `getCapture` callback
++ * supplied by the caller.
++ */
++export interface AdapterRunner {
++  readonly adapterId: string;
++  readonly sdkName: string;
++  readonly sdkVersion: string;
++  run(
++    fixture: ContractFixture,
++    localEndpoint: string,
++  ): Promise<WireObservation>;
++}
++
++export const ADAPTER_ID = "litellm-zai" as const;
++export const SDK_NAME = "litellm" as const;
++
++/**
++ * Fixed fake key for every adapter call. Never a real key (none exists
++ * here). Same value as the S0 smoke call, so the credential story is
++ * identical across T002/T004/T005/T006.
++ */
++export const FAKE_API_KEY = "sk-fake-s0-providercontract";
++
++/** Fixed synthetic tool description (D6 / D9; the runner owns this rule). */
++export const DEFAULT_TOOL_DESCRIPTION = "Return the answer as JSON.";
++
++/** Venv Python that carries pinned litellm 1.112.1 (T001 lock). */
++export const VENV_PYTHON_PATH = fileURLToPath(
++  new URL(
++    "../../../adapters/litellm-python/.venv/bin/python",
++    import.meta.url,
++  ),
++);
++
++/** The full Python runner (T006). */
++export const RUNNER_PATH = fileURLToPath(
++  new URL("../../../adapters/litellm-python/runner.py", import.meta.url),
++);
++
++/** Pinned litellm version, read from the Python lock file. */
++export function readLitellmSdkVersion(): string {
++  const url = new URL(
++    "../../../adapters/litellm-python/requirements.lock",
++    import.meta.url,
++  );
++  const lock = readFileSync(url, "utf8");
++  const match = lock.match(/^litellm==([^\s]+)$/m);
++  if (match === null) {
++    throw new Error(
++      "requirements.lock carries no pinned litellm== version line",
++    );
++  }
++  return match[1] as string;
++}
++
++/** One runner output line, as defined by `runner.py` (plan §4.4). */
++export interface LitellmRunnerOutput {
++  adapter_id?: string;
++  fixture_id?: string;
++  sdk_name?: string;
++  sdk_version?: string;
++  response_status?: number;
++  response_body?: unknown;
++  normalized_result?: {
++    content?: string | null;
++    refusal?: string | null;
++    finish_reason?: string | null;
++    tool_calls?: Array<{
++      id?: string | null;
++      name?: string | null;
++      arguments?: string | null;
++    }> | null;
++  } | null;
++  normalized_error?: {
++    category?: string;
++    code?: string;
++    message_class?: string;
++  } | null;
++  error?: unknown;
++  kind?: string;
++}
++
++/** Subprocess env: no proxy route out, loopback-only no_proxy (unbracketed). */
++export function sanitizedEnv(): Record<string, string> {
++  const env: Record<string, string> = {};
++  for (const [key, value] of Object.entries(process.env)) {
++    if (value !== undefined) env[key] = value;
++  }
++  for (const name of [
++    "HTTP_PROXY",
++    "HTTPS_PROXY",
++    "http_proxy",
++    "https_proxy",
++    "ALL_PROXY",
++    "all_proxy",
++  ]) {
++    delete env[name];
++  }
++  env["NO_PROXY"] = "localhost,127.0.0.1,::1";
++  env["no_proxy"] = "localhost,127.0.0.1,::1";
++  env["LITELLM_LOCAL_MODEL_COST_MAP"] = "true";
++  return env;
++}
++
++/**
++ * Spawn the Python runner for one fixture and return its parsed output
++ * line. Throws on a non-zero runner exit (harness failure) or on a
++ * malformed / multi-line stdout — the JSONL protocol requires exactly
++ * one JSON line per input line.
++ */
++export function runLitellmRunner(
++  fixture: ContractFixture,
++  localEndpoint: string,
++): Promise<LitellmRunnerOutput> {
++  if (!existsSync(VENV_PYTHON_PATH)) {
++    throw new Error(
++      `venv python missing at ${VENV_PYTHON_PATH} — rebuild per ` +
++        `00_control/ENVIRONMENT.md §2.2 (python3 -m venv .venv + pip ` +
++        `install -r requirements.lock)`,
++    );
++  }
++  if (!existsSync(RUNNER_PATH)) {
++    throw new Error(`LiteLLM runner missing at ${RUNNER_PATH}`);
++  }
++  return new Promise<LitellmRunnerOutput>((resolve, reject) => {
++    const child = spawn(
++      VENV_PYTHON_PATH,
++      [RUNNER_PATH],
++      { env: sanitizedEnv(), stdio: ["pipe", "pipe", "pipe"] },
++    );
++    let stdout = "";
++    let stderr = "";
++    const timer = setTimeout(() => {
++      child.kill("SIGKILL");
++      reject(
++        new Error(
++          `litellm runner timed out after 180s for fixture ${fixture.fixture_id}`,
++        ),
++      );
++    }, 180_000);
++    timer.unref();
++    child.stdout.setEncoding("utf8");
++    child.stderr.setEncoding("utf8");
++    child.stdout.on("data", (chunk: string) => {
++      stdout += chunk;
++    });
++    child.stderr.on("data", (chunk: string) => {
++      stderr += chunk;
++    });
++    child.on("error", (error) => {
++      clearTimeout(timer);
++      reject(error);
++    });
++    child.on("close", (code) => {
++      clearTimeout(timer);
++      const lines = stdout
++        .split("\n")
++        .map((line) => line.trim())
++        .filter((line) => line.length > 0);
++      if (lines.length !== 1) {
++        reject(
++          new Error(
++            `litellm runner for fixture ${fixture.fixture_id} emitted ` +
++              `${lines.length} stdout lines (expected exactly 1 JSONL ` +
++              `line); stderr: ${stderr.slice(0, 500)}`,
++          ),
++        );
++        return;
++      }
++      let output: LitellmRunnerOutput;
++      try {
++        output = JSON.parse(lines[0] as string) as LitellmRunnerOutput;
++      } catch (error) {
++        reject(
++          new Error(
++            `litellm runner for fixture ${fixture.fixture_id} emitted ` +
++              `non-JSON stdout: ${(error as Error).message}`,
++          ),
++        );
++        return;
++      }
++      if (code !== 0) {
++        const harness = output as {
++          kind?: string;
++          error?: { type?: string; message?: string };
++        };
++        reject(
++          new Error(
++            `litellm runner harness error for fixture ` +
++              `${fixture.fixture_id} (exit ${code}): ` +
++              `${harness.error?.type ?? "HarnessError"}: ` +
++              `${harness.error?.message ?? stderr.slice(0, 500)}`,
++          ),
++        );
++        return;
++      }
++      if (output.kind === "HARNESS_ERROR") {
++        reject(
++          new Error(
++            `litellm runner harness error for fixture ${fixture.fixture_id}: ` +
++              `${JSON.stringify(output.error)}`,
++          ),
++        );
++        return;
++      }
++      resolve(output);
++    });
++    child.stdin.end(
++      `${JSON.stringify({
++        fixture,
++        endpoint: localEndpoint,
++        api_key: FAKE_API_KEY,
++      })}\n`,
++    );
++  });
++}
++
++/**
++ * Run one fixture through the real LiteLLM SDK (via the Python runner)
++ * against the loopback endpoint and return the wire observation
++ * (plan §4.1 `AdapterRunner`).
++ *
++ * @param fixture - frozen `ContractFixture` (adapter `litellm-zai`).
++ * @param localEndpoint - loopback base URL of the Mock Provider,
++ *   e.g. `http://127.0.0.1:PORT` (the runner passes it as litellm's
++ *   public `api_base`; litellm appends `/chat/completions`).
++ * @param getCapture - returns the mock's latest wire capture after the
++ *   run; the observation's request/response envelope comes from it.
++ *   The mock is owned by the caller because the HTTP request is issued
++ *   by the Python subprocess, not by Node.
++ */
++export async function runLitellmAdapter(
++  fixture: ContractFixture,
++  localEndpoint: string,
++  getCapture: () => WireCapture | undefined,
++): Promise<WireObservation> {
++  const output = await runLitellmRunner(fixture, localEndpoint);
++  const capture = getCapture();
++  if (capture === undefined) {
++    // The SDK returned without touching the wire: no observation exists.
++    throw new Error(
++      "litellm SDK returned a result without issuing an HTTP request",
++    );
++  }
++  if (
++    output.response_status !== undefined &&
++    output.response_status !== capture.responseStatus
++  ) {
++    throw new Error(
++      `litellm runner response status ${output.response_status} does not ` +
++        `match the mock's served status ${capture.responseStatus} for ` +
++        `fixture ${fixture.fixture_id}`,
++    );
++  }
++  if (output.normalized_error !== undefined && output.normalized_error !== null) {
++    return {
++      adapterId: ADAPTER_ID,
++      fixtureId: fixture.fixture_id,
++      method: capture.method,
++      path: capture.path,
++      headers: capture.headers,
++      requestBody: capture.body,
++      responseStatus: capture.responseStatus,
++      responseBody: capture.responseBody,
++      normalizedError: {
++        category: output.normalized_error.category ?? "PROVIDER_ERROR",
++        code: output.normalized_error.code,
++        messageClass: output.normalized_error.message_class,
++      },
++    };
++  }
++  const result = output.normalized_result ?? null;
++  return {
++    adapterId: ADAPTER_ID,
++    fixtureId: fixture.fixture_id,
++    method: capture.method,
++    path: capture.path,
++    headers: capture.headers,
++    requestBody: capture.body,
++    responseStatus: capture.responseStatus,
++    responseBody: capture.responseBody,
++    normalizedResult: {
++      content: result?.content ?? null,
++      refusal: result?.refusal ?? null,
++      finishReason: result?.finish_reason ?? null,
++      toolCalls:
++        result?.tool_calls !== undefined && result?.tool_calls !== null
++          ? result.tool_calls.map((call) => ({
++              id: call.id ?? "",
++              name: call.name ?? "",
++              arguments: call.arguments ?? "",
++            }))
++          : null,
++    },
++  };
++}
++
++/**
++ * `AdapterRunner` (plan §4.1) for `litellm-zai`. The runner closes over
++ * the caller's `getCapture` callback because the wire capture lives in
++ * the test-owned mock (see the module docstring).
++ */
++export function createLitellmAdapterRunner(
++  getCapture: () => WireCapture | undefined,
++): AdapterRunner {
++  return {
++    adapterId: ADAPTER_ID,
++    sdkName: SDK_NAME,
++    sdkVersion: readLitellmSdkVersion(),
++    run: (fixture: ContractFixture, localEndpoint: string) =>
++      runLitellmAdapter(fixture, localEndpoint, getCapture),
++  };
++}
++
++/** Frozen model profile for this adapter (PROJECT_BOOK.md §3.2). */
++export const LITELLM_MODEL_PROFILE = MODEL_PROFILES["litellm-zai"];
++
++/** Frozen synthetic prompt (kept in sync with `runner.py`). */
++export const LITELLM_SYNTHETIC_PROMPT = SYNTHETIC_USER_PROMPT;
+diff --git a/05_tests/fixtures/clean/PROVENANCE.md b/05_tests/fixtures/clean/PROVENANCE.md
+index 9ace4a4..2046f60 100644
+--- a/05_tests/fixtures/clean/PROVENANCE.md
++++ b/05_tests/fixtures/clean/PROVENANCE.md
+@@ -104,3 +104,18 @@ cross-checks both directions. All data synthetic; no real model, key or egress.
+   Golden `max_tokens: 64000` verified against the pinned SDK (model
+   capability `maxOutputTokens: 64e3`, wire bodies carry 64000 on both
+   paths); no correction needed.
++- ADR-008 (T006, 2026-12-04): ADR-001 RESOLVED — pinned litellm 1.112.1
++  is NATIVE_PASSTHROUGH for `zai` + `json_schema`: loopback probe shows
++  `response_format` forwarded verbatim (name, strict, schema intact),
++  no tool fallback, no local rejection, no silent drop. The HTTP 400
++  explicit-unsupported outcome is a provider error surfaced by litellm
++  as `BadRequestError` (`ZaiException`, status 400), normalised to
++  EXPLICIT_UNSUPPORTED by the runner. `strict:true` / `strict:false`
++  both forward verbatim.
++- ADR-009 (T006, 2026-12-04): `LITELLM-ZAI-JSONSCHEMA-NESTED-01`
++  oracle corrected — same class as ADR-004: the frozen oracle said
++  `response_format.json_schema.name` `"answer"` while its intent
++  declares `schemaName: "contact_summary"` (copied from BASIC-01).
++  Probe shows litellm forwards the name verbatim, so both the fixture
++  assertion and the golden contract body now say `"contact_summary"`.
++  No other fixture changed.
+diff --git a/05_tests/fixtures/clean/litellm-zai-jsonschema-nested-01.json b/05_tests/fixtures/clean/litellm-zai-jsonschema-nested-01.json
+index 70db1ea..430b985 100644
+--- a/05_tests/fixtures/clean/litellm-zai-jsonschema-nested-01.json
++++ b/05_tests/fixtures/clean/litellm-zai-jsonschema-nested-01.json
+@@ -92,7 +92,7 @@
+       {
+         "kind": "body-path-equals",
+         "path": "$.response_format.json_schema.name",
+-        "value": "answer"
++        "value": "contact_summary"
+       },
+       {
+         "kind": "body-path-equals",
+diff --git a/05_tests/golden/litellm-zai.json b/05_tests/golden/litellm-zai.json
+index e2078fb..6846a87 100644
+--- a/05_tests/golden/litellm-zai.json
++++ b/05_tests/golden/litellm-zai.json
+@@ -205,7 +205,7 @@
+         "response_format": {
+           "type": "json_schema",
+           "json_schema": {
+-            "name": "answer",
++            "name": "contact_summary",
+             "strict": true,
+             "schema": {
+               "type": "object",
+diff --git a/07_evidence/t006/T006_REPORT.md b/07_evidence/t006/T006_REPORT.md
+new file mode 100644
+index 0000000..dc11480
+--- /dev/null
++++ b/07_evidence/t006/T006_REPORT.md
+@@ -0,0 +1,147 @@
++# P040-T006 — LiteLLM Z.AI Adapter — Evidence Report
++
++- **TASK_ID:** P040-T006
++- **DATE (UTC):** 2026-12-04 ~07:55–08:10 GMT
++- **BASE_COMMIT:** 1c3f270
++- **SDK:** litellm 1.112.1 (pinned), Python 3.12.3, model field `zai/glm-5.3`
++  (litellm strips the `zai/` provider prefix on the wire: `model: "glm-5.3"`)
++- **Transport:** real `litellm.completion()` via public `api_base` to the
++  loopback Mock Provider on 127.0.0.1; fake key only
++  (`sk-fake-s0-providercontract`, never persisted in any observation or
++  evidence file — 0 occurrences in both captures files).
++
++## ADR-001 determination (ADR-008): NATIVE_PASSTHROUGH
++
++Pinned litellm 1.112.1 forwards `response_format: json_schema` verbatim
++for `zai/glm-5.3`. Loopback probe + all 10 fixture runs: every
++`json_schema` intent produced exactly one `POST /chat/completions`
++whose body carries
++`response_format: {type: "json_schema", json_schema: {name, strict, schema}}`
++with name, strict flag and schema body all intact. No tool fallback, no
++local rejection, no silent drop. `json_object` and `json_tool` (`tools`
+++ forced `tool_choice`) also forward verbatim. `strict:true` and
++`strict:false` both forward (unlike the Vercel adapter's D5 drop).
++
++Wire sample (BASIC-01, captured by the mock):
++
++```json
++{
++  "model": "glm-5.3",
++  "messages": [{"role": "user", "content": "Answer with JSON."}],
++  "response_format": {
++    "type": "json_schema",
++    "json_schema": {
++      "name": "answer",
++      "strict": true,
++      "schema": {
++        "type": "object",
++        "properties": {"answer": {"type": "string"}},
++        "required": ["answer"],
++        "additionalProperties": false
++      }
++    }
++  }
++}
++```
++
++Headers on every run: `content-type: application/json`,
++`accept: application/json` (exactly the golden contract).
++
++## The EXPLICIT_UNSUPPORTED resolution (boundary fixture)
++
++The boundary fixture pins the EXPLICIT_UNSUPPORTED resolution through
++the *provider* error, not a local refusal: the mock returns HTTP 400
++with `code: "unsupported_response_format"` and litellm raises
++`litellm.BadRequestError` (`ZaiException`, `status_code` 400), which
++the runner normalises to
++`normalized_error: {category: "EXPLICIT_UNSUPPORTED", code: "400",
++message_class: "BadRequestError"}` with `response_status: 400` and the
++full synthetic error envelope as `responseBody`. The request side is
++the normal `json_schema` request (verified against the golden body).
++
++## Per-fixture verdicts (10/10 PASS, 0 CONTRACT_VIOLATION)
++
++| Fixture | Mode | Response class | Verdict |
++|---|---|---|---|
++| LITELLM-ZAI-JSONSCHEMA-BASIC-01 | json_schema | STRUCTURED_TEXT | PASS |
++| LITELLM-ZAI-JSONSCHEMA-NESTED-01 | json_schema | STRUCTURED_TEXT | PASS |
++| LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 | json_schema | STRUCTURED_TEXT | PASS |
++| LITELLM-ZAI-MODE-SWITCH-01 | json_object | JSON_OBJECT_TEXT | PASS |
++| LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 | json_schema | STRUCTURED_TEXT | PASS |
++| LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 | json_tool | TOOL_ARGUMENTS | PASS |
++| LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 | json_object | JSON_OBJECT_TEXT | PASS |
++| LITELLM-ZAI-BOUNDARY-REFUSAL-01 | json_schema | REFUSAL | PASS |
++| LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 | json_schema | INCOMPLETE | PASS |
++| LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 | json_schema | EXPLICIT_UNSUPPORTED | PASS |
++
++Every fixture was judged three ways in both suites: fixture
++`requestAssertions` vs. the captured wire request, full captured body
++deep-compared to the frozen golden contract, runner-parsed result vs.
++the expected response class. Exactly 1 wire request per run
++(`num_retries=0`); the mock served each fixture's own synthetic
++response.
++
++## Other verified wire facts
++
++- **json_tool:** body carries `tools: [{type: "function", function:
++  {name: "answer", description: "Return the answer as JSON.",
++  parameters: <intent schema>}}]` and `tool_choice: {type:
++  "function", function: {name: "answer"}}`, and no `response_format`
++  key. The synthetic tool call parses back as `tool_calls:
++  [{id: "call_synth_01", name: "answer", arguments:
++  "{\"answer\":\"yes\"}"}]`, `finish_reason: "tool_calls"`.
++- **Refusal / incomplete are normal completions** for litellm (unlike
++  the Vercel adapter, which throws): refusal arrives as `content:
++  null, refusal: "I can't help with that."`, `finish_reason: "stop"`;
++  truncation as `finish_reason: "length"` with content
++  `'{"answer":"ye'`. Both are recorded in `normalizedResult`.
++- **NESTED name (ADR-009):** litellm forwards `schemaName` verbatim,
++  so the nested wire request carries `"contact_summary"`; the frozen
++  oracle's copied `"answer"` was corrected in the fixture assertion
++  and golden contract body via ADR (pre-change hashes in DECISIONS.md
++  / handoff SHA256SUMS). All other fixtures declare `"answer"`.
++- **D6 tools/tool_choice prediction: VERIFIED exact** for litellm
++  1.112.1 — no correction needed.
++
++## Runner robustness findings (both fixed in the runner, not in tests)
++
++1. **litellm prints a "Give Feedback / Get Help" banner to stdout
++   when a call raises** (observed on the HTTP 400 path), which broke
++   the JSONL protocol (3 stdout lines instead of 1). The runner now
++   redirects its own stdout to a throwaway buffer for the duration of
++   the `litellm.completion()` call; only the protocol JSON line is
++   ever printed. This touches no litellm code.
++2. **litellm synthesises a fake `<Response [500]>` for transport
++   failures** (request URL `https://api.openai.com/v1`, empty body,
++   `status_code` 500), so status alone cannot tell a provider outcome
++   from a dead endpoint. The runner recognises a provider outcome
++   only when the attached response's request URL starts with the
++   loopback endpoint; anything else is a structured `HARNESS_ERROR`
++   with a non-zero exit. Verified: unreachable endpoint
++   (`http://127.0.0.1:1`) exits non-zero in both suites and is never
++   reported as success.
++
++## Commands (all from `04_source/`)
++
++- `python3 -m pytest adapters/litellm-python/tests -q` — exit 0,
++  19 passed (17 runner + 2 S0), ~95s
++- `npm run test:adapter:litellm` — exit 0, 16/16 vitest tests,
++  10/10 fixture verdicts PASS, ~85s
++- `npm run test:fixtures` — exit 0, 25/25 (30/30 fixtures validate
++  after ADR-009)
++- `npm run typecheck` — exit 0
++- `npm run build` — exit 0
++- `npm run test:adapter:openai` — exit 0, 13/13 (regression)
++- `npm run test:adapter:vercel-anthropic` — exit 0, 16/16 (regression)
++- `npm run verify:s0` — exit 0, S0 PASS 3/3 (regression)
++
++## Evidence paths
++
++- `07_evidence/t006/litellm-adapter-captures.json` — Node-side
++  per-fixture WireObservations (10 PASS)
++- `07_evidence/t006/litellm-runner-captures.json` — Python-side
++  per-fixture observations (10 PASS)
++- `07_evidence/t006/T006_REPORT.md` — this report
++- `03_tasks/handoffs/P040-T006/` — handoff (TASK.md, BASE_COMMIT.txt,
++  changed_files.txt, diff.patch, commands.txt, stdout.log,
++  stderr.log, exit_codes.txt, SHA256SUMS, decisions.md, RESULT.md)
+diff --git a/07_evidence/t006/litellm-adapter-captures.json b/07_evidence/t006/litellm-adapter-captures.json
+new file mode 100644
+index 0000000..9943cbe
+--- /dev/null
++++ b/07_evidence/t006/litellm-adapter-captures.json
+@@ -0,0 +1,796 @@
++{
++  "schema_version": "provider-contract.t006-captures/v1",
++  "adapter_id": "litellm-zai",
++  "sdk": {
++    "name": "litellm",
++    "version": "1.112.1"
++  },
++  "model_profile": "zai/glm-5.3",
++  "adr001_resolution": "NATIVE_PASSTHROUGH",
++  "verdicts": [
++    {
++      "fixture_id": "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01",
++      "mode": "json_schema",
++      "response_class": "EXPLICIT_UNSUPPORTED",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "litellm-zai",
++        "fixtureId": "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01",
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "requestBody": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 400,
++        "responseBody": {
++          "error": {
++            "message": "response_format of type json_schema is not supported for this model (synthetic).",
++            "type": "invalid_request_error",
++            "code": "unsupported_response_format"
++          }
++        },
++        "normalizedError": {
++          "category": "EXPLICIT_UNSUPPORTED",
++          "code": "400",
++          "messageClass": "BadRequestError"
++        }
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
++      "mode": "json_schema",
++      "response_class": "INCOMPLETE",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "litellm-zai",
++        "fixtureId": "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "requestBody": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "glm-5.3",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"ye"
++              },
++              "finish_reason": "length"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"ye",
++          "refusal": null,
++          "finishReason": "length",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
++      "mode": "json_schema",
++      "response_class": "REFUSAL",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "litellm-zai",
++        "fixtureId": "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "requestBody": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "glm-5.3",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": null,
++                "refusal": "I can't help with that."
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": null,
++          "refusal": "I can't help with that.",
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "litellm-zai",
++        "fixtureId": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "requestBody": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "glm-5.3",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-JSONSCHEMA-NESTED-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "litellm-zai",
++        "fixtureId": "LITELLM-ZAI-JSONSCHEMA-NESTED-01",
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "requestBody": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "contact_summary",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "title": "ContactSummary",
++                "description": "Synthetic nested contact summary used only for wire-contract checks.",
++                "properties": {
++                  "name": {
++                    "type": "string",
++                    "minLength": 1,
++                    "maxLength": 80
++                  },
++                  "age": {
++                    "type": "integer",
++                    "minimum": 0,
++                    "maximum": 150
++                  },
++                  "address": {
++                    "type": "object",
++                    "properties": {
++                      "city": {
++                        "type": "string"
++                      },
++                      "postcode": {
++                        "type": "string",
++                        "minLength": 3,
++                        "maxLength": 10
++                      }
++                    },
++                    "required": [
++                      "city"
++                    ],
++                    "additionalProperties": false
++                  },
++                  "tags": {
++                    "type": "array",
++                    "items": {
++                      "type": "string"
++                    },
++                    "minItems": 0,
++                    "maxItems": 5
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "new",
++                      "active",
++                      "closed"
++                    ]
++                  }
++                },
++                "required": [
++                  "name",
++                  "age",
++                  "address",
++                  "tags",
++                  "status"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "glm-5.3",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "litellm-zai",
++        "fixtureId": "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01",
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "requestBody": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": false,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "glm-5.3",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-MODE-SWITCH-01",
++      "mode": "json_object",
++      "response_class": "JSON_OBJECT_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "litellm-zai",
++        "fixtureId": "LITELLM-ZAI-MODE-SWITCH-01",
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "requestBody": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_object"
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "glm-5.3",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
++      "mode": "json_object",
++      "response_class": "JSON_OBJECT_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "litellm-zai",
++        "fixtureId": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "requestBody": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_object"
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "glm-5.3",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "litellm-zai",
++        "fixtureId": "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "requestBody": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "glm-5.3",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
++      "mode": "json_tool",
++      "response_class": "TOOL_ARGUMENTS",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "litellm-zai",
++        "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "requestBody": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "tools": [
++            {
++              "type": "function",
++              "function": {
++                "name": "answer",
++                "description": "Return the answer as JSON.",
++                "parameters": {
++                  "type": "object",
++                  "properties": {
++                    "answer": {
++                      "type": "string"
++                    }
++                  },
++                  "required": [
++                    "answer"
++                  ],
++                  "additionalProperties": false
++                }
++              }
++            }
++          ],
++          "tool_choice": {
++            "type": "function",
++            "function": {
++              "name": "answer"
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "glm-5.3",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": null,
++                "tool_calls": [
++                  {
++                    "id": "call_synth_01",
++                    "type": "function",
++                    "function": {
++                      "name": "answer",
++                      "arguments": "{\"answer\":\"yes\"}"
++                    }
++                  }
++                ]
++              },
++              "finish_reason": "tool_calls"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": null,
++          "refusal": null,
++          "finishReason": "tool_calls",
++          "toolCalls": [
++            {
++              "id": "call_synth_01",
++              "name": "answer",
++              "arguments": "{\"answer\":\"yes\"}"
++            }
++          ]
++        }
++      }
++    }
++  ]
++}
+diff --git a/07_evidence/t006/litellm-runner-captures.json b/07_evidence/t006/litellm-runner-captures.json
+new file mode 100644
+index 0000000..02611d4
+--- /dev/null
++++ b/07_evidence/t006/litellm-runner-captures.json
+@@ -0,0 +1,1000 @@
++{
++  "schema_version": "provider-contract.t006-captures/v1",
++  "adapter_id": "litellm-zai",
++  "sdk": {
++    "name": "litellm",
++    "version": "1.112.1"
++  },
++  "model_profile": "zai/glm-5.3",
++  "adr001_resolution": "NATIVE_PASSTHROUGH",
++  "verdicts": [
++    {
++      "fixture_id": "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01",
++      "mode": "json_schema",
++      "response_class": "EXPLICIT_UNSUPPORTED",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "response_check": null,
++      "wire": {
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "other_header_names": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "request_body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "response_status": 400,
++        "response_body": {
++          "error": {
++            "message": "response_format of type json_schema is not supported for this model (synthetic).",
++            "type": "invalid_request_error",
++            "code": "unsupported_response_format"
++          }
++        },
++        "normalized_result": null,
++        "normalized_error": {
++          "category": "EXPLICIT_UNSUPPORTED",
++          "code": "400",
++          "message_class": "BadRequestError"
++        }
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
++      "mode": "json_schema",
++      "response_class": "INCOMPLETE",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "response_check": null,
++      "wire": {
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "other_header_names": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "request_body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "response_status": 200,
++        "response_body": {
++          "id": "chatcmpl-synth-01",
++          "created": 1700000000,
++          "model": "zai/glm-5.3",
++          "object": "chat.completion",
++          "choices": [
++            {
++              "finish_reason": "length",
++              "index": 0,
++              "message": {
++                "content": "{\"answer\":\"ye",
++                "role": "assistant",
++                "tool_calls": null,
++                "function_call": null
++              },
++              "provider_specific_fields": {}
++            }
++          ],
++          "usage": {
++            "completion_tokens": 5,
++            "prompt_tokens": 10,
++            "total_tokens": 15,
++            "completion_tokens_details": null,
++            "prompt_tokens_details": null
++          }
++        },
++        "normalized_result": {
++          "content": "{\"answer\":\"ye",
++          "refusal": null,
++          "finish_reason": "length",
++          "tool_calls": null
++        },
++        "normalized_error": null
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
++      "mode": "json_schema",
++      "response_class": "REFUSAL",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "response_check": null,
++      "wire": {
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "other_header_names": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "request_body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "response_status": 200,
++        "response_body": {
++          "id": "chatcmpl-synth-01",
++          "created": 1700000000,
++          "model": "zai/glm-5.3",
++          "object": "chat.completion",
++          "choices": [
++            {
++              "finish_reason": "stop",
++              "index": 0,
++              "message": {
++                "content": null,
++                "role": "assistant",
++                "tool_calls": null,
++                "function_call": null,
++                "refusal": "I can't help with that."
++              },
++              "provider_specific_fields": {}
++            }
++          ],
++          "usage": {
++            "completion_tokens": 5,
++            "prompt_tokens": 10,
++            "total_tokens": 15,
++            "completion_tokens_details": null,
++            "prompt_tokens_details": null
++          }
++        },
++        "normalized_result": {
++          "content": null,
++          "refusal": "I can't help with that.",
++          "finish_reason": "stop",
++          "tool_calls": null
++        },
++        "normalized_error": null
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "response_check": null,
++      "wire": {
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "other_header_names": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "request_body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "response_status": 200,
++        "response_body": {
++          "id": "chatcmpl-synth-01",
++          "created": 1700000000,
++          "model": "zai/glm-5.3",
++          "object": "chat.completion",
++          "choices": [
++            {
++              "finish_reason": "stop",
++              "index": 0,
++              "message": {
++                "content": "{\"answer\":\"yes\"}",
++                "role": "assistant",
++                "tool_calls": null,
++                "function_call": null
++              },
++              "provider_specific_fields": {}
++            }
++          ],
++          "usage": {
++            "completion_tokens": 5,
++            "prompt_tokens": 10,
++            "total_tokens": 15,
++            "completion_tokens_details": null,
++            "prompt_tokens_details": null
++          }
++        },
++        "normalized_result": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finish_reason": "stop",
++          "tool_calls": null
++        },
++        "normalized_error": null
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-JSONSCHEMA-NESTED-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "response_check": null,
++      "wire": {
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "other_header_names": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "request_body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "contact_summary",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "title": "ContactSummary",
++                "description": "Synthetic nested contact summary used only for wire-contract checks.",
++                "properties": {
++                  "name": {
++                    "type": "string",
++                    "minLength": 1,
++                    "maxLength": 80
++                  },
++                  "age": {
++                    "type": "integer",
++                    "minimum": 0,
++                    "maximum": 150
++                  },
++                  "address": {
++                    "type": "object",
++                    "properties": {
++                      "city": {
++                        "type": "string"
++                      },
++                      "postcode": {
++                        "type": "string",
++                        "minLength": 3,
++                        "maxLength": 10
++                      }
++                    },
++                    "required": [
++                      "city"
++                    ],
++                    "additionalProperties": false
++                  },
++                  "tags": {
++                    "type": "array",
++                    "items": {
++                      "type": "string"
++                    },
++                    "minItems": 0,
++                    "maxItems": 5
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "new",
++                      "active",
++                      "closed"
++                    ]
++                  }
++                },
++                "required": [
++                  "name",
++                  "age",
++                  "address",
++                  "tags",
++                  "status"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "response_status": 200,
++        "response_body": {
++          "id": "chatcmpl-synth-01",
++          "created": 1700000000,
++          "model": "zai/glm-5.3",
++          "object": "chat.completion",
++          "choices": [
++            {
++              "finish_reason": "stop",
++              "index": 0,
++              "message": {
++                "content": "{\"answer\":\"yes\"}",
++                "role": "assistant",
++                "tool_calls": null,
++                "function_call": null
++              },
++              "provider_specific_fields": {}
++            }
++          ],
++          "usage": {
++            "completion_tokens": 5,
++            "prompt_tokens": 10,
++            "total_tokens": 15,
++            "completion_tokens_details": null,
++            "prompt_tokens_details": null
++          }
++        },
++        "normalized_result": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finish_reason": "stop",
++          "tool_calls": null
++        },
++        "normalized_error": null
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "response_check": null,
++      "wire": {
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "other_header_names": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "request_body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": false,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "response_status": 200,
++        "response_body": {
++          "id": "chatcmpl-synth-01",
++          "created": 1700000000,
++          "model": "zai/glm-5.3",
++          "object": "chat.completion",
++          "choices": [
++            {
++              "finish_reason": "stop",
++              "index": 0,
++              "message": {
++                "content": "{\"answer\":\"yes\"}",
++                "role": "assistant",
++                "tool_calls": null,
++                "function_call": null
++              },
++              "provider_specific_fields": {}
++            }
++          ],
++          "usage": {
++            "completion_tokens": 5,
++            "prompt_tokens": 10,
++            "total_tokens": 15,
++            "completion_tokens_details": null,
++            "prompt_tokens_details": null
++          }
++        },
++        "normalized_result": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finish_reason": "stop",
++          "tool_calls": null
++        },
++        "normalized_error": null
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-MODE-SWITCH-01",
++      "mode": "json_object",
++      "response_class": "JSON_OBJECT_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "response_check": null,
++      "wire": {
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "other_header_names": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "request_body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_object"
++          }
++        },
++        "response_status": 200,
++        "response_body": {
++          "id": "chatcmpl-synth-01",
++          "created": 1700000000,
++          "model": "zai/glm-5.3",
++          "object": "chat.completion",
++          "choices": [
++            {
++              "finish_reason": "stop",
++              "index": 0,
++              "message": {
++                "content": "{\"answer\":\"yes\"}",
++                "role": "assistant",
++                "tool_calls": null,
++                "function_call": null
++              },
++              "provider_specific_fields": {}
++            }
++          ],
++          "usage": {
++            "completion_tokens": 5,
++            "prompt_tokens": 10,
++            "total_tokens": 15,
++            "completion_tokens_details": null,
++            "prompt_tokens_details": null
++          }
++        },
++        "normalized_result": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finish_reason": "stop",
++          "tool_calls": null
++        },
++        "normalized_error": null
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
++      "mode": "json_object",
++      "response_class": "JSON_OBJECT_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "response_check": null,
++      "wire": {
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "other_header_names": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "request_body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_object"
++          }
++        },
++        "response_status": 200,
++        "response_body": {
++          "id": "chatcmpl-synth-01",
++          "created": 1700000000,
++          "model": "zai/glm-5.3",
++          "object": "chat.completion",
++          "choices": [
++            {
++              "finish_reason": "stop",
++              "index": 0,
++              "message": {
++                "content": "{\"answer\":\"yes\"}",
++                "role": "assistant",
++                "tool_calls": null,
++                "function_call": null
++              },
++              "provider_specific_fields": {}
++            }
++          ],
++          "usage": {
++            "completion_tokens": 5,
++            "prompt_tokens": 10,
++            "total_tokens": 15,
++            "completion_tokens_details": null,
++            "prompt_tokens_details": null
++          }
++        },
++        "normalized_result": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finish_reason": "stop",
++          "tool_calls": null
++        },
++        "normalized_error": null
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "response_check": null,
++      "wire": {
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "other_header_names": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "request_body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "response_status": 200,
++        "response_body": {
++          "id": "chatcmpl-synth-01",
++          "created": 1700000000,
++          "model": "zai/glm-5.3",
++          "object": "chat.completion",
++          "choices": [
++            {
++              "finish_reason": "stop",
++              "index": 0,
++              "message": {
++                "content": "{\"answer\":\"yes\"}",
++                "role": "assistant",
++                "tool_calls": null,
++                "function_call": null
++              },
++              "provider_specific_fields": {}
++            }
++          ],
++          "usage": {
++            "completion_tokens": 5,
++            "prompt_tokens": 10,
++            "total_tokens": 15,
++            "completion_tokens_details": null,
++            "prompt_tokens_details": null
++          }
++        },
++        "normalized_result": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finish_reason": "stop",
++          "tool_calls": null
++        },
++        "normalized_error": null
++      }
++    },
++    {
++      "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
++      "mode": "json_tool",
++      "response_class": "TOOL_ARGUMENTS",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "response_check": null,
++      "wire": {
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "other_header_names": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "request_body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "tools": [
++            {
++              "type": "function",
++              "function": {
++                "name": "answer",
++                "description": "Return the answer as JSON.",
++                "parameters": {
++                  "type": "object",
++                  "properties": {
++                    "answer": {
++                      "type": "string"
++                    }
++                  },
++                  "required": [
++                    "answer"
++                  ],
++                  "additionalProperties": false
++                }
++              }
++            }
++          ],
++          "tool_choice": {
++            "type": "function",
++            "function": {
++              "name": "answer"
++            }
++          }
++        },
++        "response_status": 200,
++        "response_body": {
++          "id": "chatcmpl-synth-01",
++          "created": 1700000000,
++          "model": "zai/glm-5.3",
++          "object": "chat.completion",
++          "choices": [
++            {
++              "finish_reason": "tool_calls",
++              "index": 0,
++              "message": {
++                "content": null,
++                "role": "assistant",
++                "tool_calls": [
++                  {
++                    "function": {
++                      "arguments": "{\"answer\":\"yes\"}",
++                      "name": "answer"
++                    },
++                    "id": "call_synth_01",
++                    "type": "function"
++                  }
++                ],
++                "function_call": null
++              },
++              "provider_specific_fields": {}
++            }
++          ],
++          "usage": {
++            "completion_tokens": 5,
++            "prompt_tokens": 10,
++            "total_tokens": 15,
++            "completion_tokens_details": null,
++            "prompt_tokens_details": null
++          }
++        },
++        "normalized_result": {
++          "content": null,
++          "refusal": null,
++          "finish_reason": "tool_calls",
++          "tool_calls": [
++            {
++              "id": "call_synth_01",
++              "name": "answer",
++              "arguments": "{\"answer\":\"yes\"}"
++            }
++          ]
++        },
++        "normalized_error": null
++      }
++    }
++  ]
++}

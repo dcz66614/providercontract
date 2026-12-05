@@ -1,0 +1,41 @@
+=== COMMAND: npm run typecheck ===
+
+> provider-contract@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+=== COMMAND: npm run test:ui ===
+
+> provider-contract@0.1.0 test:ui
+> playwright test
+
+
+Running 12 tests using 1 worker
+
+  ✓   1 tests-e2e/ui.spec.ts:28:1 › matrix renders 3 adapters x 3 modes with status badges (2.7s)
+  ✓   2 tests-e2e/ui.spec.ts:44:1 › status legend lists all six statuses with text labels (1.9s)
+  ✓   3 tests-e2e/ui.spec.ts:59:1 › clicking a cell shows fixture detail with expected and actual request (1.7s)
+  ✓   4 tests-e2e/ui.spec.ts:78:1 › json_object cells carry the schema-constraint note (1.5s)
+  ✓   5 tests-e2e/ui.spec.ts:89:1 › NOT_APPLICABLE is never displayed as PASS (1.8s)
+  ✓   6 tests-e2e/ui.spec.ts:103:1 › import accepts a valid report and rejects invalid JSON (774ms)
+  ✓   7 tests-e2e/ui.spec.ts:118:1 › import rejects a structurally invalid report (wrong summary) (488ms)
+  ✓   8 tests-e2e/ui.spec.ts:127:1 › export downloads JSON and Markdown of the loaded report (485ms)
+  ✓   9 tests-e2e/ui.spec.ts:150:1 › Mutation Lab injects a fixed mutation and re-runs to DETECTED (612ms)
+  ✓  10 tests-e2e/ui.spec.ts:162:1 › Mutation Lab re-run all reports 18/18 detected (417ms)
+  ✓  11 tests-e2e/ui.spec.ts:168:1 › mutations run loads a failure detail view (589ms)
+  ✓  12 tests-e2e/ui.spec.ts:181:1 › narrow viewport shows adapter cards instead of the table (484ms)
+
+  12 passed (15.9s)
+=== COMMAND: npm run build ===
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.64s

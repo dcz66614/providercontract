@@ -1,0 +1,6 @@
+# Acceptance commands (run from 04_source/ unless noted)
+
+git -C /home/hatch/workspace/projects/P040-providercontract log --oneline -1
+npm run test:fixtures
+npm run typecheck
+npm run build

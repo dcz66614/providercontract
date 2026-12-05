@@ -1,0 +1,6 @@
+# P040-T004 final acceptance + regression run (2026-12-04, from 04_source/)
+git -C /home/hatch/workspace/projects/P040-providercontract log --oneline -1
+npm run test:adapter:openai
+npm run test:fixtures
+npm run typecheck
+npm run build

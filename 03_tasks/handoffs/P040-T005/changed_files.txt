@@ -1,0 +1,11 @@
+04_source/src/adapters/vercel-anthropic/vercel-anthropic-adapter.ts
+04_source/src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts
+04_source/src/adapters/vercel-anthropic/README.md
+04_source/package.json
+00_control/DECISIONS.md
+05_tests/fixtures/clean/anthropic-jsonschema-nested-01.json
+05_tests/fixtures/clean/anthropic-jsontool-header-neg-01.json
+05_tests/fixtures/clean/PROVENANCE.md
+05_tests/golden/vercel-ai-anthropic.json
+07_evidence/t005/vercel-anthropic-adapter-captures.json
+07_evidence/t005/T005_REPORT.md

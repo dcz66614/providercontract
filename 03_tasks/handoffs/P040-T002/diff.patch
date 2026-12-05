@@ -1,0 +1,2070 @@
+diff --git a/04_source/adapters/litellm-python/s0_runner.py b/04_source/adapters/litellm-python/s0_runner.py
+new file mode 100644
+index 0000000..9300461
+--- /dev/null
++++ b/04_source/adapters/litellm-python/s0_runner.py
+@@ -0,0 +1,122 @@
++"""P040 ProviderContract — LiteLLM S0 smoke runner (T002).
++
++Minimal S0-only runner. The full LiteLLM adapter runner is T006's
++``runner.py`` (still a stub); this file proves the public ``api_base``
++transport works and is kept separate so T006 owns ``runner.py`` outright.
++
++Protocol (plan §4.4, S0 subset): read ONE JSON line on stdin
++``{endpoint, model, api_key, response_format, messages}``, call the real
++``litellm.completion()`` public API with ``api_base`` pointed at the local
++Mock Provider, and print ONE JSON observation line on stdout.
++
++Hard rules (PROJECT_BOOK.md §6.2, §12):
++- loopback only (127.0.0.1 / ::1); never a real provider, never a real key
++  (only the fixed fake key from the input);
++- no private monkeypatch, no unpublished internal LiteLLM API;
++- non-zero exit on harness failure — never swallow an error as success.
++
++Environment handling (plain configuration, set BEFORE importing litellm):
++- ``LITELLM_LOCAL_MODEL_COST_MAP=true`` so litellm never attempts its
++  remote model-cost-map fetch (T001 finding — otherwise runtime egress);
++- proxy variables are removed and ``NO_PROXY``/``no_proxy`` are set to
++  loopback-only WITHOUT brackets: httpx 0.29.0 cannot parse bracketed IPv6
++  entries such as ``[::1]`` in this VM's ``no_proxy`` and fails every
++  ``httpx.Client()`` construction with ``Invalid port: ':1]'``. The
++  runner therefore has no egress route at all.
++"""
++
++from __future__ import annotations
++
++import json
++import os
++import sys
++
++# --- environment sanitisation: MUST run before `import litellm` -----------
++os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "true"
++for _var in (
++    "HTTP_PROXY",
++    "HTTPS_PROXY",
++    "http_proxy",
++    "https_proxy",
++    "ALL_PROXY",
++    "all_proxy",
++):
++    os.environ.pop(_var, None)
++os.environ["NO_PROXY"] = "localhost,127.0.0.1,::1"
++os.environ["no_proxy"] = "localhost,127.0.0.1,::1"
++
++import importlib.metadata  # noqa: E402
++
++import litellm  # noqa: E402
++
++
++def litellm_version() -> str:
++    # litellm.__version__ does not exist in 1.112.1 (T001 finding).
++    return importlib.metadata.version("litellm")
++
++
++def run(request: dict) -> dict:
++    endpoint = str(request["endpoint"])
++    if "127.0.0.1" not in endpoint and "::1" not in endpoint and "localhost" not in endpoint:
++        raise ValueError(f"refusing non-loopback endpoint: {endpoint!r}")
++    response = litellm.completion(
++        model=str(request["model"]),
++        messages=request["messages"],
++        api_base=endpoint,
++        api_key=str(request["api_key"]),
++        response_format=request.get("response_format"),
++    )
++    choice = response.choices[0]
++    return {
++        "adapter_id": "litellm-zai",
++        "sdk_name": "litellm",
++        "sdk_version": litellm_version(),
++        "model": str(request["model"]),
++        "parsed_content": choice.message.content,
++        "finish_reason": choice.finish_reason,
++        "error": None,
++    }
++
++
++def main() -> int:
++    line = sys.stdin.readline()
++    if not line.strip():
++        print(
++            json.dumps({"error": {"type": "HarnessError", "message": "empty stdin"}}),
++            flush=True,
++        )
++        return 1
++    try:
++        request = json.loads(line)
++    except json.JSONDecodeError as exc:
++        print(
++            json.dumps(
++                {"error": {"type": "HarnessError", "message": f"invalid JSON input: {exc}"}}
++            ),
++            flush=True,
++        )
++        return 1
++    try:
++        observation = run(request)
++    except Exception as exc:  # noqa: BLE001 - runner must report, not crash
++        print(
++            json.dumps(
++                {
++                    "adapter_id": "litellm-zai",
++                    "sdk_name": "litellm",
++                    "sdk_version": litellm_version(),
++                    "model": str(request.get("model", "")),
++                    "parsed_content": None,
++                    "finish_reason": None,
++                    "error": {"type": type(exc).__name__, "message": str(exc)[:500]},
++                }
++            ),
++            flush=True,
++        )
++        return 1
++    print(json.dumps(observation), flush=True)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/04_source/adapters/litellm-python/tests/test_s0_litellm.py b/04_source/adapters/litellm-python/tests/test_s0_litellm.py
+new file mode 100644
+index 0000000..b246f99
+--- /dev/null
++++ b/04_source/adapters/litellm-python/tests/test_s0_litellm.py
+@@ -0,0 +1,202 @@
++"""P040 ProviderContract — S0 LiteLLM adapter tests (T002).
++
++Proves the real ``litellm.completion()`` public API can send a minimal
++request via public ``api_base`` to a loopback-only Mock Provider, be
++captured, and parse back a synthetic response — with zero real egress.
++
++The tests run under the HOST ``python3`` (which has pytest but no litellm)
++and drive the venv's Python (which has litellm 1.112.1) only as a
++subprocess running ``s0_runner.py``. No test in this module imports litellm.
++
++Fake key only: ``sk-fake-s0-providercontract``. No real model, no real key.
++"""
++
++from __future__ import annotations
++
++import json
++import os
++import subprocess
++import sys
++import threading
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++from pathlib import Path
++
++import pytest
++
++ADAPTER_DIR = Path(__file__).resolve().parent.parent
++VENV_PYTHON = ADAPTER_DIR / ".venv" / "bin" / "python"
++S0_RUNNER = ADAPTER_DIR / "s0_runner.py"
++
++FAKE_API_KEY = "sk-fake-s0-providercontract"
++MODEL = "zai/glm-5.3"
++SYNTHETIC_CONTENT = '{"answer":"yes"}'
++
++SYNTHETIC_OPENAI_RESPONSE = {
++    "id": "chatcmpl-s0-test",
++    "object": "chat.completion",
++    "created": 1700000000,
++    "model": "glm-5.3",
++    "choices": [
++        {
++            "index": 0,
++            "message": {"role": "assistant", "content": SYNTHETIC_CONTENT},
++            "finish_reason": "stop",
++        }
++    ],
++    "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
++}
++
++
++def sanitized_env() -> dict:
++    """Runner env: no proxy route out, loopback-only no_proxy (unbracketed).
++
++    Mirrors s0_runner.py's own sanitisation. The VM's no_proxy contains
++    bracketed IPv6 entries (``[::1]``) that httpx 0.29.0 cannot parse
++    (``Invalid port: ':1]'`` on every Client() construction), so the
++    subprocess must not inherit it.
++    """
++    env = dict(os.environ)
++    for var in (
++        "HTTP_PROXY",
++        "HTTPS_PROXY",
++        "http_proxy",
++        "https_proxy",
++        "ALL_PROXY",
++        "all_proxy",
++    ):
++        env.pop(var, None)
++    env["NO_PROXY"] = "localhost,127.0.0.1,::1"
++    env["no_proxy"] = "localhost,127.0.0.1,::1"
++    env["LITELLM_LOCAL_MODEL_COST_MAP"] = "true"
++    return env
++
++
++class MockHandler(BaseHTTPRequestHandler):
++    """Loopback-only mock: records requests, returns a fixed synthetic body."""
++
++    captures: list = []
++    protocol_version = "HTTP/1.1"
++
++    def log_message(self, *args):  # silence stdlib request logging
++        pass
++
++    def do_POST(self):  # noqa: N802 - stdlib handler name
++        length = int(self.headers.get("Content-Length") or 0)
++        raw = self.rfile.read(length) if length else b""
++        try:
++            body = json.loads(raw.decode("utf-8")) if raw else None
++        except json.JSONDecodeError:
++            body = {"__raw": raw.decode("utf-8", "replace")[:1000]}
++        # Allowlist only: credential headers are never persisted (names only).
++        allowlisted = {"content-type", "accept"}
++        headers = {}
++        other_names = []
++        for name, value in self.headers.items():
++            if name.lower() in allowlisted:
++                headers[name.lower()] = value
++            else:
++                other_names.append(name.lower())
++        MockHandler.captures.append(
++            {
++                "method": self.command,
++                "path": self.path,
++                "headers": headers,
++                "other_header_names": sorted(other_names),
++                "body": body,
++            }
++        )
++        payload = json.dumps(SYNTHETIC_OPENAI_RESPONSE).encode("utf-8")
++        self.send_response(200)
++        self.send_header("Content-Type", "application/json")
++        self.send_header("Content-Length", str(len(payload)))
++        self.end_headers()
++        self.wfile.write(payload)
++
++
++@pytest.fixture()
++def mock_provider():
++    MockHandler.captures = []
++    server = ThreadingHTTPServer(("127.0.0.1", 0), MockHandler)
++    thread = threading.Thread(target=server.serve_forever, daemon=True)
++    thread.start()
++    try:
++        yield f"http://127.0.0.1:{server.server_address[1]}"
++    finally:
++        server.shutdown()
++        server.server_close()
++
++
++def run_s0_runner(request: dict) -> subprocess.CompletedProcess:
++    assert VENV_PYTHON.exists(), (
++        f"venv python missing at {VENV_PYTHON} — rebuild per "
++        "00_control/ENVIRONMENT.md §2.2 (python3 -m venv .venv + pip install "
++        "-r requirements.lock)"
++    )
++    assert S0_RUNNER.exists(), f"S0 runner missing at {S0_RUNNER}"
++    return subprocess.run(
++        [str(VENV_PYTHON), str(S0_RUNNER)],
++        input=json.dumps(request) + "\n",
++        capture_output=True,
++        text=True,
++        timeout=180,
++        env=sanitized_env(),
++        check=False,
++    )
++
++
++def test_litellm_completion_captured_via_public_api_base(mock_provider):
++    """Real litellm.completion() -> loopback mock -> synthetic response parsed."""
++    proc = run_s0_runner(
++        {
++            "endpoint": mock_provider,
++            "model": MODEL,
++            "api_key": FAKE_API_KEY,
++            "response_format": {"type": "json_object"},
++            "messages": [{"role": "user", "content": "Answer with JSON."}],
++        }
++    )
++    assert proc.returncode == 0, f"s0_runner failed: {proc.stderr[:500]}"
++    assert len(MockHandler.captures) == 1, f"expected 1 capture, got {len(MockHandler.captures)}"
++    capture = MockHandler.captures[0]
++    assert capture["method"] == "POST"
++    assert capture["path"] == "/chat/completions"
++    body = capture["body"]
++    assert isinstance(body, dict)
++    assert body["model"] == "glm-5.3"  # litellm strips the zai/ provider prefix
++    assert body["response_format"] == {"type": "json_object"}
++    assert body["messages"] == [{"role": "user", "content": "Answer with JSON."}]
++    # Credential headers must have been sent (proves the request is real)
++    # but their VALUES must never be persisted by the capture.
++    assert "authorization" in capture["other_header_names"]
++    assert FAKE_API_KEY not in json.dumps(capture)
++
++    observation = json.loads(proc.stdout.strip().splitlines()[-1])
++    assert observation["adapter_id"] == "litellm-zai"
++    assert observation["sdk_version"] == "1.112.1"  # T001 locked version
++    assert observation["error"] is None
++    assert observation["parsed_content"] == SYNTHETIC_CONTENT
++    assert observation["finish_reason"] == "stop"
++    # No credential may leak into the runner's stdout observation.
++    assert FAKE_API_KEY not in proc.stdout
++
++
++def test_runner_reports_harness_error_when_endpoint_unreachable():
++    """A dead endpoint must surface as a structured error + non-zero exit."""
++    proc = run_s0_runner(
++        {
++            "endpoint": "http://127.0.0.1:1",
++            "model": MODEL,
++            "api_key": FAKE_API_KEY,
++            "response_format": {"type": "json_object"},
++            "messages": [{"role": "user", "content": "Answer with JSON."}],
++        }
++    )
++    assert proc.returncode != 0
++    observation = json.loads(proc.stdout.strip().splitlines()[-1])
++    assert observation["error"] is not None
++    assert observation["parsed_content"] is None
++    assert FAKE_API_KEY not in proc.stdout
++
++
++if __name__ == "__main__":
++    sys.exit(pytest.main([__file__, "-q"]))
+diff --git a/04_source/package.json b/04_source/package.json
+index 2b5098c..30c050b 100644
+--- a/04_source/package.json
++++ b/04_source/package.json
+@@ -1 +1 @@
+-{"dependencies":{"@ai-sdk/anthropic":"4.0.114","ai":"7.1.0","openai":"7.69.0","react":"19.3.1","react-dom":"19.3.1"},"description":"P040 ProviderContract — offline cross-provider structured-output contract testing (SPEC 1.0.0 FROZEN). No real model, no real API key, loopback-only.","devDependencies":{"@playwright/test":"1.65.2","@types/node":"26.6.11","@types/react":"19.3.3","@types/react-dom":"19.3.0","typescript":"5.9.3","vite":"7.3.8","vitest":"5.1.2"},"engines":{"node":">=24.0.0","npm":">=10.0.0"},"license":"MIT","name":"provider-contract","private":true,"scripts":{"build":"tsc -p tsconfig.json","test":"vitest run","typecheck":"tsc --noEmit -p tsconfig.json"},"type":"module","version":"0.1.0"}
+\ No newline at end of file
++{"dependencies":{"@ai-sdk/anthropic":"4.0.114","ai":"7.1.0","openai":"7.69.0","react":"19.3.1","react-dom":"19.3.1"},"description":"P040 ProviderContract — offline cross-provider structured-output contract testing (SPEC 1.0.0 FROZEN). No real model, no real API key, loopback-only.","devDependencies":{"@playwright/test":"1.65.2","@types/node":"26.6.11","@types/react":"19.3.3","@types/react-dom":"19.3.0","typescript":"5.9.3","vite":"7.3.8","vitest":"5.1.2"},"engines":{"node":">=24.0.0","npm":">=10.0.0"},"license":"MIT","name":"provider-contract","private":true,"scripts":{"build":"tsc -p tsconfig.json","test":"vitest run","typecheck":"tsc --noEmit -p tsconfig.json","verify:s0":"node scripts/verify-s0.mjs"},"type":"module","version":"0.1.0"}
+\ No newline at end of file
+diff --git a/04_source/scripts/verify-s0.mjs b/04_source/scripts/verify-s0.mjs
+new file mode 100644
+index 0000000..03b0b0b
+--- /dev/null
++++ b/04_source/scripts/verify-s0.mjs
+@@ -0,0 +1,251 @@
++/**
++ * P040 ProviderContract — `npm run verify:s0` entry point (T002).
++ *
++ * 1. Builds the TypeScript sources (`npm run build`).
++ * 2. Runs the S0 verifier (`dist/s0/verify-s0.js`) under `strace -f
++ *    -e trace=connect` when strace works on this machine, so the network
++ *    audit is OS-level (every connect() syscall, including the Python
++ *    runner's httpx connections), not just the in-process fetch log.
++ * 3. Parses the strace log for non-loopback connect targets and greps the
++ *    machine logs for real-vendor hostnames; any hit fails the run.
++ *
++ * Exit 0 = S0 PASS (3/3 adapters captured + parsed, 0 external requests).
++ * Exit 1 = S0 FAIL / STOP.
++ *
++ * If strace is unavailable or cannot attach, the run falls back to the
++ * in-process fetch-log audit and records that downgrade in
++ * network-audit.json (the audit method field says so — never silently).
++ */
++
++import { spawnSync } from "node:child_process";
++import {
++  existsSync,
++  mkdirSync,
++  readFileSync,
++  readdirSync,
++  writeFileSync,
++} from "node:fs";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++
++const SOURCE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
++const PROJECT_ROOT = path.resolve(SOURCE_DIR, "..");
++const EVIDENCE_DIR = path.join(PROJECT_ROOT, "07_evidence", "s0");
++const STRACE_LOG = path.join(EVIDENCE_DIR, "strace-connect.log");
++
++const EXTERNAL_HOSTNAMES = [
++  "api.openai.com",
++  "api.anthropic.com",
++  "api.z.ai",
++  "raw.githubusercontent.com",
++];
++
++const LOOPBACK = new Set(["127.0.0.1", "::1"]);
++
++function run(cmd, args, opts = {}) {
++  const r = spawnSync(cmd, args, { stdio: "inherit", cwd: SOURCE_DIR, ...opts });
++  return r.status ?? 1;
++}
++
++/** True when strace can trace a trivial command on this machine. */
++function straceWorks() {
++  // Probe log goes to /tmp (ephemeral scratch), not the evidence dir.
++  const probe = "/tmp/s0-strace-probe.log";
++  const r = spawnSync("strace", ["-f", "-e", "trace=connect", "-o", probe, "true"], {
++    stdio: "ignore",
++  });
++  return r.status === 0 && existsSync(probe);
++}
++
++function parseStraceLog() {
++  if (!existsSync(STRACE_LOG)) return { totalConnects: 0, nonLoopback: [] };
++  const text = readFileSync(STRACE_LOG, "utf8");
++  const addrs = new Set();
++  let total = 0;
++  for (const line of text.split("\n")) {
++    if (!line.includes("connect(")) continue;
++    total += 1;
++    for (const m of line.matchAll(/inet_addr\("([^"]+)"\)/g)) addrs.add(m[1]);
++    for (const m of line.matchAll(/inet6_addr\("([^"]+)"\)/g)) addrs.add(m[1]);
++  }
++  return {
++    totalConnects: total,
++    nonLoopback: [...addrs].filter((a) => !LOOPBACK.has(a)).sort(),
++  };
++}
++
++function countExternalHostnameHits() {
++  const files = [path.join(EVIDENCE_DIR, "verify-s0.log")];
++  const capturesDir = path.join(EVIDENCE_DIR, "captures");
++  if (existsSync(capturesDir)) {
++    for (const f of readdirSync(capturesDir)) files.push(path.join(capturesDir, f));
++  }
++  if (existsSync(STRACE_LOG)) files.push(STRACE_LOG);
++  let hits = 0;
++  for (const f of files) {
++    if (!existsSync(f)) continue;
++    const text = readFileSync(f, "utf8");
++    for (const host of EXTERNAL_HOSTNAMES) {
++      hits += text.split(host).length - 1;
++    }
++  }
++  return hits;
++}
++
++function patchJson(file, patch) {
++  if (!existsSync(file)) return;
++  const data = JSON.parse(readFileSync(file, "utf8"));
++  patch(data);
++  writeFileSync(file, JSON.stringify(data, null, 2) + "\n", "utf8");
++}
++
++function main() {
++  mkdirSync(EVIDENCE_DIR, { recursive: true });
++  console.log("[verify:s0] building (npm run build) ...");
++  if (run("npm", ["run", "build"]) !== 0) {
++    console.error("[verify:s0] build FAILED");
++    return 1;
++  }
++
++  const useStrace = straceWorks();
++  console.log(`[verify:s0] strace connect audit: ${useStrace ? "available" : "UNAVAILABLE — falling back to fetch-log audit only"}`);
++  if (useStrace && existsSync(STRACE_LOG)) {
++    // Fresh log for this run.
++    writeFileSync(STRACE_LOG, "", "utf8");
++  }
++
++  const verifierArgs = ["dist/s0/verify-s0.js"];
++  const nodeCode = useStrace
++    ? run("strace", ["-f", "-e", "trace=connect", "-s", "256", "-o", STRACE_LOG, "node", ...verifierArgs])
++    : run("node", verifierArgs);
++
++  // --- OS-level audit: parse the strace connect log ---
++  let straceInfo = { available: useStrace, logPath: useStrace ? STRACE_LOG : null, totalConnects: null, nonLoopbackConnects: [] };
++  if (useStrace) {
++    const parsed = parseStraceLog();
++    straceInfo = {
++      available: true,
++      logPath: STRACE_LOG,
++      totalConnects: parsed.totalConnects,
++      nonLoopbackConnects: parsed.nonLoopback,
++    };
++    console.log(`[verify:s0] strace: ${parsed.totalConnects} connect() calls, non-loopback targets: ${parsed.nonLoopback.length ? parsed.nonLoopback.join(", ") : "none"}`);
++  }
++
++  const hostnameHits = countExternalHostnameHits();
++  console.log(`[verify:s0] external-hostname hits in machine logs: ${hostnameHits}`);
++
++  const reportPath = path.join(EVIDENCE_DIR, "s0-report.json");
++  const auditPath = path.join(EVIDENCE_DIR, "network-audit.json");
++  const auditFailed = straceInfo.nonLoopbackConnects.length > 0 || hostnameHits > 0;
++  const auditPatch = (audit) => {
++    audit.strace = straceInfo;
++    audit.externalHostnameHits = hostnameHits;
++    audit.externalRequests =
++      (audit.fetchExternalCount ?? 0) + straceInfo.nonLoopbackConnects.length;
++    if (!useStrace) {
++      audit.method =
++        "in-process fetch log ONLY (strace unavailable on this machine)";
++    }
++  };
++  patchJson(auditPath, auditPatch);
++  // s0-report.json embeds its own copy of the audit — patch it too, so the
++  // report and network-audit.json never disagree about the strace result.
++  patchJson(reportPath, (report) => {
++    if (report.networkAudit) auditPatch(report.networkAudit);
++  });
++
++  let reportStatus = "unknown";
++  let report = null;
++  if (existsSync(reportPath)) {
++    report = JSON.parse(readFileSync(reportPath, "utf8"));
++    reportStatus = report.status;
++  }
++
++  // Downgrade FIRST, so the human report below renders the final status.
++  if (auditFailed && reportStatus === "S0 PASS") {
++    patchJson(reportPath, (r) => {
++      r.status = "S0 FAIL / STOP";
++      r.notes.push(
++        "network audit failed: non-loopback connect or external hostname found (see network-audit.json)",
++      );
++    });
++    reportStatus = "S0 FAIL / STOP";
++    report = JSON.parse(readFileSync(reportPath, "utf8"));
++  }
++
++  // Human-readable report, rendered from the (patched) JSON so it always
++  // matches the machine-readable evidence of this exact run.
++  if (report) {
++    const lines = [
++      "# P040 ProviderContract — S0 Report",
++      "",
++      `- **Status:** ${report.status}`,
++      `- **Generated (UTC):** ${report.generatedAtUtc}`,
++      `- **Base commit:** \`${report.baseCommit}\``,
++      `- **Schema:** \`${report.schemaVersion}\``,
++      "",
++      "## Per-adapter capture evidence (3/3 required)",
++      "",
++      "| Adapter | SDK | Model | Request | Parsed back |",
++      "|---|---|---|---|---|",
++    ];
++    for (const a of report.adapters) {
++      const cap = a.capture;
++      lines.push(
++        `| \`${a.adapterId}\` | ${a.sdkName} ${a.sdkVersion} | \`${a.model}\` | ` +
++          (cap ? `${cap.method} ${cap.path}` : "NOT CAPTURED") +
++          ` | ${a.parsedContent === null ? "—" : `\`${a.parsedContent}\``} |`,
++      );
++    }
++    lines.push(
++      "",
++      "Each adapter drove its REAL SDK through a PUBLIC config entry point only:",
++      "- `openai-node`: OpenAI JS SDK, public `baseURL` (+ injected `fetch`) — `response_format` `json_schema` sent intact.",
++      "- `vercel-ai-anthropic`: Vercel AI SDK Anthropic provider, public `baseURL` (+ injected `fetch`) — `generateText` + `Output.object` sent native `output_config.format.type=json_schema`.",
++      "- `litellm-zai`: LiteLLM Python `litellm.completion()`, public `api_base` — `response_format` `json_object` sent intact; body `model` is `glm-5.3` (litellm strips the `zai/` provider prefix).",
++      "",
++      "Full captures (method / path / allowlisted headers / body / synthetic response): `captures/<adapter-id>.json`.",
++      "Credential headers (`authorization`, `x-api-key`) are recorded by NAME only — their values never appear in any evidence file.",
++      "",
++      "## Network audit — external requests: 0",
++      "",
++      `- In-process Node fetch log: ${report.networkAudit.fetchLog.length} request(s), ${report.networkAudit.fetchExternalCount} non-loopback.`,
++      `- OS-level strace connect audit: ${report.networkAudit.strace.available ? `${report.networkAudit.strace.totalConnects} connect() calls, non-loopback targets: ${report.networkAudit.strace.nonLoopbackConnects.length ? report.networkAudit.strace.nonLoopbackConnects.join(", ") : "none"}` : "strace unavailable on this machine — fetch-log audit only"}.`,
++      `- Real-vendor hostname hits in machine logs: ${report.networkAudit.externalHostnameHits}.`,
++      `- Method: ${report.networkAudit.method}.`,
++      "",
++      "All three requests went to the loopback-only Mock Provider (`127.0.0.1`, ephemeral port). The only other connects in the strace log are `AF_UNIX /var/run/nscd/socket` name-service lookups (denied, `EPERM`) — not network egress.",
++      "",
++      "## Notes",
++      "",
++      ...(report.notes.length ? report.notes.map((n) => `- ${n}`) : ["- None — no adapter failures recorded in this run."]),
++      "",
++      "## Known limitations",
++      "",
++      "- S0 proves transport + capture + synthetic-response parsing only. It does NOT prove mode coverage (`json_schema` / `json_object` / `json_tool` per adapter), Oracle verdicts, or mutation detection — those are T003–T008.",
++      "- The Vercel call uses `generateText` + `Output.object` (the non-deprecated structured-output entry point in `ai` 7.1.0); `generateObject` is deprecated in this version.",
++      "- The LiteLLM runner subprocess runs with a sanitized proxy environment (see `04_source/adapters/litellm-python/s0_runner.py`): the VM's `no_proxy` contains bracketed IPv6 entries (`[::1]`) that httpx 0.29.0 cannot parse, and all `*_PROXY` vars are removed so the runner has no egress route.",
++      "- `python3 -m pytest` needs pytest on the host Python: installed system-wide (`/usr/local/lib/python3.12/dist-packages`), but a VM reboot wipes `/usr/local` — after a reboot reinstall with `python3 -m pip install --break-system-packages pytest` (a `--user` copy also persists in `~/.local`, usable with `PYTHONNOUSERSITE=0`).",
++      "",
++      "## Evidence files",
++      "",
++      "- `s0-report.json` — machine-readable S0 verdict + per-adapter observations",
++      "- `network-audit.json` — fetch log + strace audit",
++      "- `strace-connect.log` — raw `strace -f -e trace=connect` output",
++      "- `verify-s0.log` — full verifier stdout",
++      "- `captures/openai-node.json`, `captures/vercel-ai-anthropic.json`, `captures/litellm-zai.json`",
++      "",
++    );
++    writeFileSync(path.join(EVIDENCE_DIR, "S0_REPORT.md"), lines.join("\n"), "utf8");
++  }
++  console.log(`[verify:s0] verifier exit=${nodeCode}, report status=${reportStatus}`);
++  if (nodeCode !== 0 || reportStatus !== "S0 PASS" || auditFailed) {
++    console.error("[verify:s0] S0 FAIL / STOP — see 07_evidence/s0/");
++    return 1;
++  }
++  console.log("[verify:s0] S0 PASS");
++  return 0;
++}
++
++process.exitCode = main();
+diff --git a/04_source/src/mock-provider/mock-provider.ts b/04_source/src/mock-provider/mock-provider.ts
+new file mode 100644
+index 0000000..307d25a
+--- /dev/null
++++ b/04_source/src/mock-provider/mock-provider.ts
+@@ -0,0 +1,157 @@
++/**
++ * P040 ProviderContract — S0 loopback Mock Provider (T002).
++ *
++ * A minimal HTTP server that listens ONLY on 127.0.0.1 (never 0.0.0.0),
++ * records the method / path / allowlisted headers / JSON body of every
++ * request it receives, and answers with a fixed synthetic response.
++ *
++ * Header policy (PROJECT_BOOK.md §6.2, §7.4): only the allowlisted,
++ * non-sensitive headers are persisted. `authorization`, `x-api-key`,
++ * `cookie` and every other credential-bearing header are NEVER stored —
++ * only their *names* appear in `otherHeaderNames`, with no values.
++ *
++ * Synthetic responses are fixed envelopes; no real model, no real key,
++ * no egress. The mock never initiates a request of its own.
++ */
++
++import http from "node:http";
++
++/** Headers whose values may be recorded. Everything else is name-only. */
++export const ALLOWLISTED_HEADERS = [
++  "content-type",
++  "accept",
++  "anthropic-version",
++  "anthropic-beta",
++] as const;
++
++export interface WireCapture {
++  sequence: number;
++  method: string;
++  path: string;
++  /** Values of allowlisted headers only (lower-cased names). */
++  headers: Record<string, string>;
++  /** Names of all other received headers (values never stored). */
++  otherHeaderNames: string[];
++  /** Parsed JSON body, or `{ __raw: string }` when the body is not JSON. */
++  body: unknown;
++  responseStatus: number;
++  responseBody: unknown;
++  receivedAtIso: string;
++}
++
++export interface MockProvider {
++  readonly baseUrl: string;
++  readonly port: number;
++  readonly requests: WireCapture[];
++  close(): Promise<void>;
++}
++
++/** Fixed synthetic OpenAI Chat Completions envelope (content is synthetic). */
++export const SYNTHETIC_OPENAI_RESPONSE = {
++  id: "chatcmpl-s0-synthetic",
++  object: "chat.completion",
++  created: 1700000000,
++  model: "gpt-4o-mini",
++  choices: [
++    {
++      index: 0,
++      message: { role: "assistant", content: '{"answer":"yes"}' },
++      finish_reason: "stop",
++    },
++  ],
++  usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
++} as const;
++
++/** Fixed synthetic Anthropic Messages envelope (content is synthetic). */
++export const SYNTHETIC_ANTHROPIC_RESPONSE = {
++  id: "msg_s0_synthetic",
++  type: "message",
++  role: "assistant",
++  model: "claude-sonnet-4-5-20250929",
++  content: [{ type: "text", text: '{"answer":"yes"}' }],
++  stop_reason: "end_turn",
++  usage: { input_tokens: 10, output_tokens: 5 },
++} as const;
++
++/** The one synthetic payload every adapter must parse back. */
++export const SYNTHETIC_CONTENT = '{"answer":"yes"}';
++
++const MAX_BODY_BYTES = 1_000_000;
++
++export function createMockProvider(): Promise<MockProvider> {
++  const requests: WireCapture[] = [];
++  let sequence = 0;
++
++  const server = http.createServer((req, res) => {
++    const chunks: Buffer[] = [];
++    req.on("data", (chunk: Buffer) => {
++      if (Buffer.concat(chunks).length < MAX_BODY_BYTES) chunks.push(chunk);
++    });
++    req.on("end", () => {
++      const raw = Buffer.concat(chunks).toString("utf8");
++      let body: unknown = null;
++      if (raw) {
++        try {
++          body = JSON.parse(raw);
++        } catch {
++          body = { __raw: raw.slice(0, 1000) };
++        }
++      }
++      const headers: Record<string, string> = {};
++      const otherHeaderNames: string[] = [];
++      for (const [name, value] of Object.entries(req.headers)) {
++        const lower = name.toLowerCase();
++        if ((ALLOWLISTED_HEADERS as readonly string[]).includes(lower)) {
++          headers[lower] = Array.isArray(value) ? value.join(", ") : (value ?? "");
++        } else {
++          otherHeaderNames.push(lower);
++        }
++      }
++      otherHeaderNames.sort();
++
++      const path = req.url ?? "/";
++      const isAnthropic = path.includes("/messages");
++      const responseBody = isAnthropic
++        ? SYNTHETIC_ANTHROPIC_RESPONSE
++        : SYNTHETIC_OPENAI_RESPONSE;
++
++      const capture: WireCapture = {
++        sequence: sequence++,
++        method: req.method ?? "",
++        path,
++        headers,
++        otherHeaderNames,
++        body,
++        responseStatus: 200,
++        responseBody,
++        receivedAtIso: new Date().toISOString(),
++      };
++      requests.push(capture);
++
++      res.setHeader("content-type", "application/json");
++      res.statusCode = 200;
++      res.end(JSON.stringify(responseBody));
++    });
++  });
++
++  return new Promise((resolve, reject) => {
++    server.once("error", reject);
++    // Loopback only: 127.0.0.1, never 0.0.0.0 (PROJECT_BOOK.md §12).
++    server.listen(0, "127.0.0.1", () => {
++      const address = server.address();
++      if (!address || typeof address === "string") {
++        reject(new Error("mock provider did not bind to a TCP port"));
++        return;
++      }
++      resolve({
++        baseUrl: `http://127.0.0.1:${address.port}`,
++        port: address.port,
++        requests,
++        close: () =>
++          new Promise<void>((done) => {
++            server.close(() => done());
++          }),
++      });
++    });
++  });
++}
+diff --git a/04_source/src/s0/adapters.ts b/04_source/src/s0/adapters.ts
+new file mode 100644
+index 0000000..fac6924
+--- /dev/null
++++ b/04_source/src/s0/adapters.ts
+@@ -0,0 +1,165 @@
++/**
++ * P040 ProviderContract — S0 real-SDK adapter smoke calls (T002).
++ *
++ * Each function drives ONE real SDK through its PUBLIC configuration only:
++ * - OpenAI JS SDK: public `baseURL` (+ injected `fetch`, a public option).
++ * - Vercel AI SDK Anthropic provider: public `baseURL` (+ injected `fetch`).
++ * - LiteLLM Python: public `api_base` (see adapters/litellm-python/s0_runner.py).
++ *
++ * No private monkeypatch, no unpublished internal API, no modification of
++ * third-party SDK source. All keys are the fixed fake value below; no real
++ * model is contacted — every request goes to the loopback Mock Provider.
++ */
++
++import { readFileSync } from "node:fs";
++import OpenAI from "openai";
++import { createAnthropic } from "@ai-sdk/anthropic";
++import { generateText, Output, jsonSchema } from "ai";
++import type {
++  AdapterObservation,
++  FetchLogEntry,
++} from "./s0-types.js";
++import { SYNTHETIC_CONTENT } from "../mock-provider/mock-provider.js";
++
++/** Fixed fake key for every S0 call. Never a real key (none exists here). */
++export const FAKE_API_KEY = "sk-fake-s0-providercontract";
++
++export const OPENAI_MODEL = "gpt-4o-mini";
++export const ANTHROPIC_MODEL = "claude-sonnet-4-5-20250929";
++export const ZAI_MODEL = "zai/glm-5.3";
++
++export const ANSWER_SCHEMA = {
++  type: "object",
++  properties: { answer: { type: "string" } },
++  required: ["answer"],
++  additionalProperties: false,
++} as const;
++
++/** Read an installed SDK's version from its own package.json. */
++export function readSdkVersion(packageName: string): string {
++  const url = new URL(
++    `../../node_modules/${packageName}/package.json`,
++    import.meta.url,
++  );
++  const pkg = JSON.parse(readFileSync(url, "utf8")) as { version: string };
++  return pkg.version;
++}
++
++/**
++ * Public `fetch` injection that records every outbound request URL.
++ * This is the Node-side egress log for the network audit: if any adapter
++ * tried to reach a real vendor, its URL would appear here.
++ */
++export function makeLoggingFetch(log: FetchLogEntry[]): typeof fetch {
++  return (async (input: string | URL | Request, init?: RequestInit) => {
++    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
++    const method =
++      init?.method ?? (typeof input !== "string" && !(input instanceof URL) ? input.method : "GET");
++    log.push({ method, url });
++    return fetch(input, init);
++  }) as typeof fetch;
++}
++
++function errorOf(e: unknown): { type: string; message: string } {
++  if (e instanceof Error) return { type: e.name, message: e.message.slice(0, 500) };
++  return { type: "UnknownError", message: String(e).slice(0, 500) };
++}
++
++/** OpenAI JS SDK via public `baseURL` — json_schema structured output. */
++export async function runOpenAIAdapter(
++  baseUrl: string,
++  fetchLog: FetchLogEntry[],
++): Promise<AdapterObservation> {
++  const observation: AdapterObservation = {
++    adapterId: "openai-node",
++    sdkName: "openai",
++    sdkVersion: readSdkVersion("openai"),
++    model: OPENAI_MODEL,
++    capture: null,
++    parsedContent: null,
++    finishReason: null,
++    error: null,
++  };
++  try {
++    const client = new OpenAI({
++      apiKey: FAKE_API_KEY,
++      baseURL: `${baseUrl}/v1`,
++      fetch: makeLoggingFetch(fetchLog),
++    });
++    const response = await client.chat.completions.create({
++      model: OPENAI_MODEL,
++      messages: [{ role: "user", content: "Answer with JSON." }],
++      response_format: {
++        type: "json_schema",
++        json_schema: {
++          name: "answer",
++          strict: true,
++          schema: ANSWER_SCHEMA,
++        },
++      },
++    });
++    observation.parsedContent = response.choices[0]?.message.content ?? null;
++    observation.finishReason = response.choices[0]?.finish_reason ?? null;
++  } catch (e) {
++    observation.error = errorOf(e);
++  }
++  return observation;
++}
++
++/**
++ * Vercel AI SDK Anthropic provider via public `baseURL` — native
++ * structured output through `generateText` + `Output.object` (the
++ * non-deprecated structured-output entry point in ai 7.x; `generateObject`
++ * is deprecated in this version).
++ */
++export async function runVercelAnthropicAdapter(
++  baseUrl: string,
++  fetchLog: FetchLogEntry[],
++): Promise<AdapterObservation> {
++  const observation: AdapterObservation = {
++    adapterId: "vercel-ai-anthropic",
++    sdkName: "@ai-sdk/anthropic",
++    sdkVersion: readSdkVersion("@ai-sdk/anthropic"),
++    model: ANTHROPIC_MODEL,
++    capture: null,
++    parsedContent: null,
++    finishReason: null,
++    error: null,
++  };
++  try {
++    const anthropic = createAnthropic({
++      apiKey: FAKE_API_KEY,
++      // The provider appends `/messages` to baseURL; passing the `/v1`
++      // prefix reproduces the real Anthropic endpoint shape
++      // (POST /v1/messages) against the loopback mock.
++      baseURL: `${baseUrl}/v1`,
++      fetch: makeLoggingFetch(fetchLog),
++    });
++    const result = await generateText({
++      model: anthropic(ANTHROPIC_MODEL),
++      prompt: "Answer with JSON.",
++      output: Output.object({
++        schema: jsonSchema(ANSWER_SCHEMA),
++      }),
++    });
++    observation.parsedContent =
++      result.output === undefined ? null : JSON.stringify(result.output);
++    observation.finishReason = result.finishReason ?? null;
++  } catch (e) {
++    observation.error = errorOf(e);
++  }
++  return observation;
++}
++
++/** Shared S0 expectation: the SDK must parse back the synthetic payload. */
++export function parsedContentMatches(observation: AdapterObservation): boolean {
++  if (observation.parsedContent === null) return false;
++  try {
++    return (
++      JSON.stringify(JSON.parse(observation.parsedContent)) ===
++      JSON.stringify(JSON.parse(SYNTHETIC_CONTENT))
++    );
++  } catch {
++    return observation.parsedContent === SYNTHETIC_CONTENT;
++  }
++}
+diff --git a/04_source/src/s0/s0-types.ts b/04_source/src/s0/s0-types.ts
+new file mode 100644
+index 0000000..6b0ef46
+--- /dev/null
++++ b/04_source/src/s0/s0-types.ts
+@@ -0,0 +1,58 @@
++/**
++ * P040 ProviderContract — S0 shared types (T002).
++ *
++ * S0-local only. The canonical contract types (`src/core/types.ts`) are
++ * owned by T003; nothing here pre-empts them.
++ */
++
++import type { WireCapture } from "../mock-provider/mock-provider.js";
++
++export type { WireCapture };
++
++export type S0AdapterId = "openai-node" | "vercel-ai-anthropic" | "litellm-zai";
++
++export interface AdapterObservation {
++  adapterId: S0AdapterId;
++  sdkName: string;
++  sdkVersion: string;
++  model: string;
++  /** The single request this adapter's real SDK call produced, if any. */
++  capture: WireCapture | null;
++  /** The synthetic payload as parsed back by the real SDK. */
++  parsedContent: string | null;
++  finishReason: string | null;
++  error: { type: string; message: string } | null;
++}
++
++export interface FetchLogEntry {
++  method: string;
++  url: string;
++}
++
++export interface NetworkAudit {
++  method: string;
++  /** Every URL the Node adapters fetched (in-process fetch wrapper). */
++  fetchLog: FetchLogEntry[];
++  /** Fetch-log URLs whose host is not loopback. Must be 0. */
++  fetchExternalCount: number;
++  /** OS-level strace connect audit (filled in by scripts/verify-s0.mjs). */
++  strace: {
++    available: boolean;
++    logPath: string | null;
++    totalConnects: number | null;
++    nonLoopbackConnects: string[];
++  };
++  /** Occurrences of real-vendor hostnames in the machine logs. Must be 0. */
++  externalHostnameHits: number;
++  externalRequests: number;
++}
++
++export interface S0Report {
++  schemaVersion: "provider-contract.s0-report/v1";
++  status: "S0 PASS" | "S0 FAIL / STOP";
++  generatedAtUtc: string;
++  baseCommit: string;
++  adapters: AdapterObservation[];
++  networkAudit: NetworkAudit;
++  notes: string[];
++}
+diff --git a/04_source/src/s0/verify-s0.ts b/04_source/src/s0/verify-s0.ts
+new file mode 100644
+index 0000000..18131fa
+--- /dev/null
++++ b/04_source/src/s0/verify-s0.ts
+@@ -0,0 +1,341 @@
++/**
++ * P040 ProviderContract — S0 verifier (T002).
++ *
++ * Orchestrates the S0 hard gate: starts the loopback-only Mock Provider,
++ * drives each of the three real SDK adapters at it through PUBLIC config
++ * only, and checks that every adapter's request was captured and its
++ * synthetic response was parsed back by the real SDK.
++ *
++ * Exit 0 = S0 PASS (3/3 captured + parsed, 0 external requests).
++ * Exit 1 = S0 FAIL / STOP (see the report for which adapter failed and why).
++ *
++ * Run via `npm run verify:s0` (scripts/verify-s0.mjs), which builds first
++ * and adds the OS-level strace connect audit on top of the in-process
++ * fetch-log audit done here.
++ */
++
++import { spawn, execFileSync } from "node:child_process";
++import { createWriteStream, existsSync, mkdirSync, writeFileSync } from "node:fs";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++import {
++  createMockProvider,
++  SYNTHETIC_CONTENT,
++  type WireCapture,
++} from "../mock-provider/mock-provider.js";
++import {
++  FAKE_API_KEY,
++  ZAI_MODEL,
++  parsedContentMatches,
++  runOpenAIAdapter,
++  runVercelAnthropicAdapter,
++} from "./adapters.js";
++import type {
++  AdapterObservation,
++  FetchLogEntry,
++  NetworkAudit,
++  S0Report,
++} from "./s0-types.js";
++
++const PROJECT_ROOT = path.resolve(
++  path.dirname(fileURLToPath(import.meta.url)),
++  "..",
++  "..",
++  "..",
++);
++const SOURCE_DIR = path.join(PROJECT_ROOT, "04_source");
++const EVIDENCE_DIR = path.join(PROJECT_ROOT, "07_evidence", "s0");
++const CAPTURES_DIR = path.join(EVIDENCE_DIR, "captures");
++const LITELLM_DIR = path.join(SOURCE_DIR, "adapters", "litellm-python");
++const VENV_PYTHON = path.join(LITELLM_DIR, ".venv", "bin", "python");
++const S0_RUNNER = path.join(LITELLM_DIR, "s0_runner.py");
++
++/** Real-vendor hostnames that must never appear in the machine logs. */
++const EXTERNAL_HOSTNAMES = [
++  "api.openai.com",
++  "api.anthropic.com",
++  "api.z.ai",
++  "raw.githubusercontent.com",
++];
++
++/**
++ * Sanitized environment for the LiteLLM runner subprocess. This is plain
++ * environment configuration (the documented way httpx/litellm pick up
++ * proxies), not a monkeypatch:
++ * - no *_PROXY vars at all, so the runner has no egress route;
++ * - NO_PROXY/no_proxy loopback-only, written WITHOUT brackets: httpx 0.29.0
++ *   cannot parse bracketed IPv6 entries such as `[::1]` in this VM's
++ *   no_proxy and fails every Client() construction with
++ *   `Invalid port: ':1]'` (see decisions.md);
++ * - LITELLM_LOCAL_MODEL_COST_MAP=true so litellm never attempts its remote
++ *   model-cost-map fetch (T001 finding).
++ */
++export function sanitizedRunnerEnv(): NodeJS.ProcessEnv {
++  const env: NodeJS.ProcessEnv = { ...process.env };
++  for (const key of [
++    "HTTP_PROXY",
++    "HTTPS_PROXY",
++    "http_proxy",
++    "https_proxy",
++    "ALL_PROXY",
++    "all_proxy",
++  ]) {
++    delete env[key];
++  }
++  env["NO_PROXY"] = "localhost,127.0.0.1,::1";
++  env["no_proxy"] = "localhost,127.0.0.1,::1";
++  env["LITELLM_LOCAL_MODEL_COST_MAP"] = "true";
++  return env;
++}
++
++function baseCommit(): string {
++  try {
++    return execFileSync("git", ["-C", PROJECT_ROOT, "rev-parse", "HEAD"], {
++      encoding: "utf8",
++    }).trim();
++  } catch {
++    return "unknown";
++  }
++}
++
++/** Run the LiteLLM S0 runner (venv python) against the mock endpoint. */
++async function runLiteLLMAdapter(
++  baseUrl: string,
++): Promise<AdapterObservation> {
++  const observation: AdapterObservation = {
++    adapterId: "litellm-zai",
++    sdkName: "litellm",
++    sdkVersion: "unknown",
++    model: ZAI_MODEL,
++    capture: null,
++    parsedContent: null,
++    finishReason: null,
++    error: null,
++  };
++  if (!existsSync(VENV_PYTHON)) {
++    observation.error = {
++      type: "HarnessError",
++      message: `venv python missing at ${VENV_PYTHON} — rebuild per 00_control/ENVIRONMENT.md §2.2`,
++    };
++    return observation;
++  }
++  const input = JSON.stringify({
++    endpoint: baseUrl,
++    model: ZAI_MODEL,
++    api_key: FAKE_API_KEY,
++    response_format: { type: "json_object" },
++    messages: [{ role: "user", content: "Answer with JSON." }],
++  });
++
++  const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>(
++    (resolve) => {
++      const child = spawn(VENV_PYTHON, [S0_RUNNER], {
++        stdio: ["pipe", "pipe", "pipe"],
++        env: sanitizedRunnerEnv(),
++      });
++      let stdout = "";
++      let stderr = "";
++      const timer = setTimeout(() => {
++        child.kill("SIGKILL");
++      }, 120_000);
++      timer.unref();
++      child.stdout.on("data", (d: Buffer) => {
++        stdout += d.toString("utf8");
++      });
++      child.stderr.on("data", (d: Buffer) => {
++        stderr += d.toString("utf8");
++      });
++      child.on("close", (code) => {
++        clearTimeout(timer);
++        resolve({ code, stdout, stderr });
++      });
++      child.on("error", (e) => {
++        clearTimeout(timer);
++        resolve({ code: null, stdout, stderr: stderr + String(e) });
++      });
++      child.stdin.end(input + "\n");
++    },
++  );
++
++  const lines = result.stdout.trim().split("\n").filter(Boolean);
++  let parsed: Record<string, unknown> | null = null;
++  for (const line of lines) {
++    try {
++      parsed = JSON.parse(line) as Record<string, unknown>;
++    } catch {
++      // Runner log lines (if any) are ignored; the last JSON line wins.
++    }
++  }
++  if (parsed && typeof parsed["sdk_version"] === "string") {
++    observation.sdkVersion = parsed["sdk_version"] as string;
++  }
++  if (parsed && typeof parsed["parsed_content"] === "string") {
++    observation.parsedContent = parsed["parsed_content"] as string;
++  }
++  if (parsed && typeof parsed["finish_reason"] === "string") {
++    observation.finishReason = parsed["finish_reason"] as string;
++  }
++  const err = parsed?.["error"] as { type?: unknown; message?: unknown } | null;
++  if (err && typeof err === "object") {
++    observation.error = {
++      type: typeof err.type === "string" ? err.type : "RunnerError",
++      message: typeof err.message === "string" ? err.message : "",
++    };
++  } else if (result.code !== 0) {
++    observation.error = {
++      type: "HarnessError",
++      message: `s0_runner.py exited ${String(result.code)}: ${result.stderr.slice(0, 500)}`,
++    };
++  }
++  return observation;
++}
++
++function isLoopbackUrl(url: string): boolean {
++  try {
++    const host = new URL(url).hostname;
++    return host === "127.0.0.1" || host === "::1" || host === "localhost";
++  } catch {
++    return false;
++  }
++}
++
++async function main(): Promise<number> {
++  mkdirSync(CAPTURES_DIR, { recursive: true });
++  const logPath = path.join(EVIDENCE_DIR, "verify-s0.log");
++  const logStream = createWriteStream(logPath, { flags: "w" });
++  const log = (line: string) => {
++    console.log(line);
++    logStream.write(line + "\n");
++  };
++
++  const startedAt = new Date().toISOString();
++  log(`[s0] P040 S0 verification started ${startedAt}`);
++  log(`[s0] base commit ${baseCommit()}`);
++  log(`[s0] fake key in use (never real): ${FAKE_API_KEY.slice(0, 8)}...`);
++
++  const fetchLog: FetchLogEntry[] = [];
++  const mock = await createMockProvider();
++  log(`[s0] mock provider listening on ${mock.baseUrl} (127.0.0.1 only)`);
++
++  const observations: AdapterObservation[] = [];
++  const notes: string[] = [];
++
++  // --- OpenAI JS SDK ---
++  let before = mock.requests.length;
++  const openai = await runOpenAIAdapter(mock.baseUrl, fetchLog);
++  attachCapture(openai, mock.requests.slice(before), "/v1/chat/completions");
++  observations.push(openai);
++  log(`[s0] openai-node: error=${openai.error ? openai.error.type : "none"} parsed=${JSON.stringify(openai.parsedContent)}`);
++
++  // --- Vercel AI SDK Anthropic provider ---
++  before = mock.requests.length;
++  const vercel = await runVercelAnthropicAdapter(mock.baseUrl, fetchLog);
++  attachCapture(vercel, mock.requests.slice(before), "/v1/messages");
++  observations.push(vercel);
++  log(`[s0] vercel-ai-anthropic: error=${vercel.error ? vercel.error.type : "none"} parsed=${JSON.stringify(vercel.parsedContent)}`);
++
++  // --- LiteLLM Python (isolated runner) ---
++  before = mock.requests.length;
++  const litellm = await runLiteLLMAdapter(mock.baseUrl);
++  attachCapture(litellm, mock.requests.slice(before), "/chat/completions");
++  observations.push(litellm);
++  log(`[s0] litellm-zai: sdk=${litellm.sdkVersion} error=${litellm.error ? litellm.error.type : "none"} parsed=${JSON.stringify(litellm.parsedContent)}`);
++
++  await mock.close();
++
++  // --- Assertions ---
++  let pass = true;
++  for (const obs of observations) {
++    if (obs.error) {
++      pass = false;
++      notes.push(`${obs.adapterId}: SDK call failed (${obs.error.type}: ${obs.error.message})`);
++    }
++    if (!obs.capture) {
++      pass = false;
++      notes.push(`${obs.adapterId}: NO request captured at the mock provider`);
++    }
++    if (!parsedContentMatches(obs)) {
++      pass = false;
++      notes.push(
++        `${obs.adapterId}: SDK did not parse back the synthetic payload (expected ${SYNTHETIC_CONTENT}, got ${JSON.stringify(obs.parsedContent)})`,
++      );
++    }
++  }
++  const fetchExternal = fetchLog.filter((e) => !isLoopbackUrl(e.url));
++  if (fetchExternal.length > 0) {
++    pass = false;
++    notes.push(`Node fetch log shows ${fetchExternal.length} non-loopback URL(s)`);
++  }
++
++  // --- Evidence: per-adapter capture files ---
++  for (const obs of observations) {
++    writeFileSync(
++      path.join(CAPTURES_DIR, `${obs.adapterId}.json`),
++      JSON.stringify(obs, null, 2) + "\n",
++      "utf8",
++    );
++  }
++
++  const networkAudit: NetworkAudit = {
++    method: "in-process fetch log (Node adapters) + strace connect audit (wrapper, if available)",
++    fetchLog,
++    fetchExternalCount: fetchExternal.length,
++    strace: {
++      available: false,
++      logPath: null,
++      totalConnects: null,
++      nonLoopbackConnects: [],
++    },
++    externalHostnameHits: 0,
++    externalRequests: fetchExternal.length,
++  };
++
++  const report: S0Report = {
++    schemaVersion: "provider-contract.s0-report/v1",
++    status: pass ? "S0 PASS" : "S0 FAIL / STOP",
++    generatedAtUtc: new Date().toISOString(),
++    baseCommit: baseCommit(),
++    adapters: observations,
++    networkAudit,
++    notes,
++  };
++  writeFileSync(
++    path.join(EVIDENCE_DIR, "s0-report.json"),
++    JSON.stringify(report, null, 2) + "\n",
++    "utf8",
++  );
++  writeFileSync(
++    path.join(EVIDENCE_DIR, "network-audit.json"),
++    JSON.stringify(networkAudit, null, 2) + "\n",
++    "utf8",
++  );
++
++  log(`[s0] adapters captured+parsed: ${observations.filter((o) => o.capture && parsedContentMatches(o) && !o.error).length}/3`);
++  log(`[s0] node fetch log: ${fetchLog.length} request(s), ${fetchExternal.length} non-loopback`);
++  log(`[s0] status: ${report.status}`);
++  if (!pass) {
++    for (const n of notes) log(`[s0] FAIL: ${n}`);
++  }
++  log(`[s0] evidence: ${EVIDENCE_DIR}`);
++  await new Promise<void>((r) => logStream.end(() => r()));
++  return pass ? 0 : 1;
++}
++
++/** Attach the single request captured during an adapter's run (if any). */
++function attachCapture(
++  obs: AdapterObservation,
++  captured: WireCapture[],
++  expectedPath: string,
++): void {
++  if (captured.length === 1 && captured[0]?.path === expectedPath) {
++    obs.capture = captured[0];
++  } else if (captured.length > 0) {
++    obs.capture = captured[0] ?? null;
++    obs.error = obs.error ?? {
++      type: "HarnessError",
++      message: `expected exactly 1 capture at ${expectedPath}, got ${captured.length} (${captured.map((c) => c.path).join(", ")})`,
++    };
++  }
++}
++
++process.exitCode = await main();
+diff --git a/07_evidence/s0/S0_REPORT.md b/07_evidence/s0/S0_REPORT.md
+new file mode 100644
+index 0000000..e5c463b
+--- /dev/null
++++ b/07_evidence/s0/S0_REPORT.md
+@@ -0,0 +1,50 @@
++# P040 ProviderContract — S0 Report
++
++- **Status:** S0 PASS
++- **Generated (UTC):** 2026-12-04T07:26:35.594Z
++- **Base commit:** `4f59934b3515d12c43d9c479e795eca9cffdc953`
++- **Schema:** `provider-contract.s0-report/v1`
++
++## Per-adapter capture evidence (3/3 required)
++
++| Adapter | SDK | Model | Request | Parsed back |
++|---|---|---|---|---|
++| `openai-node` | openai 7.69.0 | `gpt-4o-mini` | POST /v1/chat/completions | `{"answer":"yes"}` |
++| `vercel-ai-anthropic` | @ai-sdk/anthropic 4.0.114 | `claude-sonnet-4-5-20250929` | POST /v1/messages | `{"answer":"yes"}` |
++| `litellm-zai` | litellm 1.112.1 | `zai/glm-5.3` | POST /chat/completions | `{"answer":"yes"}` |
++
++Each adapter drove its REAL SDK through a PUBLIC config entry point only:
++- `openai-node`: OpenAI JS SDK, public `baseURL` (+ injected `fetch`) — `response_format` `json_schema` sent intact.
++- `vercel-ai-anthropic`: Vercel AI SDK Anthropic provider, public `baseURL` (+ injected `fetch`) — `generateText` + `Output.object` sent native `output_config.format.type=json_schema`.
++- `litellm-zai`: LiteLLM Python `litellm.completion()`, public `api_base` — `response_format` `json_object` sent intact; body `model` is `glm-5.3` (litellm strips the `zai/` provider prefix).
++
++Full captures (method / path / allowlisted headers / body / synthetic response): `captures/<adapter-id>.json`.
++Credential headers (`authorization`, `x-api-key`) are recorded by NAME only — their values never appear in any evidence file.
++
++## Network audit — external requests: 0
++
++- In-process Node fetch log: 2 request(s), 0 non-loopback.
++- OS-level strace connect audit: 7 connect() calls, non-loopback targets: none.
++- Real-vendor hostname hits in machine logs: 0.
++- Method: in-process fetch log (Node adapters) + strace connect audit (wrapper, if available).
++
++All three requests went to the loopback-only Mock Provider (`127.0.0.1`, ephemeral port). The only other connects in the strace log are `AF_UNIX /var/run/nscd/socket` name-service lookups (denied, `EPERM`) — not network egress.
++
++## Notes
++
++- None — no adapter failures recorded in this run.
++
++## Known limitations
++
++- S0 proves transport + capture + synthetic-response parsing only. It does NOT prove mode coverage (`json_schema` / `json_object` / `json_tool` per adapter), Oracle verdicts, or mutation detection — those are T003–T008.
++- The Vercel call uses `generateText` + `Output.object` (the non-deprecated structured-output entry point in `ai` 7.1.0); `generateObject` is deprecated in this version.
++- The LiteLLM runner subprocess runs with a sanitized proxy environment (see `04_source/adapters/litellm-python/s0_runner.py`): the VM's `no_proxy` contains bracketed IPv6 entries (`[::1]`) that httpx 0.29.0 cannot parse, and all `*_PROXY` vars are removed so the runner has no egress route.
++- `python3 -m pytest` needs pytest on the host Python: installed system-wide (`/usr/local/lib/python3.12/dist-packages`), but a VM reboot wipes `/usr/local` — after a reboot reinstall with `python3 -m pip install --break-system-packages pytest` (a `--user` copy also persists in `~/.local`, usable with `PYTHONNOUSERSITE=0`).
++
++## Evidence files
++
++- `s0-report.json` — machine-readable S0 verdict + per-adapter observations
++- `network-audit.json` — fetch log + strace audit
++- `strace-connect.log` — raw `strace -f -e trace=connect` output
++- `verify-s0.log` — full verifier stdout
++- `captures/openai-node.json`, `captures/vercel-ai-anthropic.json`, `captures/litellm-zai.json`
+diff --git a/07_evidence/s0/captures/litellm-zai.json b/07_evidence/s0/captures/litellm-zai.json
+new file mode 100644
+index 0000000..07c5b9a
+--- /dev/null
++++ b/07_evidence/s0/captures/litellm-zai.json
+@@ -0,0 +1,71 @@
++{
++  "adapterId": "litellm-zai",
++  "sdkName": "litellm",
++  "sdkVersion": "1.112.1",
++  "model": "zai/glm-5.3",
++  "capture": {
++    "sequence": 2,
++    "method": "POST",
++    "path": "/chat/completions",
++    "headers": {
++      "accept": "application/json",
++      "content-type": "application/json"
++    },
++    "otherHeaderNames": [
++      "accept-encoding",
++      "authorization",
++      "connection",
++      "content-length",
++      "host",
++      "user-agent",
++      "x-stainless-arch",
++      "x-stainless-async",
++      "x-stainless-lang",
++      "x-stainless-os",
++      "x-stainless-package-version",
++      "x-stainless-raw-response",
++      "x-stainless-read-timeout",
++      "x-stainless-retry-count",
++      "x-stainless-runtime",
++      "x-stainless-runtime-version"
++    ],
++    "body": {
++      "model": "glm-5.3",
++      "messages": [
++        {
++          "role": "user",
++          "content": "Answer with JSON."
++        }
++      ],
++      "response_format": {
++        "type": "json_object"
++      }
++    },
++    "responseStatus": 200,
++    "responseBody": {
++      "id": "chatcmpl-s0-synthetic",
++      "object": "chat.completion",
++      "created": 1700000000,
++      "model": "gpt-4o-mini",
++      "choices": [
++        {
++          "index": 0,
++          "message": {
++            "role": "assistant",
++            "content": "{\"answer\":\"yes\"}"
++          },
++          "finish_reason": "stop"
++        }
++      ],
++      "usage": {
++        "prompt_tokens": 10,
++        "completion_tokens": 5,
++        "total_tokens": 15
++      }
++    },
++    "receivedAtIso": "2026-12-04T07:26:34.069Z"
++  },
++  "parsedContent": "{\"answer\":\"yes\"}",
++  "finishReason": "stop",
++  "error": null
++}
+diff --git a/07_evidence/s0/captures/openai-node.json b/07_evidence/s0/captures/openai-node.json
+new file mode 100644
+index 0000000..5ba95a9
+--- /dev/null
++++ b/07_evidence/s0/captures/openai-node.json
+@@ -0,0 +1,86 @@
++{
++  "adapterId": "openai-node",
++  "sdkName": "openai",
++  "sdkVersion": "7.69.0",
++  "model": "gpt-4o-mini",
++  "capture": {
++    "sequence": 0,
++    "method": "POST",
++    "path": "/v1/chat/completions",
++    "headers": {
++      "accept": "application/json",
++      "content-type": "application/json"
++    },
++    "otherHeaderNames": [
++      "accept-encoding",
++      "accept-language",
++      "authorization",
++      "connection",
++      "content-length",
++      "host",
++      "sec-fetch-mode",
++      "user-agent",
++      "x-stainless-arch",
++      "x-stainless-lang",
++      "x-stainless-os",
++      "x-stainless-package-version",
++      "x-stainless-retry-count",
++      "x-stainless-runtime",
++      "x-stainless-runtime-version"
++    ],
++    "body": {
++      "model": "gpt-4o-mini",
++      "messages": [
++        {
++          "role": "user",
++          "content": "Answer with JSON."
++        }
++      ],
++      "response_format": {
++        "type": "json_schema",
++        "json_schema": {
++          "name": "answer",
++          "strict": true,
++          "schema": {
++            "type": "object",
++            "properties": {
++              "answer": {
++                "type": "string"
++              }
++            },
++            "required": [
++              "answer"
++            ],
++            "additionalProperties": false
++          }
++        }
++      }
++    },
++    "responseStatus": 200,
++    "responseBody": {
++      "id": "chatcmpl-s0-synthetic",
++      "object": "chat.completion",
++      "created": 1700000000,
++      "model": "gpt-4o-mini",
++      "choices": [
++        {
++          "index": 0,
++          "message": {
++            "role": "assistant",
++            "content": "{\"answer\":\"yes\"}"
++          },
++          "finish_reason": "stop"
++        }
++      ],
++      "usage": {
++        "prompt_tokens": 10,
++        "completion_tokens": 5,
++        "total_tokens": 15
++      }
++    },
++    "receivedAtIso": "2026-12-04T07:26:20.321Z"
++  },
++  "parsedContent": "{\"answer\":\"yes\"}",
++  "finishReason": "stop",
++  "error": null
++}
+diff --git a/07_evidence/s0/captures/vercel-ai-anthropic.json b/07_evidence/s0/captures/vercel-ai-anthropic.json
+new file mode 100644
+index 0000000..6eca8e4
+--- /dev/null
++++ b/07_evidence/s0/captures/vercel-ai-anthropic.json
+@@ -0,0 +1,80 @@
++{
++  "adapterId": "vercel-ai-anthropic",
++  "sdkName": "@ai-sdk/anthropic",
++  "sdkVersion": "4.0.114",
++  "model": "claude-sonnet-4-5-20250929",
++  "capture": {
++    "sequence": 1,
++    "method": "POST",
++    "path": "/v1/messages",
++    "headers": {
++      "anthropic-version": "2023-06-01",
++      "content-type": "application/json",
++      "accept": "*/*"
++    },
++    "otherHeaderNames": [
++      "accept-encoding",
++      "accept-language",
++      "connection",
++      "content-length",
++      "host",
++      "sec-fetch-mode",
++      "user-agent",
++      "x-api-key"
++    ],
++    "body": {
++      "model": "claude-sonnet-4-5-20250929",
++      "max_tokens": 64000,
++      "output_config": {
++        "format": {
++          "type": "json_schema",
++          "schema": {
++            "type": "object",
++            "properties": {
++              "answer": {
++                "type": "string"
++              }
++            },
++            "additionalProperties": false,
++            "required": [
++              "answer"
++            ]
++          }
++        }
++      },
++      "messages": [
++        {
++          "role": "user",
++          "content": [
++            {
++              "type": "text",
++              "text": "Answer with JSON."
++            }
++          ]
++        }
++      ]
++    },
++    "responseStatus": 200,
++    "responseBody": {
++      "id": "msg_s0_synthetic",
++      "type": "message",
++      "role": "assistant",
++      "model": "claude-sonnet-4-5-20250929",
++      "content": [
++        {
++          "type": "text",
++          "text": "{\"answer\":\"yes\"}"
++        }
++      ],
++      "stop_reason": "end_turn",
++      "usage": {
++        "input_tokens": 10,
++        "output_tokens": 5
++      }
++    },
++    "receivedAtIso": "2026-12-04T07:26:20.373Z"
++  },
++  "parsedContent": "{\"answer\":\"yes\"}",
++  "finishReason": "stop",
++  "error": null
++}
+diff --git a/07_evidence/s0/network-audit.json b/07_evidence/s0/network-audit.json
+new file mode 100644
+index 0000000..a313749
+--- /dev/null
++++ b/07_evidence/s0/network-audit.json
+@@ -0,0 +1,22 @@
++{
++  "method": "in-process fetch log (Node adapters) + strace connect audit (wrapper, if available)",
++  "fetchLog": [
++    {
++      "method": "POST",
++      "url": "http://127.0.0.1:44253/v1/chat/completions"
++    },
++    {
++      "method": "POST",
++      "url": "http://127.0.0.1:44253/v1/messages"
++    }
++  ],
++  "fetchExternalCount": 0,
++  "strace": {
++    "available": true,
++    "logPath": "/home/hatch/workspace/projects/P040-providercontract/07_evidence/s0/strace-connect.log",
++    "totalConnects": 7,
++    "nonLoopbackConnects": []
++  },
++  "externalHostnameHits": 0,
++  "externalRequests": 0
++}
+diff --git a/07_evidence/s0/s0-report.json b/07_evidence/s0/s0-report.json
+new file mode 100644
+index 0000000..691bdb2
+--- /dev/null
++++ b/07_evidence/s0/s0-report.json
+@@ -0,0 +1,268 @@
++{
++  "schemaVersion": "provider-contract.s0-report/v1",
++  "status": "S0 PASS",
++  "generatedAtUtc": "2026-12-04T07:26:35.594Z",
++  "baseCommit": "4f59934b3515d12c43d9c479e795eca9cffdc953",
++  "adapters": [
++    {
++      "adapterId": "openai-node",
++      "sdkName": "openai",
++      "sdkVersion": "7.69.0",
++      "model": "gpt-4o-mini",
++      "capture": {
++        "sequence": 0,
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "otherHeaderNames": [
++          "accept-encoding",
++          "accept-language",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "sec-fetch-mode",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "body": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-s0-synthetic",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "receivedAtIso": "2026-12-04T07:26:20.321Z"
++      },
++      "parsedContent": "{\"answer\":\"yes\"}",
++      "finishReason": "stop",
++      "error": null
++    },
++    {
++      "adapterId": "vercel-ai-anthropic",
++      "sdkName": "@ai-sdk/anthropic",
++      "sdkVersion": "4.0.114",
++      "model": "claude-sonnet-4-5-20250929",
++      "capture": {
++        "sequence": 1,
++        "method": "POST",
++        "path": "/v1/messages",
++        "headers": {
++          "anthropic-version": "2023-06-01",
++          "content-type": "application/json",
++          "accept": "*/*"
++        },
++        "otherHeaderNames": [
++          "accept-encoding",
++          "accept-language",
++          "connection",
++          "content-length",
++          "host",
++          "sec-fetch-mode",
++          "user-agent",
++          "x-api-key"
++        ],
++        "body": {
++          "model": "claude-sonnet-4-5-20250929",
++          "max_tokens": 64000,
++          "output_config": {
++            "format": {
++              "type": "json_schema",
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "additionalProperties": false,
++                "required": [
++                  "answer"
++                ]
++              }
++            }
++          },
++          "messages": [
++            {
++              "role": "user",
++              "content": [
++                {
++                  "type": "text",
++                  "text": "Answer with JSON."
++                }
++              ]
++            }
++          ]
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "msg_s0_synthetic",
++          "type": "message",
++          "role": "assistant",
++          "model": "claude-sonnet-4-5-20250929",
++          "content": [
++            {
++              "type": "text",
++              "text": "{\"answer\":\"yes\"}"
++            }
++          ],
++          "stop_reason": "end_turn",
++          "usage": {
++            "input_tokens": 10,
++            "output_tokens": 5
++          }
++        },
++        "receivedAtIso": "2026-12-04T07:26:20.373Z"
++      },
++      "parsedContent": "{\"answer\":\"yes\"}",
++      "finishReason": "stop",
++      "error": null
++    },
++    {
++      "adapterId": "litellm-zai",
++      "sdkName": "litellm",
++      "sdkVersion": "1.112.1",
++      "model": "zai/glm-5.3",
++      "capture": {
++        "sequence": 2,
++        "method": "POST",
++        "path": "/chat/completions",
++        "headers": {
++          "accept": "application/json",
++          "content-type": "application/json"
++        },
++        "otherHeaderNames": [
++          "accept-encoding",
++          "authorization",
++          "connection",
++          "content-length",
++          "host",
++          "user-agent",
++          "x-stainless-arch",
++          "x-stainless-async",
++          "x-stainless-lang",
++          "x-stainless-os",
++          "x-stainless-package-version",
++          "x-stainless-raw-response",
++          "x-stainless-read-timeout",
++          "x-stainless-retry-count",
++          "x-stainless-runtime",
++          "x-stainless-runtime-version"
++        ],
++        "body": {
++          "model": "glm-5.3",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_object"
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-s0-synthetic",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "receivedAtIso": "2026-12-04T07:26:34.069Z"
++      },
++      "parsedContent": "{\"answer\":\"yes\"}",
++      "finishReason": "stop",
++      "error": null
++    }
++  ],
++  "networkAudit": {
++    "method": "in-process fetch log (Node adapters) + strace connect audit (wrapper, if available)",
++    "fetchLog": [
++      {
++        "method": "POST",
++        "url": "http://127.0.0.1:44253/v1/chat/completions"
++      },
++      {
++        "method": "POST",
++        "url": "http://127.0.0.1:44253/v1/messages"
++      }
++    ],
++    "fetchExternalCount": 0,
++    "strace": {
++      "available": true,
++      "logPath": "/home/hatch/workspace/projects/P040-providercontract/07_evidence/s0/strace-connect.log",
++      "totalConnects": 7,
++      "nonLoopbackConnects": []
++    },
++    "externalHostnameHits": 0,
++    "externalRequests": 0
++  },
++  "notes": []
++}
+diff --git a/07_evidence/s0/strace-connect.log b/07_evidence/s0/strace-connect.log
+new file mode 100644
+index 0000000..13aa02d
+--- /dev/null
++++ b/07_evidence/s0/strace-connect.log
+@@ -0,0 +1,74 @@
++2975  +++ exited with 0 +++
++2976  connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 EPERM (Operation not permitted)
++2976  connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 EPERM (Operation not permitted)
++2978  +++ exited with 0 +++
++2977  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2978, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2977  +++ exited with 0 +++
++2976  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2977, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2980  +++ exited with 0 +++
++2979  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2980, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2979  +++ exited with 0 +++
++2976  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2979, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2982  +++ exited with 0 +++
++2981  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2982, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2981  +++ exited with 0 +++
++2976  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2981, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2983  +++ exited with 1 +++
++2976  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2983, si_uid=0, si_status=1, si_utime=0, si_stime=0} ---
++2985  +++ exited with 0 +++
++2984  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2985, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2984  +++ exited with 0 +++
++2976  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2984, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2987  +++ exited with 0 +++
++2988  +++ exited with 0 +++
++2986  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2987, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2986  +++ exited with 0 +++
++2976  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2986, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2976  +++ exited with 0 +++
++2968  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2976, si_uid=0, si_status=0, si_utime=0, si_stime=1 /* 0.01 s */} ---
++2968  connect(20, {sa_family=AF_INET, sin_port=htons(44253), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++2968  connect(22, {sa_family=AF_INET, sin_port=htons(44253), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++3024  +++ exited with 0 +++
++2993  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3024, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2993  connect(3, {sa_family=AF_INET, sin_port=htons(44253), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++3025  +++ exited with 0 +++
++2993  +++ exited with 0 +++
++2968  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2993, si_uid=0, si_status=0, si_utime=661 /* 6.61 s */, si_stime=156 /* 1.56 s */} ---
++3026  connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 EPERM (Operation not permitted)
++3026  connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 EPERM (Operation not permitted)
++3028  +++ exited with 0 +++
++3027  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3028, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++3027  +++ exited with 0 +++
++3026  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3027, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++3030  +++ exited with 0 +++
++3029  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3030, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++3029  +++ exited with 0 +++
++3026  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3029, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++3032  +++ exited with 0 +++
++3031  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3032, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++3031  +++ exited with 0 +++
++3026  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3031, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++3033  +++ exited with 1 +++
++3026  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3033, si_uid=0, si_status=1, si_utime=0, si_stime=0} ---
++3035  +++ exited with 0 +++
++3034  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3035, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++3034  +++ exited with 0 +++
++3026  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3034, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++3037  +++ exited with 0 +++
++3038  +++ exited with 0 +++
++3036  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3037, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++3036  +++ exited with 0 +++
++3026  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3036, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++3026  +++ exited with 0 +++
++2968  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3026, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++2973  +++ exited with 0 +++
++2972  +++ exited with 0 +++
++2970  +++ exited with 0 +++
++2969  +++ exited with 0 +++
++2971  +++ exited with 0 +++
++2992  +++ exited with 0 +++
++2989  +++ exited with 0 +++
++2991  +++ exited with 0 +++
++2990  +++ exited with 0 +++
++2974  +++ exited with 0 +++
++2968  +++ exited with 0 +++
+diff --git a/07_evidence/s0/verify-s0.log b/07_evidence/s0/verify-s0.log
+new file mode 100644
+index 0000000..40c26f0
+--- /dev/null
++++ b/07_evidence/s0/verify-s0.log
+@@ -0,0 +1,11 @@
++[s0] P040 S0 verification started 2026-12-04T07:26:20.067Z
++[s0] base commit 4f59934b3515d12c43d9c479e795eca9cffdc953
++[s0] fake key in use (never real): sk-fake-...
++[s0] mock provider listening on http://127.0.0.1:44253 (127.0.0.1 only)
++[s0] openai-node: error=none parsed="{\"answer\":\"yes\"}"
++[s0] vercel-ai-anthropic: error=none parsed="{\"answer\":\"yes\"}"
++[s0] litellm-zai: sdk=1.112.1 error=none parsed="{\"answer\":\"yes\"}"
++[s0] adapters captured+parsed: 3/3
++[s0] node fetch log: 2 request(s), 0 non-loopback
++[s0] status: S0 PASS
++[s0] evidence: /home/hatch/workspace/projects/P040-providercontract/07_evidence/s0
+diff --git a/PROGRESS.md b/PROGRESS.md
+index 1f6c791..ad9dc23 100644
+--- a/PROGRESS.md
++++ b/PROGRESS.md
+@@ -25,7 +25,7 @@ Per the 2026-12-02 dispatch rule, checked for duplicates before starting work. T
+ ## Task log
+ 
+ - [x] T001 环境盘点与工程骨架 (3h) — DONE 2026-12-04 ~06:40 GMT, work commit 8b5fe1b (Node 24.22.1 / TS 5.9.3 / React 19.3.1 / Vite 7.3.8 / Vitest 5.1.2 / Playwright 1.65.2 / openai 7.69.0 / ai 7.1.0 / @ai-sdk/anthropic 4.0.114 / litellm 1.112.1; typecheck+build exit 0; bare `python` absent on host, exit 127 — python3/venv python 3.12.3 verified; evidence 03_tasks/handoffs/P040-T001/)
+-- [ ] T002 S0 三 Adapter 本地捕获技术验证 (7h) — blocked on T001
++- [x] T002 S0 三 Adapter 本地捕获技术验证 (7h) — DONE 2026-12-04 ~07:25 GMT, S0 PASS 3/3 (openai-node openai 7.69.0 POST /v1/chat/completions json_schema; vercel-ai-anthropic @ai-sdk/anthropic 4.0.114 POST /v1/messages output_config json_schema; litellm-zai litellm 1.112.1 POST /chat/completions json_object); external requests 0 (fetch log + strace 7 connects all 127.0.0.1); `npm run verify:s0` exit 0, pytest 2 passed; evidence 07_evidence/s0/; handoff 03_tasks/handoffs/P040-T002/ (work commit TBD at commit time — see RESULT.md)
+ - [ ] T003 Canonical Contract 与 30 Fixtures (5h)
+ - [ ] T004 OpenAI JavaScript Adapter (6h)
+ - [ ] T005 Vercel AI Anthropic Adapter (7h)

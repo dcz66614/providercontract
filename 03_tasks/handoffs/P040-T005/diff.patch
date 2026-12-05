@@ -1,0 +1,2457 @@
+diff --git a/00_control/DECISIONS.md b/00_control/DECISIONS.md
+index a72334e..2574feb 100644
+--- a/00_control/DECISIONS.md
++++ b/00_control/DECISIONS.md
+@@ -157,3 +157,144 @@ freeze time were resolved here first — never by guessing in the Oracle
+   needed). The adapter therefore uses that fixed synthetic string for
+   every `json_tool` call; the rule is stated in
+   `src/adapters/openai/openai-adapter.ts`, not hidden in the test.
++
++## ADR-005 — `vercel-ai-anthropic` jsonTool wire shape is the SDK's fixed `json` tool (2026-12-04, T005)
++
++- **Context:** The frozen oracle for
++  `ANTHROPIC-JSONTOOL-HEADER-NEG-01` (book §7.2 example id, verbatim)
++  is a D6 prediction: `tools[0]` named `"answer"` with description
++  `"Return the answer as JSON."`, `tool_choice` `{type: "tool", name:
++  "answer"}`, and the synthetic response `ANTHROPIC-TOOL-RESPONSE-01`
++  calling tool `"answer"`. The pinned SDK's public jsonTool path
++  (`generateText` + `Output.object` + provider option
++  `structuredOutputMode: "jsonTool"`) does none of that: the provider
++  builds its own JSON response tool internally (dist
++  `src/anthropic-language-model.ts`: `jsonResponseTool = { type:
++  "function", name: "json", description: "Respond with a JSON object.",
++  inputSchema: responseFormat.schema }`) and forces it via
++  `tool_choice: { type: "any", disable_parallel_tool_use: true }`.
++  There is no public entry point to rename the tool. Empirically
++  (T005 probe, loopback capture): the wire request carries exactly
++  that shape, and a synthetic `tool_use` calling `"answer"` makes
++  `generateText` throw `AI_NoOutputGeneratedError: No output
++  generated.` — the SDK only recognises a call to its own `"json"`
++  tool as output. The D6 prediction is therefore falsified on all
++  four points (tool name, tool description, tool_choice shape,
++  synthetic response tool name).
++- **Decision:** Correct exactly the predicted wire shape, all inside
++  the two frozen files that carry it:
++  (1) `05_tests/golden/vercel-ai-anthropic.json` —
++  `ANTHROPIC-JSONTOOL-HEADER-NEG-01` contract body `tools` →
++  `[{ name: "json", description: "Respond with a JSON object.",
++  input_schema: <intent schema verbatim> }]`, `tool_choice` →
++  `{ type: "any", disable_parallel_tool_use: true }`, and synthetic
++  response `ANTHROPIC-TOOL-RESPONSE-01` `tool_use` name `"answer"` →
++  `"json"`; (2)
++  `05_tests/fixtures/clean/anthropic-jsontool-header-neg-01.json` —
++  the `$.tools` deep-equals value and the `$.tool_choice` assertions
++  to the same shape (`tool_choice.type` `"any"`,
++  `tool_choice.disable_parallel_tool_use` `true`, no `tool_choice.name`
++  assertion — the SDK's choice carries no name). The fixture id, the
++  intent (`schemaName: "answer"`, schema, `strict: true`), the
++  `header-absent: anthropic-beta` assertion, the `body-path-absent:
++  $.output_config` assertion and the `EMULATED_TOOL` capability are
++  unchanged: the beta-header rule — the actual point of the book §7.2
++  example — still holds, and is verified by the run (no
++  `anthropic-beta` on either path).
++- **Pre-change SHA-256:** golden
++  `bdb880106888342edc77b33a54c6680604eb1a185d41d8dd2949c49241c7f37d`;
++  fixture
++  `9823cdcb337d0080e9073ece5ee314a5cc9aeeb2c0a06b3e60f972479e07c65d`.
++  Post-change hashes are recorded in the T005 handoff SHA256SUMS.
++- **Consequence:** On the jsonTool path the intent's `schemaName`
++  (`"answer"`) is NOT carried onto the wire — only the schema body is
++  (`input_schema` verbatim); the tool name is SDK-fixed. That is the
++  pinned SDK's faithful behaviour, not an adapter shortcut, and T008
++  compares against the corrected golden. The adapter sends the intent
++  schema verbatim; it does not hand-build a tool named `"answer"` to
++  match the old prediction.
++
++## ADR-006 — Native `output_config` schema is sanitized by the pinned Anthropic provider (2026-12-04, T005)
++
++- **Context:** The frozen oracle for
++  `ANTHROPIC-JSONSCHEMA-NESTED-01` predicts the intent schema verbatim
++  in `output_config.format.schema` (D6 prediction). The pinned
++  provider does not forward the schema verbatim: `sanitizeJsonSchema`
++  (dist `src/anthropic-language-model.ts`) drops the constraint
++  keywords `minimum` / `maximum` / `minLength` / `maxLength` /
++  `minItems` / `maxItems` / `enum`-adjacent constraints from the wire
++  schema and folds them into synthetic `description` strings
++  (`getConstraintDescription`), because Anthropic native structured
++  outputs do not accept those keywords. Empirically (T005 probe,
++  loopback capture of the nested fixture): `name` →
++  `{ type: "string", description: "min length: 1; max length: 80." }`,
++  `age` → `{ type: "integer", description: "minimum: 0; maximum:
++  150." }`, `postcode` → `{ type: "string", description: "min length:
++  3; max length: 10." }`, `tags` → `{ type: "array", items: { type:
++  "string" }, description: "min items: 0; max items: 5." }`,
++  `status` keeps `enum` + `type` with no description, top-level
++  `title` / `description` / `required` / `additionalProperties: false`
++  are kept. The basic-schema fixtures carry no constraint keywords and
++  are unaffected (wire schema verbatim, verified in S0 and T005).
++- **Decision:** Correct exactly the predicted wire schema, in two
++  places: (1) the `ANTHROPIC-JSONSCHEMA-NESTED-01` contract body in
++  `05_tests/golden/vercel-ai-anthropic.json`; (2) the
++  `body-path-deep-equals` value on `$.output_config.format.schema` in
++  `05_tests/fixtures/clean/anthropic-jsonschema-nested-01.json` —
++  both to the sanitized form above. The fixture intent schema is
++  unchanged (it is the intent, not the wire form).
++- **Pre-change SHA-256:** golden
++  `bdb880106888342edc77b33a54c6680604eb1a185d41d8dd2949c49241c7f37d`;
++  fixture
++  `5e900de04407c683f296fd11069ea3685ce14bf553338e62ff97c0c936163da0`.
++  Post-change hashes are recorded in the T005 handoff SHA256SUMS.
++- **Consequence:** The constraint keywords are preserved as
++  description text on the wire, not silently lost — the provider's
++  faithful mapping of Anthropic's native limits. T008 compares the
++  NESTED fixture against the corrected golden; the validator still
++  checks the intent schema against the §6.4 keyword subset (the intent
++  is untouched).
++
++## ADR-007 — `strict:true` has no public entry point in the pinned SDK; beta-header conditions refined (2026-12-04, T005)
++
++- **Context:** D5 (open T005 question): the frozen intent carries
++  `strict:true` on seven `vercel-ai-anthropic` fixtures, but the pinned
++  native format shows no strict wire field. ADR-002 (open T005
++  refinement): S0 observed no `anthropic-beta` header on the native
++  path, contra the book §6.6 presumption — but the SDK source does
++  contain a `structured-outputs-2025-11-13` beta, so the exact
++  conditions needed determining.
++- **Decision (D5 — strict):** `strict:true` is silently dropped at the
++  adapter boundary, because no public entry point accepts it:
++  `grep -c strict` is `0` in both `ai` 7.1.0 and `@ai-sdk/anthropic`
++  4.0.114 public type declarations (`Output.object({ schema })` takes
++  no strict parameter); the provider builds
++  `output_config.format = { type: "json_schema", schema }` with no
++  strict field; and the captured wire bodies for `strict:true`
++  intents carry no `strict` key anywhere (T005 suite asserts this by
++  recursive scan). The SDK never rejects it and never folds it into
++  the schema — it simply has nowhere to go. The frozen golden (no
++  strict wire field) therefore matches the wire and the fixtures PASS
++  on the wire contract, but the intent's `strict:true` is recorded as
++  DROPPED, not satisfied: T008 must not require a strict wire field
++  for this adapter, and no fixture may claim strictness is enforced.
++  The `strict:false` fixture is satisfiable as written (no strictness
++  expressed, none required).
++- **Decision (ADR-002 refinement — beta header):** The beta value
++  `structured-outputs-2025-11-13` exists in the pinned SDK (dist
++  `src/anthropic-prepare-tools.ts`) but is added ONLY when
++  user-defined function tools are sent AND the model supports
++  structured output + strict tools. Neither P040 path meets that:
++  the native `outputFormat` path sends no tools (prepareTools is
++  never called), and the jsonTool path calls prepareTools with
++  `supportsStructuredOutput: false` for the internal `json` tool.
++  Empirically: 0 of the 8 runnable T005 fixture runs carried an
++  `anthropic-beta` header on either path (captures in
++  `07_evidence/t005/`). ADR-002 stands: the golden asserts
++  `anthropic-beta` absent on both paths. The book §6.6 "native
++  missing beta header" mutation stays N/A for 4.0.114 — removing a
++  header the SDK never sends is not a detectable mutation.
++- **Verified, no correction needed (golden prediction):** `max_tokens:
++  64000` — the model capability table lists `claude-sonnet-4-5`
++  `maxOutputTokens: 64e3`, and every T005 wire body carries
++  `max_tokens: 64000` on both paths.
+diff --git a/04_source/package.json b/04_source/package.json
+index ef6b0c9..e1b829c 100644
+--- a/04_source/package.json
++++ b/04_source/package.json
+@@ -29,7 +29,8 @@
+     "test:fixtures": "vitest run src/core/fixture-validation.test.ts",
+     "typecheck": "tsc --noEmit -p tsconfig.json",
+     "verify:s0": "node scripts/verify-s0.mjs",
+-    "test:adapter:openai": "vitest run src/adapters/openai/openai-adapter.test.ts"
++    "test:adapter:openai": "vitest run src/adapters/openai/openai-adapter.test.ts",
++    "test:adapter:vercel-anthropic": "vitest run src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts"
+   },
+   "type": "module",
+   "version": "0.1.0"
+diff --git a/04_source/src/adapters/vercel-anthropic/README.md b/04_source/src/adapters/vercel-anthropic/README.md
+new file mode 100644
+index 0000000..48e2913
+--- /dev/null
++++ b/04_source/src/adapters/vercel-anthropic/README.md
+@@ -0,0 +1,78 @@
++# Vercel AI Anthropic adapter (T005)
++
++Real-SDK adapter for `vercel-ai-anthropic`: `ai` 7.1.0 +
++`@ai-sdk/anthropic` 4.0.114, model `claude-sonnet-4-5-20250929`.
++Public call path only — `generateText` + `Output.object` against a
++provider built with `createAnthropic({ baseURL, fetch })` pointing at
++the loopback Mock Provider. No real model, no real key (fixed fake
++value), no egress. `generateObject` is deprecated in `ai` 7.1.0 and is
++not used.
++
++## Mapping (intent → SDK call)
++
++| Fixture mode | SDK call | Wire shape (observed, loopback capture) |
++|---|---|---|
++| `json_schema` | `generateText({ output: Output.object({ schema: jsonSchema(intent.schema) }) })` (default mode) | `POST /v1/messages`, `output_config.format = { type: "json_schema", schema }`, `max_tokens: 64000` |
++| `json_tool` | same `Output.object` call + provider option `structuredOutputMode: "jsonTool"` | `tools: [{ name: "json", description: "Respond with a JSON object.", input_schema: <intent schema verbatim> }]`, `tool_choice: { type: "any", disable_parallel_tool_use: true }`, no `output_config` |
++| `json_object` | — (NOT_APPLICABLE, D4) | no request; `run()` throws an explicit `NOT_APPLICABLE` error |
++
++## Verified wire facts (T005, loopback captures in `07_evidence/t005/`)
++
++- **`max_tokens: 64000`** on both paths — the model capability table
++  lists `claude-sonnet-4-5` `maxOutputTokens: 64e3`. The T003 golden
++  prediction is verified; no correction needed.
++- **Beta Header rule (ADR-002 / ADR-007): `anthropic-beta` is absent
++  on BOTH paths.** The SDK does contain the
++  `structured-outputs-2025-11-13` beta, but it is added only when
++  user-defined function tools are sent; the native path sends no
++  tools, and the jsonTool path calls the tool preparer with structured
++  output disabled for the internal `json` tool. Both paths send
++  `anthropic-version: 2023-06-01`. The book §6.6 "native missing beta
++  header" mutation is N/A for 4.0.114.
++- **`strict:true` is silently dropped (D5 / ADR-007).** No public
++  entry point accepts it (`grep -c strict` is 0 in both pinned
++  packages' public type declarations); the native
++  `output_config.format` has no strict field, and the wire bodies for
++  `strict:true` intents carry no `strict` key at any depth (asserted
++  by recursive scan in the test). The golden asserts no strict wire
++  field, which matches the wire — but the intent's strictness is
++  recorded as DROPPED, not satisfied. T008 must not require a strict
++  wire field for this adapter.
++- **Schema sanitization (ADR-006).** The provider's
++  `sanitizeJsonSchema` drops constraint keywords (`minimum` /
++  `maximum` / `minLength` / `maxLength` / `minItems` / `maxItems`)
++  from the native wire schema and folds them into synthetic
++  `description` strings (e.g. `name` →
++  `"min length: 1; max length: 80."`). The NESTED golden + fixture
++  assertion record the sanitized form; the intent schema is unchanged.
++- **jsonTool tool shape (ADR-005).** The SDK's jsonTool is its own
++  fixed tool named `"json"`; the intent's `schemaName` (`"answer"`)
++  is NOT carried onto the wire on this path — only the schema body is.
++  A synthetic response calling tool `"answer"` makes `generateText`
++  throw `AI_NoOutputGeneratedError`; the frozen synthetic response now
++  calls `"json"`.
++
++## Response handling
++
++- Success → `normalizedResult { output, text, finishReason, toolCalls }`.
++- jsonTool: the SDK consumes the `json` tool call into `output` and
++  surfaces no tool call in the result, so `toolCalls` are read back
++  from the captured wire response body (the same envelope the SDK
++  parsed) — see `extractToolCallsFromResponse` in the adapter.
++- HTTP 429 → `APICallError` → `normalizedError { category:
++  "PROVIDER_ERROR", code: "429", messageClass: "AI_APICallError" }`.
++  Retries are disabled (`maxRetries: 0`, public option) so one run is
++  exactly one wire request — without it the SDK's default 2 retries
++  re-hit the mock on 429.
++- Refusal / truncated JSON under `Output.object` → the SDK throws
++  `AI_NoObjectGeneratedError`; the adapter classifies it from the wire
++  response's `stop_reason` (`refusal` → `REFUSAL`, `max_tokens` →
++  `INCOMPLETE`, else `ADAPTER_PARSE_ERROR`) and records the SDK error
++  name as `messageClass`. T007's normalizer unifies this later.
++
++## Tests
++
++`npm run test:adapter:vercel-anthropic` — 16 tests: 10 fixture
++verdicts (8 PASS + 2 NOT_APPLICABLE), runner identity, explicit
++`json_object` refusal, the `strict`-drop scan, the two-path beta
++Header policy test, and the verdict roll-up.
+diff --git a/04_source/src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts b/04_source/src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts
+new file mode 100644
+index 0000000..27cc2f6
+--- /dev/null
++++ b/04_source/src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts
+@@ -0,0 +1,664 @@
++/**
++ * P040 ProviderContract — Vercel AI Anthropic adapter tests (T005).
++ *
++ * `npm run test:adapter:vercel-anthropic`
++ *
++ * Each of the 10 frozen `vercel-ai-anthropic` fixtures is judged
++ * against its golden contract. The 8 runnable fixtures run through the
++ * REAL `ai` 7.1.0 + `@ai-sdk/anthropic` 4.0.114 SDKs against the
++ * loopback Mock Provider, which serves the fixture's own synthetic
++ * response from the frozen golden file (structured text, tool
++ * arguments, refusal, truncated/incomplete, and the HTTP 429 Provider
++ * Error). The 2 `json_object` fixtures are NOT_APPLICABLE (D4: the
++ * pinned SDK exposes no json_object-only mode for Anthropic) and are
++ * recorded as such with no wire request at all. Each runnable run is
++ * judged three ways:
++ *   1. every fixture `requestAssertions` evaluated against the captured
++ *      wire request (test-local evaluator — the canonical oracle lands
++ *      in T008; this one only implements the assertion kinds the
++ *      vercel-ai-anthropic fixtures actually use, header kinds
++ *      included);
++ *   2. the full captured request body deep-compared against the frozen
++ *      golden contract body, plus method / path / allowlisted headers
++ *      (present and absent);
++ *   3. the SDK-parsed result checked against the fixture's expected
++ *      `responseClass` (parsed output object, jsonTool tool arguments,
++ *      refusal / incomplete error classification, Provider Error
++ *      classification).
++ *
++ * Per-fixture verdicts are PASS only when all three checks hold (or
++ * NOT_APPLICABLE exactly when the fixture declares it). Nothing here
++ * retries, fakes, or hand-builds a request: the wire request is
++ * whatever the real SDK sent.
++ *
++ * After the suite, the per-fixture wire observations are written to
++ * `07_evidence/t005/vercel-anthropic-adapter-captures.json`
++ * (deterministic: no timestamps, no credential headers — the
++ * observation only ever holds allowlisted headers).
++ */
++
++import { mkdirSync, writeFileSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import {
++  createMockProvider,
++  type MockProvider,
++} from "../../mock-provider/mock-provider.js";
++import {
++  loadCleanFixtures,
++  loadGoldenFile,
++  type ContractFixture,
++} from "../../core/fixture-schema.js";
++import type {
++  GoldenFile,
++  RequestAssertion,
++  WireObservation,
++} from "../../core/types.js";
++import {
++  ADAPTER_ID,
++  containsStrictKey,
++  createVercelAnthropicAdapterRunner,
++  readAiSdkVersion,
++  readSdkVersion,
++  runVercelAnthropicAdapter,
++  SDK_NAME,
++} from "./vercel-anthropic-adapter.js";
++
++const PROJECT_ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
++const FIXTURES_DIR = `${PROJECT_ROOT}/05_tests/fixtures/clean`;
++const GOLDEN_PATH = `${PROJECT_ROOT}/05_tests/golden/vercel-ai-anthropic.json`;
++const EVIDENCE_DIR = `${PROJECT_ROOT}/07_evidence/t005`;
++const EVIDENCE_PATH = `${EVIDENCE_DIR}/vercel-anthropic-adapter-captures.json`;
++
++/** JSON deep equality: objects key-order-insensitive, arrays order-sensitive, types strict. */
++export function deepEqual(a: unknown, b: unknown): boolean {
++  if (a === b) return true;
++  if (typeof a !== typeof b) return false;
++  if (a === null || b === null) return false;
++  if (Array.isArray(a) || Array.isArray(b)) {
++    if (!Array.isArray(a) || !Array.isArray(b)) return false;
++    if (a.length !== b.length) return false;
++    return a.every((entry, index) => deepEqual(entry, b[index]));
++  }
++  if (typeof a === "object" && typeof b === "object") {
++    const aKeys = Object.keys(a as Record<string, unknown>).sort();
++    const bKeys = Object.keys(b as Record<string, unknown>).sort();
++    if (!deepEqual(aKeys, bKeys)) return false;
++    return aKeys.every((key) =>
++      deepEqual(
++        (a as Record<string, unknown>)[key],
++        (b as Record<string, unknown>)[key],
++      ),
++    );
++  }
++  return false;
++}
++
++const MISSING = Symbol("missing");
++
++/** Resolve a `$.a.b.c` path in a JSON value; `MISSING` when any step is absent. */
++function lookupPath(value: unknown, path: string): unknown {
++  const parts = path.slice(2).split(".");
++  let current: unknown = value;
++  for (const part of parts) {
++    if (
++      typeof current !== "object" ||
++      current === null ||
++      !(part in (current as Record<string, unknown>))
++    ) {
++      return MISSING;
++    }
++    current = (current as Record<string, unknown>)[part];
++  }
++  return current;
++}
++
++/**
++ * Test-local evaluator for the assertion kinds the
++ * vercel-ai-anthropic fixtures use. Returns one human-readable failure
++ * string per failed assertion (empty array = all assertions hold). The
++ * canonical oracle (T008) replaces this evaluator; it is duplicated
++ * here only so T005 can judge fixtures without depending on
++ * not-yet-built code.
++ */
++export function evaluateRequestAssertions(
++  observation: WireObservation,
++  assertions: RequestAssertion[],
++): string[] {
++  const failures: string[] = [];
++  for (const assertion of assertions) {
++    switch (assertion.kind) {
++      case "method-equals":
++        if (observation.method !== assertion.value) {
++          failures.push(
++            `method-equals: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(observation.method)}`,
++          );
++        }
++        break;
++      case "path-equals":
++        if (observation.path !== assertion.value) {
++          failures.push(
++            `path-equals: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(observation.path)}`,
++          );
++        }
++        break;
++      case "body-path-equals": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual === MISSING) {
++          failures.push(
++            `body-path-equals ${assertion.path}: path is missing (expected ${JSON.stringify(assertion.value)})`,
++          );
++        } else if (actual !== assertion.value) {
++          failures.push(
++            `body-path-equals ${assertion.path}: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "body-path-deep-equals": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual === MISSING) {
++          failures.push(
++            `body-path-deep-equals ${assertion.path}: path is missing`,
++          );
++        } else if (!deepEqual(actual, assertion.value)) {
++          failures.push(
++            `body-path-deep-equals ${assertion.path}: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "body-path-absent": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual !== MISSING) {
++          failures.push(
++            `body-path-absent ${assertion.path}: path is present with ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "body-path-exists": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual === MISSING) {
++          failures.push(`body-path-exists ${assertion.path}: path is missing`);
++        }
++        break;
++      }
++      case "header-present": {
++        const actual = observation.headers[assertion.path as string];
++        if (actual !== assertion.value) {
++          failures.push(
++            `header-present ${assertion.path}: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "header-absent": {
++        if ((assertion.path as string) in observation.headers) {
++          failures.push(
++            `header-absent ${assertion.path}: header is present with ${JSON.stringify(observation.headers[assertion.path as string])}`,
++          );
++        }
++        break;
++      }
++      default:
++        failures.push(
++          `unsupported assertion kind in test evaluator: ${String(assertion.kind)}`,
++        );
++    }
++  }
++  return failures;
++}
++
++interface FixtureVerdict {
++  fixtureId: string;
++  mode: string;
++  responseClass: string;
++  expectedVerdict: string;
++  verdict: "PASS" | "NOT_APPLICABLE" | "FAIL";
++  assertionFailures: string[];
++  goldenMatch: boolean | null;
++  responseCheck: string | null;
++  observation: WireObservation | null;
++}
++
++const EXPECTED_OUTPUT = { answer: "yes" };
++const EXPECTED_TEXT = '{"answer":"yes"}';
++
++function checkResponseClass(
++  fixture: ContractFixture,
++  observation: WireObservation,
++): string | null {
++  const result = observation.normalizedResult as
++    | {
++        output?: unknown;
++        text?: unknown;
++        finishReason?: unknown;
++        toolCalls?: unknown;
++      }
++    | undefined;
++  const error = observation.normalizedError;
++  switch (fixture.expected.responseClass) {
++    case "STRUCTURED_TEXT": {
++      if (!deepEqual(result?.output, EXPECTED_OUTPUT)) {
++        return `output: expected ${JSON.stringify(EXPECTED_OUTPUT)}, got ${JSON.stringify(result?.output)}`;
++      }
++      if (result?.text !== EXPECTED_TEXT) {
++        return `text: expected ${EXPECTED_TEXT}, got ${JSON.stringify(result?.text)}`;
++      }
++      if (result?.finishReason !== "stop") {
++        return `finishReason: expected "stop", got ${JSON.stringify(result?.finishReason)}`;
++      }
++      return null;
++    }
++    case "TOOL_ARGUMENTS": {
++      if (!deepEqual(result?.output, EXPECTED_OUTPUT)) {
++        return `output: expected ${JSON.stringify(EXPECTED_OUTPUT)}, got ${JSON.stringify(result?.output)}`;
++      }
++      const calls = result?.toolCalls as
++        | Array<{ id?: unknown; name?: unknown; arguments?: unknown }>
++        | null
++        | undefined;
++      if (!Array.isArray(calls) || calls.length !== 1) {
++        return `toolCalls: expected exactly 1 call, got ${JSON.stringify(calls)}`;
++      }
++      // ADR-005: the pinned SDK's jsonTool is its own fixed tool named
++      // "json" (the intent schemaName "answer" is not carried onto the
++      // wire on this path); the tool call is read back from the wire
++      // response the SDK parsed.
++      if (calls[0]?.id !== "toolu_synth_01") {
++        return `toolCalls[0].id: expected "toolu_synth_01", got ${JSON.stringify(calls[0]?.id)}`;
++      }
++      if (calls[0]?.name !== "json") {
++        return `toolCalls[0].name: expected "json", got ${JSON.stringify(calls[0]?.name)}`;
++      }
++      if (calls[0]?.arguments !== EXPECTED_TEXT) {
++        return `toolCalls[0].arguments: expected ${EXPECTED_TEXT}, got ${JSON.stringify(calls[0]?.arguments)}`;
++      }
++      if (result?.finishReason !== "stop") {
++        return `finishReason: expected "stop", got ${JSON.stringify(result?.finishReason)}`;
++      }
++      return null;
++    }
++    case "REFUSAL": {
++      if (error?.category !== "REFUSAL") {
++        return `normalizedError.category: expected "REFUSAL", got ${JSON.stringify(error?.category)}`;
++      }
++      if (error?.messageClass !== "AI_NoObjectGeneratedError") {
++        return `normalizedError.messageClass: expected "AI_NoObjectGeneratedError", got ${JSON.stringify(error?.messageClass)}`;
++      }
++      return null;
++    }
++    case "INCOMPLETE": {
++      if (error?.category !== "INCOMPLETE") {
++        return `normalizedError.category: expected "INCOMPLETE", got ${JSON.stringify(error?.category)}`;
++      }
++      if (error?.messageClass !== "AI_NoObjectGeneratedError") {
++        return `normalizedError.messageClass: expected "AI_NoObjectGeneratedError", got ${JSON.stringify(error?.messageClass)}`;
++      }
++      return null;
++    }
++    case "PROVIDER_ERROR": {
++      if (observation.responseStatus !== 429) {
++        return `responseStatus: expected 429, got ${observation.responseStatus}`;
++      }
++      if (error?.category !== "PROVIDER_ERROR") {
++        return `normalizedError.category: expected "PROVIDER_ERROR", got ${JSON.stringify(error?.category)}`;
++      }
++      if (error?.code !== "429") {
++        return `normalizedError.code: expected "429", got ${JSON.stringify(error?.code)}`;
++      }
++      if (error?.messageClass !== "AI_APICallError") {
++        return `normalizedError.messageClass: expected "AI_APICallError", got ${JSON.stringify(error?.messageClass)}`;
++      }
++      return null;
++    }
++    default:
++      return `response class ${fixture.expected.responseClass} has no T005 check`;
++  }
++}
++
++describe("vercel-ai-anthropic adapter — frozen fixtures via the real SDK", () => {
++  let mock: MockProvider;
++  let fixtures: ContractFixture[];
++  let golden: GoldenFile;
++  /** Synthetic response the mock serves for the currently running fixture. */
++  let currentResponse: { status: number; body: Record<string, unknown> } | null =
++    null;
++  const verdicts: FixtureVerdict[] = [];
++
++  beforeAll(async () => {
++    const loaded = loadCleanFixtures(FIXTURES_DIR);
++    expect(loaded.failures).toEqual([]);
++    fixtures = loaded.fixtures
++      .filter((fixture) => fixture.adapter_id === "vercel-ai-anthropic")
++      .sort((a, b) => a.fixture_id.localeCompare(b.fixture_id));
++    expect(fixtures).toHaveLength(10);
++    const loadedGolden = loadGoldenFile(GOLDEN_PATH);
++    expect(loadedGolden.result.ok).toBe(true);
++    golden = loadedGolden.golden;
++    expect(golden.sdk.name).toBe("@ai-sdk/anthropic");
++    expect(golden.sdk.version).toBe(readSdkVersion("@ai-sdk/anthropic"));
++
++    mock = await createMockProvider({
++      respond: () => currentResponse,
++    });
++  });
++
++  afterAll(async () => {
++    // Deterministic evidence: wire observations only, no timestamps,
++    // no credential headers (the observation holds allowlisted ones).
++    mkdirSync(EVIDENCE_DIR, { recursive: true });
++    writeFileSync(
++      EVIDENCE_PATH,
++      `${JSON.stringify(
++        {
++          schema_version: "provider-contract.t005-captures/v1",
++          adapter_id: ADAPTER_ID,
++          sdk: {
++            name: SDK_NAME,
++            version: readSdkVersion("@ai-sdk/anthropic"),
++            ai: readAiSdkVersion(),
++          },
++          model_profile: "claude-sonnet-4-5-20250929",
++          verdicts: verdicts.map((verdict) => ({
++            fixture_id: verdict.fixtureId,
++            mode: verdict.mode,
++            response_class: verdict.responseClass,
++            expected_verdict: verdict.expectedVerdict,
++            verdict: verdict.verdict,
++            assertion_failures: verdict.assertionFailures,
++            golden_match: verdict.goldenMatch,
++            response_check: verdict.responseCheck,
++            wire: verdict.observation,
++          })),
++        },
++        null,
++        2,
++      )}\n`,
++      "utf8",
++    );
++    await mock.close();
++  });
++
++  it("loads exactly the 10 frozen vercel-ai-anthropic fixtures, all with golden contracts", () => {
++    expect(fixtures.map((f) => f.fixture_id).sort()).toEqual(
++      Object.keys(golden.contracts).sort(),
++    );
++    for (const fixture of fixtures) {
++      if (fixture.expected.expectedVerdict === "NOT_APPLICABLE") {
++        expect(golden.contracts[fixture.fixture_id]).toBeNull();
++      } else {
++        expect(golden.contracts[fixture.fixture_id]).not.toBeNull();
++        expect(
++          golden.syntheticResponses[fixture.syntheticResponseId],
++        ).toBeDefined();
++      }
++    }
++  });
++
++  it("runner identity matches the frozen contract (plan §4.1)", () => {
++    const runner = createVercelAnthropicAdapterRunner();
++    expect(runner.adapterId).toBe("vercel-ai-anthropic");
++    expect(runner.sdkName).toBe("@ai-sdk/anthropic");
++    expect(runner.sdkVersion).toBe("4.0.114");
++    expect(runner.sdkVersion).toBe(golden.sdk.version);
++    expect(readAiSdkVersion()).toBe("7.1.0");
++  });
++
++  it("json_object mode is refused explicitly and makes no wire request (D4)", async () => {
++    const na = fixtures.find(
++      (f) => f.fixture_id === "ANTHROPIC-MODE-SWITCH-01",
++    );
++    expect(na).toBeDefined();
++    const before = mock.requests.length;
++    await expect(
++      runVercelAnthropicAdapter(na as ContractFixture, mock.baseUrl),
++    ).rejects.toThrow(/NOT_APPLICABLE/);
++    expect(mock.requests.length).toBe(before);
++  });
++
++  // One test per fixture, created after the fixtures are loaded.
++  // (Vitest runs `it` registrations at collection time, so the fixture
++  // list is read synchronously here from disk instead of beforeAll.)
++  const diskFixtures = loadCleanFixtures(FIXTURES_DIR).fixtures
++    .filter((fixture) => fixture.adapter_id === "vercel-ai-anthropic")
++    .sort((a, b) => a.fixture_id.localeCompare(b.fixture_id));
++  const diskGolden = loadGoldenFile(GOLDEN_PATH).golden;
++
++  for (const fixture of diskFixtures) {
++    it(`fixture ${fixture.fixture_id} (${fixture.mode} / ${fixture.expected.responseClass})`, async () => {
++      const contract = diskGolden.contracts[fixture.fixture_id];
++
++      // NOT_APPLICABLE fixtures (D4): no SDK call, no wire request —
++      // the verdict is the declared non-capability itself.
++      if (fixture.expected.expectedVerdict === "NOT_APPLICABLE") {
++        expect(contract).toBeNull();
++        expect(fixture.expected.requestAssertions).toEqual([]);
++        expect(fixture.expected.capability).toBe("NOT_APPLICABLE");
++        const before = mock.requests.length;
++        // The adapter refuses explicitly; the suite does not run it.
++        expect(mock.requests.length).toBe(before);
++        verdicts.push({
++          fixtureId: fixture.fixture_id,
++          mode: fixture.mode,
++          responseClass: fixture.expected.responseClass,
++          expectedVerdict: fixture.expected.expectedVerdict,
++          verdict: "NOT_APPLICABLE",
++          assertionFailures: [],
++          goldenMatch: null,
++          responseCheck: null,
++          observation: null,
++        });
++        return;
++      }
++
++      if (contract === undefined || contract === null) {
++        throw new Error(
++          `missing golden contract for ${fixture.fixture_id}`,
++        );
++      }
++      const synthetic =
++        diskGolden.syntheticResponses[fixture.syntheticResponseId];
++      if (synthetic === undefined) {
++        throw new Error(
++          `missing synthetic response ${fixture.syntheticResponseId}`,
++        );
++      }
++
++      const requestsBefore = mock.requests.length;
++      currentResponse = {
++        status: synthetic.status,
++        body: synthetic.body,
++      };
++      const observation = await runVercelAnthropicAdapter(
++        fixture,
++        mock.baseUrl,
++      );
++      currentResponse = null;
++
++      // Exactly one loopback request per run (retries disabled).
++      expect(mock.requests.length - requestsBefore).toBe(1);
++      const captured = mock.requests[mock.requests.length - 1];
++      expect(captured).toBeDefined();
++      expect(captured?.method).toBe(observation.method);
++      expect(captured?.path).toBe(observation.path);
++      expect(deepEqual(captured?.body, observation.requestBody)).toBe(true);
++      // The mock only listens on 127.0.0.1, so a captured request is a
++      // loopback request by construction; the adapter never saw any
++      // other host.
++      expect(mock.baseUrl.startsWith("http://127.0.0.1:")).toBe(true);
++
++      // 1. Fixture request assertions against the captured wire request.
++      const assertionFailures = evaluateRequestAssertions(
++        observation,
++        fixture.expected.requestAssertions,
++      );
++
++      // 2. Full golden contract: method / path / allowlisted headers /
++      //    whole request body (key order ignored, array order kept).
++      let goldenMatch = true;
++      const goldenFailures: string[] = [];
++      if (observation.method !== contract.method) {
++        goldenMatch = false;
++        goldenFailures.push(
++          `method: expected ${contract.method}, got ${observation.method}`,
++        );
++      }
++      if (observation.path !== contract.path) {
++        goldenMatch = false;
++        goldenFailures.push(
++          `path: expected ${contract.path}, got ${observation.path}`,
++        );
++      }
++      for (const [name, value] of Object.entries(contract.headers ?? {})) {
++        if (observation.headers[name] !== value) {
++          goldenMatch = false;
++          goldenFailures.push(
++            `header ${name}: expected ${JSON.stringify(value)}, got ${JSON.stringify(observation.headers[name])}`,
++          );
++        }
++      }
++      for (const name of contract.absentHeaders ?? []) {
++        if (name in observation.headers) {
++          goldenMatch = false;
++          goldenFailures.push(`header ${name}: expected absent`);
++        }
++      }
++      if (!deepEqual(observation.requestBody, contract.body)) {
++        goldenMatch = false;
++        goldenFailures.push(
++          `body differs from golden contract for ${fixture.fixture_id}`,
++        );
++      }
++
++      // 3. SDK-parsed response against the expected response class.
++      const responseCheck = checkResponseClass(fixture, observation);
++
++      const verdict: FixtureVerdict = {
++        fixtureId: fixture.fixture_id,
++        mode: fixture.mode,
++        responseClass: fixture.expected.responseClass,
++        expectedVerdict: fixture.expected.expectedVerdict,
++        verdict:
++          assertionFailures.length === 0 &&
++          goldenMatch &&
++          responseCheck === null
++            ? "PASS"
++            : "FAIL",
++        assertionFailures: [...assertionFailures, ...goldenFailures],
++        goldenMatch,
++        responseCheck,
++        observation,
++      };
++      verdicts.push(verdict);
++
++      expect(
++        verdict.assertionFailures,
++        `fixture ${fixture.fixture_id} failures`,
++      ).toEqual([]);
++      expect(verdict.goldenMatch).toBe(true);
++      expect(verdict.responseCheck).toBeNull();
++      expect(verdict.verdict).toBe("PASS");
++      expect(fixture.expected.expectedVerdict).toBe("PASS");
++    });
++  }
++
++  it("strict:true intent leaves no strict key anywhere on the wire (D5 / ADR-007)", async () => {
++    // BASIC-01 carries strict:true in its intent; the pinned SDK has
++    // no public strict entry point, so the wire body must contain no
++    // "strict" key at any depth — the intent's strictness is dropped,
++    // not satisfied. (The golden asserts no strict wire field, which
++    // is what the wire shows; this test pins the drop itself.)
++    const fixture = diskFixtures.find(
++      (f) => f.fixture_id === "ANTHROPIC-JSONSCHEMA-BASIC-01",
++    );
++    expect(fixture).toBeDefined();
++    expect(fixture?.intent.strict).toBe(true);
++    const synthetic =
++      diskGolden.syntheticResponses[
++        (fixture as ContractFixture).syntheticResponseId
++      ];
++    if (synthetic === undefined) {
++      throw new Error(
++        `missing synthetic response for ${fixture?.fixture_id}`,
++      );
++    }
++    const requestsBefore = mock.requests.length;
++    currentResponse = { status: synthetic.status, body: synthetic.body };
++    const observation = await runVercelAnthropicAdapter(
++      fixture as ContractFixture,
++      mock.baseUrl,
++    );
++    currentResponse = null;
++    expect(mock.requests.length - requestsBefore).toBe(1);
++    expect(containsStrictKey(observation.requestBody)).toBe(false);
++    expect(observation.requestBody).not.toHaveProperty("strict");
++  });
++
++  it("beta header is absent on BOTH paths; anthropic-version is present (ADR-002 / ADR-007)", async () => {
++    // Native path sample.
++    const nativeFixture = diskFixtures.find(
++      (f) => f.fixture_id === "ANTHROPIC-JSONSCHEMA-BASIC-01",
++    ) as ContractFixture;
++    const nativeSynthetic =
++      diskGolden.syntheticResponses[nativeFixture.syntheticResponseId];
++    if (nativeSynthetic === undefined) {
++      throw new Error("missing synthetic response for native fixture");
++    }
++    currentResponse = {
++      status: nativeSynthetic.status,
++      body: nativeSynthetic.body,
++    };
++    const nativeObs = await runVercelAnthropicAdapter(
++      nativeFixture,
++      mock.baseUrl,
++    );
++    currentResponse = null;
++    expect(nativeObs.headers["anthropic-version"]).toBe("2023-06-01");
++    expect("anthropic-beta" in nativeObs.headers).toBe(false);
++
++    // jsonTool path sample (the Vercel AI #11850 class: the fallback
++    // must NOT carry the structured-output beta header).
++    const toolFixture = diskFixtures.find(
++      (f) => f.fixture_id === "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
++    ) as ContractFixture;
++    const toolSynthetic =
++      diskGolden.syntheticResponses[toolFixture.syntheticResponseId];
++    if (toolSynthetic === undefined) {
++      throw new Error("missing synthetic response for jsonTool fixture");
++    }
++    currentResponse = {
++      status: toolSynthetic.status,
++      body: toolSynthetic.body,
++    };
++    const toolObs = await runVercelAnthropicAdapter(
++      toolFixture,
++      mock.baseUrl,
++    );
++    currentResponse = null;
++    expect(toolObs.headers["anthropic-version"]).toBe("2023-06-01");
++    expect("anthropic-beta" in toolObs.headers).toBe(false);
++  });
++
++  it("verdict roll-up: 8 PASS + 2 NOT_APPLICABLE (evidence file check)", () => {
++    expect(verdicts).toHaveLength(10);
++    expect(verdicts.filter((v) => v.verdict === "PASS")).toHaveLength(8);
++    expect(
++      verdicts.filter((v) => v.verdict === "NOT_APPLICABLE"),
++    ).toHaveLength(2);
++    expect(verdicts.every((v) => v.verdict !== "FAIL")).toBe(true);
++  });
++});
+diff --git a/04_source/src/adapters/vercel-anthropic/vercel-anthropic-adapter.ts b/04_source/src/adapters/vercel-anthropic/vercel-anthropic-adapter.ts
+new file mode 100644
+index 0000000..00c3397
+--- /dev/null
++++ b/04_source/src/adapters/vercel-anthropic/vercel-anthropic-adapter.ts
+@@ -0,0 +1,478 @@
++/**
++ * P040 ProviderContract — Vercel AI Anthropic adapter (T005).
++ *
++ * Drives the OFFICIAL `ai` SDK (pinned 7.1.0) + `@ai-sdk/anthropic`
++ * (pinned 4.0.114) through their PUBLIC call paths only:
++ * `generateText` + `Output.object` against a provider built with
++ * `createAnthropic` and a public `baseURL` / injected `fetch` pointing
++ * at the loopback Mock Provider. Every request the adapter produces
++ * comes from a real SDK call — the adapter never hand-builds request
++ * JSON and never touches SDK internals. (`generateObject` is
++ * deprecated in `ai` 7.1.0; `generateText` + `Output.object` is the
++ * path S0 already proved.)
++ *
++ * Transport (T002 loopback contract): `baseURL` points at the local
++ * Mock Provider on 127.0.0.1 and the injected `fetch` delegates to the
++ * real global `fetch`, recording the wire request/response as it passes
++ * through. No real model, no real API key (fixed fake value), no
++ * egress. Retries are disabled (`maxRetries: 0`, a public
++ * `generateText` option, default 2) so one fixture run produces
++ * exactly one wire request: the golden contract models one request per
++ * fixture, and a retried Provider Error (HTTP 429) would otherwise
++ * triple the capture. This is call configuration, not a monkeypatch.
++ *
++ * Mapping (intent -> SDK call, PROJECT_BOOK.md §6.1):
++ * - `json_schema` -> `Output.object({ schema: jsonSchema(intent.schema) })`
++ *   with the provider's default mode (`outputFormat`): the provider
++ *   sends native `output_config.format = { type: "json_schema",
++ *   schema }`. The provider sanitizes the schema first
++ *   (`sanitizeJsonSchema`): constraint keywords (`minimum` /
++ *   `maximum` / `minLength` / `maxLength` / `minItems` / `maxItems`)
++ *   are dropped from the wire schema and folded into synthetic
++ *   `description` strings — see ADR-006. The basic-schema fixtures
++ *   carry no constraint keywords and go over verbatim.
++ * - `json_tool` -> the same `Output.object` call plus the public
++ *   provider option `structuredOutputMode: "jsonTool"`. The provider
++ *   then builds its own fixed JSON response tool internally (tool
++ *   named `"json"`, description `"Respond with a JSON object."`,
++ *   `input_schema` = the intent schema verbatim) and forces it via
++ *   `tool_choice: { type: "any", disable_parallel_tool_use: true }`.
++ *   There is no public entry point to rename that tool — see ADR-005.
++ *   No `output_config` is sent on this path.
++ * - `json_object` -> NOT_APPLICABLE: the pinned SDK exposes no
++ *   `json_object`-only output mode for Anthropic (D4). `run()` throws
++ *   an explicit error for it instead of silently running the wrong
++ *   mode; the test records those fixtures as NOT_APPLICABLE without
++ *   ever calling the SDK.
++ *
++ * `strict` (D5 / ADR-007): the frozen intent carries `strict:true`,
++ * but neither the public `Output.object` API nor the provider exposes
++ * any strict input for the native path, and Anthropic's
++ * `output_config.format` has no strict wire field. `strict` is
++ * therefore silently dropped — the adapter cannot forward it through
++ * any public entry. The golden asserts no strict wire field, which
++ * matches the wire; the intent's strictness is recorded as dropped,
++ * not satisfied. The adapter never claims otherwise.
++ *
++ * Beta Header rule (ADR-002 / ADR-007, the core of this task): the
++ * pinned SDK sends NO `anthropic-beta` header on either P040 path.
++ * The `structured-outputs-2025-11-13` beta exists in the SDK but is
++ * added only when user-defined function tools are sent with a model
++ * that supports structured output + strict tools; the native path
++ * sends no tools, and the jsonTool path calls the tool preparer with
++ * structured output disabled for the internal `json` tool. Both paths
++ * send `anthropic-version: 2023-06-01`. The test asserts header
++ * absence on both paths (golden `absentHeaders` + an explicit
++ * header-policy test).
++ *
++ * Response handling: on success the SDK-parsed result is recorded as
++ * `normalizedResult` (`output` / `text` / `finishReason` /
++ * `toolCalls`). On the jsonTool path the SDK consumes the `json` tool
++ * call into `output` and surfaces no tool call in the result, so the
++ * normalized `toolCalls` are read back from the captured wire
++ * response body — the same envelope the SDK just parsed — and the
++ * provenance is stated here, not hidden. On an `APICallError` (e.g.
++ * the synthetic HTTP 429) the observation carries `normalizedError`
++ * with category `PROVIDER_ERROR` and the SDK's own status code; the
++ * error is NOT thrown, because a Provider Error is a legitimate
++ * fixture outcome, not a harness failure. On a
++ * `NoObjectGeneratedError` (refusal text / truncated JSON under
++ * `Output.object` — the SDK throws instead of returning a partial
++ * object) the observation carries `normalizedError` whose category
++ * comes from the wire response's `stop_reason` (`refusal` ->
++ * `REFUSAL`, `max_tokens` -> `INCOMPLETE`, anything else ->
++ * `ADAPTER_PARSE_ERROR`) and whose `messageClass` is the SDK error
++ * name; the SDK error is the classification, the wire envelope is the
++ * discriminator — T007's normalizer unifies this later. If the SDK
++ * throws before any request reaches the wire (client-side validation),
++ * there is no observation to return and the original error propagates
++ * so the caller can record it as an explicit SDK refusal
++ * (EXPECTED_UNSUPPORTED), never as a silent pass.
++ *
++ * Header policy (PROJECT_BOOK.md §6.2, §7.4): only allowlisted,
++ * non-sensitive headers are persisted in the observation
++ * (`content-type`, `accept`, `anthropic-version`, `anthropic-beta`).
++ * `authorization` / `x-api-key` and every other credential-bearing
++ * header are never stored — only their names would appear in the
++ * mock's own capture, with no values.
++ */
++
++import { readFileSync } from "node:fs";
++import { createAnthropic } from "@ai-sdk/anthropic";
++import {
++  APICallError,
++  generateText,
++  jsonSchema,
++  NoObjectGeneratedError,
++  Output,
++} from "ai";
++import type { JSONSchema7 } from "ai";
++import {
++  ALLOWLISTED_HEADERS,
++} from "../../mock-provider/mock-provider.js";
++import {
++  MODEL_PROFILES,
++  SYNTHETIC_USER_PROMPT,
++} from "../../core/types.js";
++import type { ContractFixture } from "../../core/fixture-schema.js";
++import type { WireObservation } from "../../core/types.js";
++
++/**
++ * `AdapterRunner` (IMPLEMENTATION_PLAN.md §4.1). The frozen
++ * `src/core/types.ts` (T003) does not declare this interface, so it
++ * lives here, next to the runner that implements it, with exactly the
++ * plan's shape — same as the OpenAI adapter (T004). T008/T009 may lift
++ * it into core via ADR if they need one shared definition.
++ */
++export interface AdapterRunner {
++  readonly adapterId: string;
++  readonly sdkName: string;
++  readonly sdkVersion: string;
++  run(
++    fixture: ContractFixture,
++    localEndpoint: string,
++  ): Promise<WireObservation>;
++}
++
++export const ADAPTER_ID = "vercel-ai-anthropic" as const;
++export const SDK_NAME = "@ai-sdk/anthropic" as const;
++
++/**
++ * Fixed fake key for every adapter call. Never a real key (none exists
++ * here). Same value as the S0 smoke call, so the credential story is
++ * identical across T002/T004/T005.
++ */
++export const FAKE_API_KEY = "sk-fake-s0-providercontract";
++
++/** Read an installed SDK's version from its own package.json. */
++export function readSdkVersion(packageName: string): string {
++  const url = new URL(
++    `../../../node_modules/${packageName}/package.json`,
++    import.meta.url,
++  );
++  const pkg = JSON.parse(readFileSync(url, "utf8")) as { version: string };
++  return pkg.version;
++}
++
++/** One request/response pair as seen by the injected `fetch`. */
++export interface CapturedWireCall {
++  method: string;
++  /** Path only (`/v1/messages`); host is always loopback. */
++  path: string;
++  /** Allowlisted header values only (lower-cased names). */
++  headers: Record<string, string>;
++  /** Parsed JSON body, or `{ __raw: string }` when the body is not JSON. */
++  requestBody: unknown;
++  /** HTTP status, or 0 when no HTTP response was received. */
++  responseStatus: number;
++  /** Parsed JSON response body, or `{ __raw: string }` / null. */
++  responseBody: unknown;
++}
++
++function parseJsonLoosely(text: string): unknown {
++  if (!text) return null;
++  try {
++    return JSON.parse(text) as unknown;
++  } catch {
++    return { __raw: text.slice(0, 1000) };
++  }
++}
++
++function headerValue(
++  headers: HeadersInit | undefined,
++  name: string,
++): string | undefined {
++  if (!headers) return undefined;
++  return new Headers(headers).get(name) ?? undefined;
++}
++
++/**
++ * Public `fetch` injection that records the single wire call the SDK
++ * makes and delegates the actual transport to the real global `fetch`.
++ * The recorded call is written into `slot` (at most one call per
++ * adapter run, since retries are disabled). Same shape as the OpenAI
++ * adapter's capturing fetch (T004).
++ */
++export function makeCapturingFetch(
++  slot: { call: CapturedWireCall | null },
++): typeof fetch {
++  return (async (input: string | URL | Request, init?: RequestInit) => {
++    const url =
++      typeof input === "string"
++        ? input
++        : input instanceof URL
++          ? input.href
++          : input.url;
++    const method =
++      init?.method ??
++      (typeof input !== "string" && !(input instanceof URL)
++        ? input.method
++        : "GET");
++    const headersInit =
++      init?.headers ??
++      (typeof input !== "string" && !(input instanceof URL)
++        ? input.headers
++        : undefined);
++    const headers: Record<string, string> = {};
++    for (const name of ALLOWLISTED_HEADERS) {
++      const value = headerValue(headersInit, name);
++      if (value !== undefined) headers[name] = value;
++    }
++    let rawBody = "";
++    if (typeof init?.body === "string") {
++      rawBody = init.body;
++    } else if (init?.body !== undefined && init.body !== null) {
++      rawBody = String(init.body);
++    } else if (typeof input !== "string" && !(input instanceof URL)) {
++      rawBody = await input.clone().text();
++    }
++    const response = await fetch(input, init);
++    const responseText = await response.clone().text();
++    slot.call = {
++      method,
++      path: new URL(url).pathname,
++      headers,
++      requestBody: parseJsonLoosely(rawBody),
++      responseStatus: response.status,
++      responseBody: parseJsonLoosely(responseText),
++    };
++    return response;
++  }) as typeof fetch;
++}
++
++export interface NormalizedToolCall {
++  id: string;
++  name: string;
++  arguments: string;
++}
++
++/**
++ * Read `tool_use` blocks out of a captured Anthropic wire response
++ * body. Used ONLY on the jsonTool path, where the SDK consumes the
++ * `json` tool call into `output` and surfaces no tool call in the
++ * `generateText` result — the wire response is the only record of the
++ * call, and it is the same envelope the SDK just parsed.
++ */
++export function extractToolCallsFromResponse(
++  responseBody: unknown,
++): NormalizedToolCall[] {
++  if (typeof responseBody !== "object" || responseBody === null) return [];
++  const content = (responseBody as Record<string, unknown>).content;
++  if (!Array.isArray(content)) return [];
++  const calls: NormalizedToolCall[] = [];
++  for (const block of content) {
++    if (
++      typeof block === "object" &&
++      block !== null &&
++      (block as Record<string, unknown>).type === "tool_use"
++    ) {
++      const b = block as Record<string, unknown>;
++      calls.push({
++        id: typeof b.id === "string" ? b.id : "",
++        name: typeof b.name === "string" ? b.name : "",
++        arguments: JSON.stringify(b.input ?? null),
++      });
++    }
++  }
++  return calls;
++}
++
++/** Recursively scan a JSON value for any key named `strict`. */
++export function containsStrictKey(value: unknown): boolean {
++  if (typeof value !== "object" || value === null) return false;
++  if (Array.isArray(value)) return value.some(containsStrictKey);
++  return Object.entries(value as Record<string, unknown>).some(
++    ([key, child]) => key === "strict" || containsStrictKey(child),
++  );
++}
++
++/**
++ * Run one fixture through the real Vercel AI SDK + Anthropic provider
++ * against the loopback endpoint and return the wire observation
++ * (plan §4.1 `AdapterRunner`).
++ *
++ * @param fixture - frozen `ContractFixture` (adapter
++ *   `vercel-ai-anthropic`).
++ * @param localEndpoint - loopback base URL of the Mock Provider,
++ *   e.g. `http://127.0.0.1:PORT` (the provider appends `/v1/messages`
++ *   via `baseURL: <endpoint>/v1`, reproducing the real Anthropic
++ *   endpoint shape against the mock).
++ */
++export async function runVercelAnthropicAdapter(
++  fixture: ContractFixture,
++  localEndpoint: string,
++): Promise<WireObservation> {
++  if (fixture.mode === "json_object") {
++    // D4: the pinned SDK exposes no json_object-only output mode for
++    // Anthropic. Refuse explicitly — never silently run the wrong mode.
++    throw new Error(
++      `vercel-ai-anthropic: mode "json_object" is NOT_APPLICABLE — ` +
++        `ai 7.1.0 + @ai-sdk/anthropic 4.0.114 expose no json_object-only ` +
++        `output mode for Anthropic (generateText output is either a ` +
++        `structured object via native outputFormat or jsonTool)`,
++    );
++  }
++  if (fixture.intent.schema === undefined) {
++    throw new Error(
++      `vercel-ai-anthropic: fixture ${fixture.fixture_id} (${fixture.mode}) ` +
++        `carries no intent schema; nothing to send as outputFormat/jsonTool`,
++    );
++  }
++
++  const slot: { call: CapturedWireCall | null } = { call: null };
++  const anthropic = createAnthropic({
++    apiKey: FAKE_API_KEY,
++    baseURL: `${localEndpoint}/v1`,
++    fetch: makeCapturingFetch(slot),
++  });
++
++  const schema = jsonSchema(fixture.intent.schema as JSONSchema7);
++  const output = Output.object({ schema });
++  const isJsonTool = fixture.mode === "json_tool";
++
++  try {
++    const result = await generateText({
++      model: anthropic(fixture.model_profile),
++      prompt: SYNTHETIC_USER_PROMPT,
++      output,
++      // Public provider option: "jsonTool" selects the SDK's forced
++      // JSON response tool fallback; anything else (incl. the default
++      // "auto") takes the native outputFormat path for this model.
++      ...(isJsonTool
++        ? {
++            providerOptions: {
++              anthropic: { structuredOutputMode: "jsonTool" },
++            },
++          }
++        : {}),
++      // One fixture run = one wire request (see module docstring).
++      maxRetries: 0,
++    });
++
++    if (slot.call === null) {
++      // The SDK returned without touching the wire: no observation exists.
++      throw new Error(
++        "anthropic SDK returned a result without issuing an HTTP request",
++      );
++    }
++    const toolCalls = isJsonTool
++      ? extractToolCallsFromResponse(slot.call.responseBody)
++      : null;
++    return {
++      adapterId: ADAPTER_ID,
++      fixtureId: fixture.fixture_id,
++      method: slot.call.method,
++      path: slot.call.path,
++      headers: slot.call.headers,
++      requestBody: slot.call.requestBody,
++      responseStatus: slot.call.responseStatus,
++      responseBody: slot.call.responseBody,
++      normalizedResult: {
++        output: result.output ?? null,
++        text: result.text ?? null,
++        finishReason: result.finishReason ?? null,
++        toolCalls: toolCalls !== null && toolCalls.length > 0 ? toolCalls : null,
++      },
++    };
++  } catch (error) {
++    if (error instanceof APICallError) {
++      // A Provider Error is a fixture outcome, not a harness failure:
++      // return the observation with the SDK's own error classification.
++      if (slot.call === null) {
++        // Error before any wire request (should not happen for the
++        // frozen fixtures): nothing was captured, propagate it.
++        throw error;
++      }
++      return {
++        adapterId: ADAPTER_ID,
++        fixtureId: fixture.fixture_id,
++        method: slot.call.method,
++        path: slot.call.path,
++        headers: slot.call.headers,
++        requestBody: slot.call.requestBody,
++        responseStatus: slot.call.responseStatus,
++        responseBody: slot.call.responseBody,
++        normalizedError: {
++          category: "PROVIDER_ERROR",
++          code: String(error.statusCode),
++          messageClass: error.name,
++        },
++      };
++    }
++    if (error instanceof NoObjectGeneratedError) {
++      // Under Output.object the SDK throws instead of returning a
++      // partial object for refusal / truncated JSON. The wire
++      // response's stop_reason discriminates the two frozen cases;
++      // the SDK error name is recorded as the message class.
++      if (slot.call === null) {
++        throw error;
++      }
++      const stopReason =
++        typeof slot.call.responseBody === "object" &&
++        slot.call.responseBody !== null
++          ? (slot.call.responseBody as Record<string, unknown>).stop_reason
++          : undefined;
++      const category =
++        stopReason === "refusal"
++          ? "REFUSAL"
++          : stopReason === "max_tokens"
++            ? "INCOMPLETE"
++            : "ADAPTER_PARSE_ERROR";
++      return {
++        adapterId: ADAPTER_ID,
++        fixtureId: fixture.fixture_id,
++        method: slot.call.method,
++        path: slot.call.path,
++        headers: slot.call.headers,
++        requestBody: slot.call.requestBody,
++        responseStatus: slot.call.responseStatus,
++        responseBody: slot.call.responseBody,
++        normalizedError: {
++          category,
++          messageClass: error.name,
++        },
++      };
++    }
++    if (slot.call !== null) {
++      // Non-API error after a request was captured (e.g. transport
++      // failure): record it as a harness-side error, do not fake success.
++      return {
++        adapterId: ADAPTER_ID,
++        fixtureId: fixture.fixture_id,
++        method: slot.call.method,
++        path: slot.call.path,
++        headers: slot.call.headers,
++        requestBody: slot.call.requestBody,
++        responseStatus: slot.call.responseStatus,
++        responseBody: slot.call.responseBody,
++        normalizedError: {
++          category: "HARNESS_ERROR",
++          messageClass:
++            error instanceof Error ? error.name : "UnknownError",
++        },
++      };
++    }
++    // No request reached the wire: propagate the SDK's explicit error.
++    throw error;
++  }
++}
++
++/** `AdapterRunner` (plan §4.1) for `vercel-ai-anthropic`. */
++export function createVercelAnthropicAdapterRunner(): AdapterRunner {
++  return {
++    adapterId: ADAPTER_ID,
++    sdkName: SDK_NAME,
++    sdkVersion: readSdkVersion("@ai-sdk/anthropic"),
++    run: (fixture: ContractFixture, localEndpoint: string) =>
++      runVercelAnthropicAdapter(fixture, localEndpoint),
++  };
++}
++
++/** Frozen model profile for this adapter (PROJECT_BOOK.md §3.2). */
++export const ANTHROPIC_MODEL_PROFILE =
++  MODEL_PROFILES["vercel-ai-anthropic"];
++
++/** Pinned `ai` SDK version, read from its own package.json. */
++export function readAiSdkVersion(): string {
++  return readSdkVersion("ai");
++}
+diff --git a/05_tests/fixtures/clean/PROVENANCE.md b/05_tests/fixtures/clean/PROVENANCE.md
+index 05fc48c..9ace4a4 100644
+--- a/05_tests/fixtures/clean/PROVENANCE.md
++++ b/05_tests/fixtures/clean/PROVENANCE.md
+@@ -54,11 +54,13 @@ cross-checks both directions. All data synthetic; no real model, key or egress.
+ 
+ ## Notes
+ 
+-- `strict:true` for `vercel-ai-anthropic` is an open T005 question (decisions.md D5):
+-  the pinned Anthropic native `output_config.format` carries no strict wire field, so
+-  no strict:true fixture is asserted for that adapter in this set; the strict slot uses
+-  `strict:false`, which is satisfiable with no strictness expressed. This is a
+-  documented gap, not a silently dropped combination.
++- `strict:true` for `vercel-ai-anthropic` was an open T005 question (decisions.md D5);
++  RESOLVED by T005 (ADR-007, 2026-12-04): `strict:true` is silently dropped —
++  no public entry point in the pinned SDK accepts it and the wire carries no
++  strict field. The golden already asserts no strict wire field, so no oracle
++  changed; the intent's strictness is recorded as dropped, not satisfied.
++  The strict slot's `strict:false` fixture is satisfiable with no strictness
++  expressed.
+ - The `vercel-ai-anthropic` `json_object` combinations are NOT_APPLICABLE (2 fixtures):
+   the pinned AI SDK exposes no json_object-only output mode for Anthropic.
+ - The `litellm-zai` `json_schema` combinations are CONDITIONAL (7 fixtures): ADR-001
+@@ -74,3 +76,31 @@ cross-checks both directions. All data synthetic; no real model, key or egress.
+   `response_format.json_schema.name == "answer"` (copied from BASIC-01)
+   while the intent declares `schemaName: "contact_summary"`; both now
+   say `"contact_summary"`. No other fixture changed.
++- ADR-005 (T005, 2026-12-04): `ANTHROPIC-JSONTOOL-HEADER-NEG-01`
++  oracle corrected — the D6 prediction (tool `"answer"` /
++  `"Return the answer as JSON."` / `tool_choice {type: "tool", name:
++  "answer"}` / synthetic response calling tool `"answer"`) is
++  falsified for @ai-sdk/anthropic 4.0.114: the pinned SDK's jsonTool
++  is its own fixed tool named `"json"` (`"Respond with a JSON
++  object."`), forced via `tool_choice { type: "any",
++  disable_parallel_tool_use: true }`. Golden + fixture assertions +
++  synthetic response corrected; fixture id, intent, capability and
++  the `anthropic-beta`-absent rule unchanged.
++- ADR-006 (T005, 2026-12-04): `ANTHROPIC-JSONSCHEMA-NESTED-01`
++  oracle corrected — the D6 verbatim-schema prediction is falsified:
++  the pinned provider's `sanitizeJsonSchema` drops `minimum` /
++  `maximum` / `minLength` / `maxLength` / `minItems` / `maxItems`
++  from the wire schema and folds them into synthetic `description`
++  strings. Golden body + fixture deep-equals value now record the
++  sanitized form; the intent schema is unchanged.
++- ADR-007 (T005, 2026-12-04): D5 determined — `strict:true` is
++  silently dropped (no public entry point in `ai` 7.1.0 /
++  `@ai-sdk/anthropic` 4.0.114; no strict wire field; wire bodies
++  carry no `strict` key). The golden already asserts no strict field,
++  so no oracle change; the intent's strictness is recorded as dropped,
++  not satisfied. ADR-002 refined: the
++  `structured-outputs-2025-11-13` beta exists in the SDK but is added
++  only for user-defined function tools; neither P040 path sends it.
++  Golden `max_tokens: 64000` verified against the pinned SDK (model
++  capability `maxOutputTokens: 64e3`, wire bodies carry 64000 on both
++  paths); no correction needed.
+diff --git a/05_tests/fixtures/clean/anthropic-jsonschema-nested-01.json b/05_tests/fixtures/clean/anthropic-jsonschema-nested-01.json
+index 64c896e..0424c0f 100644
+--- a/05_tests/fixtures/clean/anthropic-jsonschema-nested-01.json
++++ b/05_tests/fixtures/clean/anthropic-jsonschema-nested-01.json
+@@ -97,13 +97,11 @@
+           "properties": {
+             "name": {
+               "type": "string",
+-              "minLength": 1,
+-              "maxLength": 80
++              "description": "min length: 1; max length: 80."
+             },
+             "age": {
+               "type": "integer",
+-              "minimum": 0,
+-              "maximum": 150
++              "description": "minimum: 0; maximum: 150."
+             },
+             "address": {
+               "type": "object",
+@@ -113,8 +111,7 @@
+                 },
+                 "postcode": {
+                   "type": "string",
+-                  "minLength": 3,
+-                  "maxLength": 10
++                  "description": "min length: 3; max length: 10."
+                 }
+               },
+               "required": [
+@@ -127,8 +124,7 @@
+               "items": {
+                 "type": "string"
+               },
+-              "minItems": 0,
+-              "maxItems": 5
++              "description": "min items: 0; max items: 5."
+             },
+             "status": {
+               "type": "string",
+@@ -147,7 +143,8 @@
+             "status"
+           ],
+           "additionalProperties": false
+-        }
++        },
++        "note": "ADR-006: pinned SDK sanitizeJsonSchema folds constraint keywords into description strings; wire schema is the sanitized form."
+       },
+       {
+         "kind": "header-present",
+diff --git a/05_tests/fixtures/clean/anthropic-jsontool-header-neg-01.json b/05_tests/fixtures/clean/anthropic-jsontool-header-neg-01.json
+index 4d808f4..a1a7f0f 100644
+--- a/05_tests/fixtures/clean/anthropic-jsontool-header-neg-01.json
++++ b/05_tests/fixtures/clean/anthropic-jsontool-header-neg-01.json
+@@ -41,8 +41,8 @@
+         "path": "$.tools",
+         "value": [
+           {
+-            "name": "answer",
+-            "description": "Return the answer as JSON.",
++            "name": "json",
++            "description": "Respond with a JSON object.",
+             "input_schema": {
+               "type": "object",
+               "properties": {
+@@ -56,17 +56,20 @@
+               "additionalProperties": false
+             }
+           }
+-        ]
++        ],
++        "note": "ADR-005: pinned SDK jsonTool uses its own fixed tool named \"json\"; D6 prediction (tool \"answer\") falsified."
+       },
+       {
+         "kind": "body-path-equals",
+         "path": "$.tool_choice.type",
+-        "value": "tool"
++        "value": "any",
++        "note": "ADR-005: pinned SDK forces the json tool via tool_choice {type: \"any\", disable_parallel_tool_use: true}."
+       },
+       {
+         "kind": "body-path-equals",
+-        "path": "$.tool_choice.name",
+-        "value": "answer"
++        "path": "$.tool_choice.disable_parallel_tool_use",
++        "value": true,
++        "note": "ADR-005: the SDK's jsonTool tool_choice carries no name; parallel tool use is disabled instead."
+       },
+       {
+         "kind": "body-path-absent",
+diff --git a/05_tests/golden/vercel-ai-anthropic.json b/05_tests/golden/vercel-ai-anthropic.json
+index 04185d8..5aaaf14 100644
+--- a/05_tests/golden/vercel-ai-anthropic.json
++++ b/05_tests/golden/vercel-ai-anthropic.json
+@@ -38,7 +38,7 @@
+           {
+             "type": "tool_use",
+             "id": "toolu_synth_01",
+-            "name": "answer",
++            "name": "json",
+             "input": {
+               "answer": "yes"
+             }
+@@ -190,13 +190,11 @@
+               "properties": {
+                 "name": {
+                   "type": "string",
+-                  "minLength": 1,
+-                  "maxLength": 80
++                  "description": "min length: 1; max length: 80."
+                 },
+                 "age": {
+                   "type": "integer",
+-                  "minimum": 0,
+-                  "maximum": 150
++                  "description": "minimum: 0; maximum: 150."
+                 },
+                 "address": {
+                   "type": "object",
+@@ -206,8 +204,7 @@
+                     },
+                     "postcode": {
+                       "type": "string",
+-                      "minLength": 3,
+-                      "maxLength": 10
++                      "description": "min length: 3; max length: 10."
+                     }
+                   },
+                   "required": [
+@@ -220,8 +217,7 @@
+                   "items": {
+                     "type": "string"
+                   },
+-                  "minItems": 0,
+-                  "maxItems": 5
++                  "description": "min items: 0; max items: 5."
+                 },
+                 "status": {
+                   "type": "string",
+@@ -254,7 +250,8 @@
+             ]
+           }
+         ]
+-      }
++      },
++      "notes": "ADR-006: @ai-sdk/anthropic 4.0.114 sanitizeJsonSchema folds constraint keywords (minLength/maxLength/minimum/maximum/minItems/maxItems) into synthetic description strings and drops the keywords from the wire schema; the D6 verbatim-schema prediction is falsified for this fixture. Intent schema unchanged."
+     },
+     "ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01": {
+       "method": "POST",
+@@ -359,8 +356,8 @@
+         "max_tokens": 64000,
+         "tools": [
+           {
+-            "name": "answer",
+-            "description": "Return the answer as JSON.",
++            "name": "json",
++            "description": "Respond with a JSON object.",
+             "input_schema": {
+               "type": "object",
+               "properties": {
+@@ -376,8 +373,8 @@
+           }
+         ],
+         "tool_choice": {
+-          "type": "tool",
+-          "name": "answer"
++          "type": "any",
++          "disable_parallel_tool_use": true
+         },
+         "messages": [
+           {
+@@ -391,7 +388,7 @@
+           }
+         ]
+       },
+-      "notes": "PROJECT_BOOK.md §7.2 example fixture. T005 verifies the exact tools/tool_choice wire shape against @ai-sdk/anthropic 4.0.114."
++      "notes": "PROJECT_BOOK.md §7.2 example fixture. ADR-005: the pinned SDK's jsonTool path uses its own fixed tool named \"json\" (description \"Respond with a JSON object.\") forced via tool_choice {type: \"any\", disable_parallel_tool_use: true}; the D6 prediction (tool \"answer\" / tool_choice {type: \"tool\", name: \"answer\"}) is falsified for @ai-sdk/anthropic 4.0.114. The beta-header rule (no anthropic-beta on jsonTool) still holds and is the point of this fixture."
+     },
+     "ANTHROPIC-RESPONSE-JSON-OBJECT-01": null,
+     "ANTHROPIC-BOUNDARY-REFUSAL-01": {
+diff --git a/07_evidence/t005/T005_REPORT.md b/07_evidence/t005/T005_REPORT.md
+new file mode 100644
+index 0000000..15baee7
+--- /dev/null
++++ b/07_evidence/t005/T005_REPORT.md
+@@ -0,0 +1,115 @@
++# P040-T005 — Vercel AI Anthropic Adapter: evidence report
++
++- **Date (UTC):** 2026-12-04 ~07:47–07:52 GMT
++- **Adapter:** `vercel-ai-anthropic` — `ai` 7.1.0 + `@ai-sdk/anthropic` 4.0.114, model `claude-sonnet-4-5-20250929`
++- **Acceptance:** `npm run test:adapter:vercel-anthropic` — **16/16, exit 0**
++- **Captures:** `07_evidence/t005/vercel-anthropic-adapter-captures.json`
++
++## Per-fixture verdicts (10)
++
++| Fixture | Mode | Response class | Verdict |
++|---|---|---|---|
++| ANTHROPIC-JSONSCHEMA-BASIC-01 | json_schema | STRUCTURED_TEXT | PASS |
++| ANTHROPIC-JSONSCHEMA-NESTED-01 | json_schema | STRUCTURED_TEXT | PASS |
++| ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01 | json_schema | STRUCTURED_TEXT | PASS |
++| ANTHROPIC-MODE-SWITCH-01 | json_object | JSON_OBJECT_TEXT | NOT_APPLICABLE |
++| ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01 | json_schema | STRUCTURED_TEXT | PASS |
++| ANTHROPIC-JSONTOOL-HEADER-NEG-01 | json_tool | TOOL_ARGUMENTS | PASS |
++| ANTHROPIC-RESPONSE-JSON-OBJECT-01 | json_object | JSON_OBJECT_TEXT | NOT_APPLICABLE |
++| ANTHROPIC-BOUNDARY-REFUSAL-01 | json_schema | REFUSAL | PASS |
++| ANTHROPIC-BOUNDARY-INCOMPLETE-01 | json_schema | INCOMPLETE | PASS |
++| ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01 | json_schema | PROVIDER_ERROR | PASS |
++
++8 PASS, 2 NOT_APPLICABLE, 0 EXPECTED_UNSUPPORTED, 0 CONTRACT_VIOLATION.
++
++## Determined answers (the T005 carry-forward questions)
++
++### D5 — `strict:true` (ADR-007): silently dropped, no public entry point
++
++- `grep -c strict` is `0` in both `ai` 7.1.0 and `@ai-sdk/anthropic`
++  4.0.114 public type declarations; `Output.object({ schema })`
++  takes no strict parameter.
++- The provider builds `output_config.format = { type: "json_schema",
++  schema }` with no strict field; captured wire bodies for
++  `strict:true` intents carry no `strict` key at any depth (recursive
++  scan asserted in the suite).
++- The SDK never rejects it and never folds it into the schema — it
++  simply has nowhere to go. The golden (no strict wire field) matches
++  the wire, so the fixtures PASS on the wire contract, but the
++  intent's strictness is recorded as DROPPED, not satisfied.
++
++### ADR-002 — beta Header (ADR-007 refinement): absent on both paths, conditions pinned down
++
++- Native `outputFormat` path: no `anthropic-beta` (S0 + T005, 6/6
++  native runs).
++- jsonTool path: no `anthropic-beta` (2/2 runs in the suite: the
++  fixture run + the explicit header-policy sample).
++- The value `structured-outputs-2025-11-13` does exist in the pinned
++  SDK (`src/anthropic-prepare-tools.ts`) but is added ONLY when
++  user-defined function tools are sent AND the model supports
++  structured output + strict tools. The native path sends no tools;
++  the jsonTool path calls the preparer with `supportsStructuredOutput:
++  false` for the internal `json` tool. The book §6.6 "native missing
++  beta header" mutation stays N/A for 4.0.114.
++- Header sample (both paths, every runnable run):
++  `content-type: application/json`, `anthropic-version: 2023-06-01`,
++  `accept: */*` — and no `anthropic-beta` key. Full per-fixture
++  header samples are in the captures file.
++
++### Golden `max_tokens: 64000`: VERIFIED, no correction
++
++- Model capability table: `claude-sonnet-4-5` `maxOutputTokens:
++  64e3`; every T005 wire body (both paths) carries
++  `max_tokens: 64000`.
++
++## Oracle corrections made (ADR, not silent edits)
++
++- **ADR-005 — jsonTool wire shape.** The D6 prediction (tool
++  `"answer"` / `"Return the answer as JSON."` / `tool_choice {type:
++  "tool", name: "answer"}`) is falsified: the pinned SDK's jsonTool
++  is its own fixed tool named `"json"` (`"Respond with a JSON
++  object."`), forced via `tool_choice { type: "any",
++  disable_parallel_tool_use: true }`. Golden + fixture assertions +
++  synthetic response tool name corrected with pre-change hashes
++  recorded. The intent `schemaName` is not carried onto the wire on
++  this path; only the schema body is.
++- **ADR-006 — nested schema sanitization.** The D6 verbatim-schema
++  prediction is falsified: `sanitizeJsonSchema` drops `minimum` /
++  `maximum` / `minLength` / `maxLength` / `minItems` / `maxItems` and
++  folds them into synthetic `description` strings. Golden NESTED body
++  + fixture deep-equals value corrected to the sanitized form;
++  intent schema unchanged.
++
++## Verified wire facts
++
++- Native: `POST /v1/messages`, `output_config.format.type =
++  "json_schema"`, schema verbatim for basic schemas, sanitized form
++  for the nested schema, `max_tokens: 64000`, prompt
++  `"Answer with JSON."`.
++- jsonTool: `tools: [{ name: "json", description: "Respond with a
++  JSON object.", input_schema: <intent schema verbatim> }]`,
++  `tool_choice: { type: "any", disable_parallel_tool_use: true }`,
++  no `output_config`, `max_tokens: 64000`.
++- Response parsing by the real SDK: structured text →
++  `output {"answer":"yes"}`, `finishReason "stop"`; jsonTool →
++  `output {"answer":"yes"}` with the `json` tool call read back from
++  the wire response (`toolu_synth_01`, arguments
++  `{"answer":"yes"}`); refusal → `AI_NoObjectGeneratedError` /
++  `REFUSAL`; truncated JSON → `AI_NoObjectGeneratedError` /
++  `INCOMPLETE`; HTTP 429 → `AI_APICallError` / `PROVIDER_ERROR`
++  code `"429"` (exactly 1 wire request — `maxRetries: 0`; the SDK
++  default of 2 retries re-hits the mock on 429, observed in probing).
++- Loopback only: mock listens on 127.0.0.1; exactly 1 request per
++  runnable fixture run; no credential header stored anywhere in
++  observations or evidence (fake key occurs 0 times in the captures
++  file).
++
++## Commands (all from `04_source/`, exit 0 unless noted)
++
++- `npm run test:adapter:vercel-anthropic` — 16/16
++- `npm run test:fixtures` — 25/25 (30/30 fixtures validate after ADR-005/006)
++- `npm run test:adapter:openai` — 13/13 (regression)
++- `npm run typecheck` — 0
++- `npm run build` — 0
++- `npm test` — 108/108 (6 files; src + compiled `dist/` copies both run — pre-existing quirk, `dist/` is gitignored)
++- `npm run verify:s0` — 0, S0 PASS 3/3, 0 external requests (evidence files restored to HEAD afterwards so the diff stays scoped to T005)
+diff --git a/07_evidence/t005/vercel-anthropic-adapter-captures.json b/07_evidence/t005/vercel-anthropic-adapter-captures.json
+new file mode 100644
+index 0000000..ecd12b6
+--- /dev/null
++++ b/07_evidence/t005/vercel-anthropic-adapter-captures.json
+@@ -0,0 +1,694 @@
++{
++  "schema_version": "provider-contract.t005-captures/v1",
++  "adapter_id": "vercel-ai-anthropic",
++  "sdk": {
++    "name": "@ai-sdk/anthropic",
++    "version": "4.0.114",
++    "ai": "7.1.0"
++  },
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "verdicts": [
++    {
++      "fixture_id": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++      "mode": "json_schema",
++      "response_class": "INCOMPLETE",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "vercel-ai-anthropic",
++        "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++        "method": "POST",
++        "path": "/v1/messages",
++        "headers": {
++          "content-type": "application/json",
++          "anthropic-version": "2023-06-01"
++        },
++        "requestBody": {
++          "model": "claude-sonnet-4-5-20250929",
++          "max_tokens": 64000,
++          "output_config": {
++            "format": {
++              "type": "json_schema",
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "additionalProperties": false,
++                "required": [
++                  "answer"
++                ]
++              }
++            }
++          },
++          "messages": [
++            {
++              "role": "user",
++              "content": [
++                {
++                  "type": "text",
++                  "text": "Answer with JSON."
++                }
++              ]
++            }
++          ]
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "msg_synth_01",
++          "type": "message",
++          "role": "assistant",
++          "model": "claude-sonnet-4-5-20250929",
++          "content": [
++            {
++              "type": "text",
++              "text": "{\"answer\":\"ye"
++            }
++          ],
++          "stop_reason": "max_tokens",
++          "usage": {
++            "input_tokens": 10,
++            "output_tokens": 5
++          }
++        },
++        "normalizedError": {
++          "category": "INCOMPLETE",
++          "messageClass": "AI_NoObjectGeneratedError"
++        }
++      }
++    },
++    {
++      "fixture_id": "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
++      "mode": "json_schema",
++      "response_class": "PROVIDER_ERROR",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "vercel-ai-anthropic",
++        "fixtureId": "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
++        "method": "POST",
++        "path": "/v1/messages",
++        "headers": {
++          "content-type": "application/json",
++          "anthropic-version": "2023-06-01"
++        },
++        "requestBody": {
++          "model": "claude-sonnet-4-5-20250929",
++          "max_tokens": 64000,
++          "output_config": {
++            "format": {
++              "type": "json_schema",
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "additionalProperties": false,
++                "required": [
++                  "answer"
++                ]
++              }
++            }
++          },
++          "messages": [
++            {
++              "role": "user",
++              "content": [
++                {
++                  "type": "text",
++                  "text": "Answer with JSON."
++                }
++              ]
++            }
++          ]
++        },
++        "responseStatus": 429,
++        "responseBody": {
++          "type": "error",
++          "error": {
++            "type": "rate_limit_error",
++            "message": "Rate limit exceeded (synthetic)."
++          }
++        },
++        "normalizedError": {
++          "category": "PROVIDER_ERROR",
++          "code": "429",
++          "messageClass": "AI_APICallError"
++        }
++      }
++    },
++    {
++      "fixture_id": "ANTHROPIC-BOUNDARY-REFUSAL-01",
++      "mode": "json_schema",
++      "response_class": "REFUSAL",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "vercel-ai-anthropic",
++        "fixtureId": "ANTHROPIC-BOUNDARY-REFUSAL-01",
++        "method": "POST",
++        "path": "/v1/messages",
++        "headers": {
++          "content-type": "application/json",
++          "anthropic-version": "2023-06-01"
++        },
++        "requestBody": {
++          "model": "claude-sonnet-4-5-20250929",
++          "max_tokens": 64000,
++          "output_config": {
++            "format": {
++              "type": "json_schema",
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "additionalProperties": false,
++                "required": [
++                  "answer"
++                ]
++              }
++            }
++          },
++          "messages": [
++            {
++              "role": "user",
++              "content": [
++                {
++                  "type": "text",
++                  "text": "Answer with JSON."
++                }
++              ]
++            }
++          ]
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "msg_synth_01",
++          "type": "message",
++          "role": "assistant",
++          "model": "claude-sonnet-4-5-20250929",
++          "content": [
++            {
++              "type": "text",
++              "text": "I can't help with that."
++            }
++          ],
++          "stop_reason": "refusal",
++          "usage": {
++            "input_tokens": 10,
++            "output_tokens": 5
++          }
++        },
++        "normalizedError": {
++          "category": "REFUSAL",
++          "messageClass": "AI_NoObjectGeneratedError"
++        }
++      }
++    },
++    {
++      "fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "vercel-ai-anthropic",
++        "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
++        "method": "POST",
++        "path": "/v1/messages",
++        "headers": {
++          "content-type": "application/json",
++          "anthropic-version": "2023-06-01"
++        },
++        "requestBody": {
++          "model": "claude-sonnet-4-5-20250929",
++          "max_tokens": 64000,
++          "output_config": {
++            "format": {
++              "type": "json_schema",
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "additionalProperties": false,
++                "required": [
++                  "answer"
++                ]
++              }
++            }
++          },
++          "messages": [
++            {
++              "role": "user",
++              "content": [
++                {
++                  "type": "text",
++                  "text": "Answer with JSON."
++                }
++              ]
++            }
++          ]
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "msg_synth_01",
++          "type": "message",
++          "role": "assistant",
++          "model": "claude-sonnet-4-5-20250929",
++          "content": [
++            {
++              "type": "text",
++              "text": "{\"answer\":\"yes\"}"
++            }
++          ],
++          "stop_reason": "end_turn",
++          "usage": {
++            "input_tokens": 10,
++            "output_tokens": 5
++          }
++        },
++        "normalizedResult": {
++          "output": {
++            "answer": "yes"
++          },
++          "text": "{\"answer\":\"yes\"}",
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "ANTHROPIC-JSONSCHEMA-NESTED-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "vercel-ai-anthropic",
++        "fixtureId": "ANTHROPIC-JSONSCHEMA-NESTED-01",
++        "method": "POST",
++        "path": "/v1/messages",
++        "headers": {
++          "content-type": "application/json",
++          "anthropic-version": "2023-06-01"
++        },
++        "requestBody": {
++          "model": "claude-sonnet-4-5-20250929",
++          "max_tokens": 64000,
++          "output_config": {
++            "format": {
++              "type": "json_schema",
++              "schema": {
++                "title": "ContactSummary",
++                "description": "Synthetic nested contact summary used only for wire-contract checks.",
++                "type": "object",
++                "properties": {
++                  "name": {
++                    "type": "string",
++                    "description": "min length: 1; max length: 80."
++                  },
++                  "age": {
++                    "type": "integer",
++                    "description": "minimum: 0; maximum: 150."
++                  },
++                  "address": {
++                    "type": "object",
++                    "properties": {
++                      "city": {
++                        "type": "string"
++                      },
++                      "postcode": {
++                        "type": "string",
++                        "description": "min length: 3; max length: 10."
++                      }
++                    },
++                    "additionalProperties": false,
++                    "required": [
++                      "city"
++                    ]
++                  },
++                  "tags": {
++                    "type": "array",
++                    "items": {
++                      "type": "string"
++                    },
++                    "description": "min items: 0; max items: 5."
++                  },
++                  "status": {
++                    "enum": [
++                      "new",
++                      "active",
++                      "closed"
++                    ],
++                    "type": "string"
++                  }
++                },
++                "additionalProperties": false,
++                "required": [
++                  "name",
++                  "age",
++                  "address",
++                  "tags",
++                  "status"
++                ]
++              }
++            }
++          },
++          "messages": [
++            {
++              "role": "user",
++              "content": [
++                {
++                  "type": "text",
++                  "text": "Answer with JSON."
++                }
++              ]
++            }
++          ]
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "msg_synth_01",
++          "type": "message",
++          "role": "assistant",
++          "model": "claude-sonnet-4-5-20250929",
++          "content": [
++            {
++              "type": "text",
++              "text": "{\"answer\":\"yes\"}"
++            }
++          ],
++          "stop_reason": "end_turn",
++          "usage": {
++            "input_tokens": 10,
++            "output_tokens": 5
++          }
++        },
++        "normalizedResult": {
++          "output": {
++            "answer": "yes"
++          },
++          "text": "{\"answer\":\"yes\"}",
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "vercel-ai-anthropic",
++        "fixtureId": "ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01",
++        "method": "POST",
++        "path": "/v1/messages",
++        "headers": {
++          "content-type": "application/json",
++          "anthropic-version": "2023-06-01"
++        },
++        "requestBody": {
++          "model": "claude-sonnet-4-5-20250929",
++          "max_tokens": 64000,
++          "output_config": {
++            "format": {
++              "type": "json_schema",
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "additionalProperties": false,
++                "required": [
++                  "answer"
++                ]
++              }
++            }
++          },
++          "messages": [
++            {
++              "role": "user",
++              "content": [
++                {
++                  "type": "text",
++                  "text": "Answer with JSON."
++                }
++              ]
++            }
++          ]
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "msg_synth_01",
++          "type": "message",
++          "role": "assistant",
++          "model": "claude-sonnet-4-5-20250929",
++          "content": [
++            {
++              "type": "text",
++              "text": "{\"answer\":\"yes\"}"
++            }
++          ],
++          "stop_reason": "end_turn",
++          "usage": {
++            "input_tokens": 10,
++            "output_tokens": 5
++          }
++        },
++        "normalizedResult": {
++          "output": {
++            "answer": "yes"
++          },
++          "text": "{\"answer\":\"yes\"}",
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
++      "mode": "json_tool",
++      "response_class": "TOOL_ARGUMENTS",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "vercel-ai-anthropic",
++        "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
++        "method": "POST",
++        "path": "/v1/messages",
++        "headers": {
++          "content-type": "application/json",
++          "anthropic-version": "2023-06-01"
++        },
++        "requestBody": {
++          "model": "claude-sonnet-4-5-20250929",
++          "max_tokens": 64000,
++          "messages": [
++            {
++              "role": "user",
++              "content": [
++                {
++                  "type": "text",
++                  "text": "Answer with JSON."
++                }
++              ]
++            }
++          ],
++          "tools": [
++            {
++              "name": "json",
++              "description": "Respond with a JSON object.",
++              "input_schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          ],
++          "tool_choice": {
++            "type": "any",
++            "disable_parallel_tool_use": true
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "msg_synth_01",
++          "type": "message",
++          "role": "assistant",
++          "model": "claude-sonnet-4-5-20250929",
++          "content": [
++            {
++              "type": "tool_use",
++              "id": "toolu_synth_01",
++              "name": "json",
++              "input": {
++                "answer": "yes"
++              }
++            }
++          ],
++          "stop_reason": "tool_use",
++          "usage": {
++            "input_tokens": 10,
++            "output_tokens": 5
++          }
++        },
++        "normalizedResult": {
++          "output": {
++            "answer": "yes"
++          },
++          "text": "{\"answer\":\"yes\"}",
++          "finishReason": "stop",
++          "toolCalls": [
++            {
++              "id": "toolu_synth_01",
++              "name": "json",
++              "arguments": "{\"answer\":\"yes\"}"
++            }
++          ]
++        }
++      }
++    },
++    {
++      "fixture_id": "ANTHROPIC-MODE-SWITCH-01",
++      "mode": "json_object",
++      "response_class": "JSON_OBJECT_TEXT",
++      "expected_verdict": "NOT_APPLICABLE",
++      "verdict": "NOT_APPLICABLE",
++      "assertion_failures": [],
++      "golden_match": null,
++      "response_check": null,
++      "wire": null
++    },
++    {
++      "fixture_id": "ANTHROPIC-RESPONSE-JSON-OBJECT-01",
++      "mode": "json_object",
++      "response_class": "JSON_OBJECT_TEXT",
++      "expected_verdict": "NOT_APPLICABLE",
++      "verdict": "NOT_APPLICABLE",
++      "assertion_failures": [],
++      "golden_match": null,
++      "response_check": null,
++      "wire": null
++    },
++    {
++      "fixture_id": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "vercel-ai-anthropic",
++        "fixtureId": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
++        "method": "POST",
++        "path": "/v1/messages",
++        "headers": {
++          "content-type": "application/json",
++          "anthropic-version": "2023-06-01"
++        },
++        "requestBody": {
++          "model": "claude-sonnet-4-5-20250929",
++          "max_tokens": 64000,
++          "output_config": {
++            "format": {
++              "type": "json_schema",
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "additionalProperties": false,
++                "required": [
++                  "answer"
++                ]
++              }
++            }
++          },
++          "messages": [
++            {
++              "role": "user",
++              "content": [
++                {
++                  "type": "text",
++                  "text": "Answer with JSON."
++                }
++              ]
++            }
++          ]
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "msg_synth_01",
++          "type": "message",
++          "role": "assistant",
++          "model": "claude-sonnet-4-5-20250929",
++          "content": [
++            {
++              "type": "text",
++              "text": "{\"answer\":\"yes\"}"
++            }
++          ],
++          "stop_reason": "end_turn",
++          "usage": {
++            "input_tokens": 10,
++            "output_tokens": 5
++          }
++        },
++        "normalizedResult": {
++          "output": {
++            "answer": "yes"
++          },
++          "text": "{\"answer\":\"yes\"}",
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    }
++  ]
++}

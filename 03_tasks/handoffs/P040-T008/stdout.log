@@ -1,0 +1,281 @@
+===== base-check =====
+6957f2d P040-T007: handoff paperwork (RESULT.md, SHA256SUMS, diff.patch, decisions.md) + PROGRESS.md T007 line
+----- exit 0 -----
+===== typecheck =====
+
+> provider-contract@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+----- exit 0 -----
+===== build =====
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+----- exit 0 -----
+===== test-oracle =====
+
+> provider-contract@0.1.0 test:oracle
+> vitest run src/oracle src/mutations && vitest run --root .. 05_tests/contract
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/mutations/mutation-runner.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/oracle/oracle.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m34 passed[39m[22m[90m (34)[39m
+[2m   Start at [22m 08:39:31
+[2m   Duration [22m 530ms[2m (transform 49%, import 27%, tests 16%, worker 8%)[22m
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract[39m
+
+ [32m✓[39m 05_tests/contract/oracle.contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 270[2mms[22m[39m
+ [32m✓[39m 05_tests/contract/mutations.contract.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 193[2mms[22m[39m
+ [32m✓[39m 05_tests/contract/determinism.contract.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 590[2mms[22m[39m
+   [32m✓[39m Determinism (100 in-process Oracle runs, fixed captures) [2m(1)[22m
+     [33m[2m✓[22m[39m produces 100/100 identical SHA-256 run hashes[33m 586[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 08:39:33
+[2m   Duration [22m 1.64s[2m (tests 67%, import 21%, transform 9%, worker 3%)[22m
+
+----- exit 0 -----
+===== contract-mutations =====
+
+> provider-contract@0.1.0 contract:mutations
+> node scripts/run-mutations.mjs
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+=== Clean suite (30 frozen fixtures, frozen captures) ===
+PASS 28 | NOT_APPLICABLE 2 | false positives 0/30 (budget 1)
+
+=== Mutations (18 known, PROJECT_BOOK.md §6.6) ===
+DETECTED  ANTHROPIC-INCOMPLETE-AS-SUCCESS-01 (base ANTHROPIC-BOUNDARY-INCOMPLETE-01) expects INCOMPLETE_AS_SUCCESS | found [INCOMPLETE_AS_SUCCESS] | verdict CONTRACT_VIOLATION
+DETECTED  ANTHROPIC-JSONTOOL-BETA-UNEXPECTED-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects BETA_HEADER_UNEXPECTED | found [BETA_HEADER_UNEXPECTED] | verdict CONTRACT_VIOLATION
+DETECTED  ANTHROPIC-JSONTOOL-NOT-FORCED-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects TOOL_NOT_FORCED | found [TOOL_NOT_FORCED, TOOL_NOT_FORCED] | verdict CONTRACT_VIOLATION
+DETECTED  ANTHROPIC-LOSE-OUTPUT-SCHEMA-01 (base ANTHROPIC-JSONSCHEMA-BASIC-01) expects SCHEMA_DROPPED | found [SCHEMA_DROPPED] | verdict CONTRACT_VIOLATION
+DETECTED  ANTHROPIC-LOSE-TOOL-USE-ARGS-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects TOOL_ARGS_INCOMPLETE | found [TOOL_ARGS_INCOMPLETE] | verdict CONTRACT_VIOLATION
+DETECTED  ANTHROPIC-NATIVE-MISSING-BETA-01 (base ANTHROPIC-JSONSCHEMA-BASIC-01) expects BETA_HEADER_MISSING | found [BETA_HEADER_MISSING] | verdict CONTRACT_VIOLATION
+DETECTED  LITELLM-DROP-RESPONSE-FORMAT-01 (base LITELLM-ZAI-JSONSCHEMA-BASIC-01) expects PARAM_DROPPED | found [PARAM_DROPPED] | verdict CONTRACT_VIOLATION
+DETECTED  LITELLM-JSON-MODE-LEAK-01 (base LITELLM-ZAI-MODE-SWITCH-01) expects UNSUPPORTED_PARAM_LEAKED | found [UNSUPPORTED_PARAM_LEAKED] | verdict CONTRACT_VIOLATION
+DETECTED  LITELLM-JSONTOOL-AS-FREE-TEXT-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects JSON_TOOL_AS_FREE_TEXT | found [JSON_TOOL_AS_FREE_TEXT] | verdict CONTRACT_VIOLATION
+DETECTED  LITELLM-LOSE-TOOL-CHOICE-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOL_CHOICE_DROPPED | found [TOOL_CHOICE_DROPPED] | verdict CONTRACT_VIOLATION
+DETECTED  LITELLM-LOSE-TOOLS-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOLS_DROPPED | found [TOOLS_DROPPED] | verdict CONTRACT_VIOLATION
+DETECTED  LITELLM-TOOL-CALL-NOT-NORMALIZED-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOL_CALL_NOT_NORMALIZED | found [TOOL_CALL_NOT_NORMALIZED] | verdict CONTRACT_VIOLATION
+DETECTED  OPENAI-DROP-RESPONSE-FORMAT-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects PARAM_DROPPED | found [PARAM_DROPPED] | verdict CONTRACT_VIOLATION
+DETECTED  OPENAI-DROP-SCHEMA-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects SCHEMA_DROPPED | found [SCHEMA_DROPPED] | verdict CONTRACT_VIOLATION
+DETECTED  OPENAI-FIELD-WRONG-LEVEL-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects FIELD_WRONG_LEVEL | found [FIELD_WRONG_LEVEL] | verdict CONTRACT_VIOLATION
+DETECTED  OPENAI-PROVIDER-ERROR-AS-SUCCESS-01 (base OPENAI-BOUNDARY-PROVIDER-ERROR-01) expects PROVIDER_ERROR_AS_SUCCESS | found [PROVIDER_ERROR_AS_SUCCESS] | verdict CONTRACT_VIOLATION
+DETECTED  OPENAI-SCHEMA-MODE-SWAP-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects MODE_SWAPPED | found [MODE_SWAPPED] | verdict CONTRACT_VIOLATION
+DETECTED  OPENAI-STRICT-FLIP-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects STRICT_FLIPPED | found [STRICT_FLIPPED] | verdict CONTRACT_VIOLATION
+
+Mutations detected: 18/18
+
+contract:mutations PASS — 18/18 detected, clean FPR within budget
+----- exit 0 -----
+===== verify-determinism =====
+
+> provider-contract@0.1.0 verify:determinism
+> node scripts/verify-determinism.mjs --runs 100
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+run 20/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 40/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 60/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 80/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 100/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+
+100 runs, 1 distinct SHA-256 hash(es)
+verify:determinism PASS — 100/100 identical (cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b)
+----- exit 0 -----
+===== test-fixtures =====
+
+> provider-contract@0.1.0 test:fixtures
+> vitest run src/core/fixture-validation.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m25 passed[39m[22m[90m (25)[39m
+[2m   Start at [22m 08:39:58
+[2m   Duration [22m 586ms[2m (import 36%, tests 29%, transform 27%, worker 8%)[22m
+
+----- exit 0 -----
+===== test-normalizer =====
+
+> provider-contract@0.1.0 test:normalizer
+> vitest run src/core/error-taxonomy.test.ts src/core/response-normalizer.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 80[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m65 passed[39m[22m[90m (65)[39m
+[2m   Start at [22m 08:39:59
+[2m   Duration [22m 500ms[2m (tests 59%, import 21%, transform 13%, worker 6%)[22m
+
+----- exit 0 -----
+===== test-adapter-openai =====
+
+> provider-contract@0.1.0 test:adapter:openai
+> vitest run src/adapters/openai/openai-adapter.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 118[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+[2m   Start at [22m 08:40:00
+[2m   Duration [22m 1.20s[2m (import 82%, tests 13%, transform 4%, worker 1%)[22m
+
+----- exit 0 -----
+===== test-adapter-vercel =====
+
+> provider-contract@0.1.0 test:adapter:vercel-anthropic
+> vitest run src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 191[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 08:40:02
+[2m   Duration [22m 1.29s[2m (import 76%, tests 20%, transform 3%, worker 1%)[22m
+
+----- exit 0 -----
+===== test-adapter-litellm =====
+
+> provider-contract@0.1.0 test:adapter:litellm
+> vitest run src/adapters/litellm/litellm-adapter.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 80084[2mms[22m[39m
+   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 6279[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 5714[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 6341[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 6289[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 6179[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 6158[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 5886[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 5849[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6016[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 5920[2mms[22m[39m
+     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 6017[2mms[22m[39m
+     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6144[2mms[22m[39m
+     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7263[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 08:40:05
+[2m   Duration [22m 80.49s[2m (tests 100%)[22m
+
+----- exit 0 -----
+===== verify-s0 =====
+
+> provider-contract@0.1.0 verify:s0
+> node scripts/verify-s0.mjs
+
+[verify:s0] building (npm run build) ...
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+[verify:s0] strace connect audit: available
+[s0] P040 S0 verification started 2026-12-04T08:41:32.807Z
+[s0] base commit 6957f2d253adb184919ddcf2ece08ae606a0cfc5
+[s0] fake key in use (never real): sk-fake-...
+[s0] mock provider listening on http://127.0.0.1:45867 (127.0.0.1 only)
+[s0] openai-node: error=none parsed="{\"answer\":\"yes\"}"
+[s0] vercel-ai-anthropic: error=none parsed="{\"answer\":\"yes\"}"
+[s0] litellm-zai: sdk=1.112.1 error=none parsed="{\"answer\":\"yes\"}"
+[s0] adapters captured+parsed: 3/3
+[s0] node fetch log: 2 request(s), 0 non-loopback
+[s0] status: S0 PASS
+[s0] evidence: /home/hatch/workspace/projects/P040-providercontract/07_evidence/s0
+[verify:s0] strace: 7 connect() calls, non-loopback targets: none
+[verify:s0] external-hostname hits in machine logs: 0
+[verify:s0] verifier exit=0, report status=S0 PASS
+[verify:s0] S0 PASS
+----- exit 0 -----
+===== test-all =====
+
+> provider-contract@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m dist/adapters/vercel-anthropic/vercel-anthropic-adapter.test.js [2m([22m[2m16 tests[22m[2m)[22m[33m 394[2mms[22m[39m
+ [32m✓[39m dist/adapters/openai/openai-adapter.test.js [2m([22m[2m13 tests[22m[2m)[22m[33m 414[2mms[22m[39m
+ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 566[2mms[22m[39m
+ [32m✓[39m dist/core/response-normalizer.test.js [2m([22m[2m43 tests[22m[2m)[22m[32m 89[2mms[22m[39m
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 289[2mms[22m[39m
+ [32m✓[39m dist/oracle/oracle.test.js [2m([22m[2m27 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 105[2mms[22m[39m
+ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32m✓[39m dist/mutations/mutation-runner.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m src/oracle/oracle.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 75[2mms[22m[39m
+ [32m✓[39m dist/core/fixture-validation.test.js [2m([22m[2m25 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m dist/core/error-taxonomy.test.js [2m([22m[2m22 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/mutations/mutation-runner.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 121043[2mms[22m[39m
+   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 13348[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 10997[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 9400[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 8348[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 8610[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 8064[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 9131[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 8844[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 8901[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 9436[2mms[22m[39m
+     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 8461[2mms[22m[39m
+     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 8367[2mms[22m[39m
+     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 9079[2mms[22m[39m
+ [32m✓[39m dist/adapters/litellm/litellm-adapter.test.js [2m([22m[2m16 tests[22m[2m)[22m[33m 121448[2mms[22m[39m
+   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 13357[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 10942[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 9253[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 8599[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 8700[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 8100[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 9000[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 8754[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 9146[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 9451[2mms[22m[39m
+     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 8495[2mms[22m[39m
+     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 8419[2mms[22m[39m
+     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 9192[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m      Tests [22m [1m[32m338 passed[39m[22m[90m (338)[39m
+[2m   Start at [22m 08:41:41
+[2m   Duration [22m 122.23s[2m (tests 98%, import 2%, transform 1%)[22m
+
+----- exit 0 -----

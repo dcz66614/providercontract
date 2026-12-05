@@ -1,0 +1,104 @@
+=== npm run test:adapter:vercel-anthropic ===
+
+> provider-contract@0.1.0 test:adapter:vercel-anthropic
+> vitest run src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 262[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 07:50:03
+[2m   Duration [22m 812ms[2m (tests 56%, import 38%, transform 4%, worker 1%)[22m
+
+=== npm run test:fixtures ===
+
+> provider-contract@0.1.0 test:fixtures
+> vitest run src/core/fixture-validation.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m25 passed[39m[22m[90m (25)[39m
+[2m   Start at [22m 07:50:05
+[2m   Duration [22m 397ms[2m (import 42%, tests 36%, transform 14%, worker 7%)[22m
+
+=== npm run typecheck ===
+
+> provider-contract@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+=== npm run build ===
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+=== npm run test:adapter:openai ===
+
+> provider-contract@0.1.0 test:adapter:openai
+> vitest run src/adapters/openai/openai-adapter.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 127[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+[2m   Start at [22m 07:50:18
+[2m   Duration [22m 1.17s[2m (import 78%, tests 16%, transform 4%, worker 1%)[22m
+
+=== npm run verify:s0 ===
+
+> provider-contract@0.1.0 verify:s0
+> node scripts/verify-s0.mjs
+
+[verify:s0] building (npm run build) ...
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+[verify:s0] strace connect audit: available
+[s0] P040 S0 verification started 2026-12-04T07:50:25.429Z
+[s0] base commit eacb129d2f0e2dcdb5258aea9811820b54391fa0
+[s0] fake key in use (never real): sk-fake-...
+[s0] mock provider listening on http://127.0.0.1:46009 (127.0.0.1 only)
+[s0] openai-node: error=none parsed="{\"answer\":\"yes\"}"
+[s0] vercel-ai-anthropic: error=none parsed="{\"answer\":\"yes\"}"
+[s0] litellm-zai: sdk=1.112.1 error=none parsed="{\"answer\":\"yes\"}"
+[s0] adapters captured+parsed: 3/3
+[s0] node fetch log: 2 request(s), 0 non-loopback
+[s0] status: S0 PASS
+[s0] evidence: /home/hatch/workspace/projects/P040-providercontract/07_evidence/s0
+[verify:s0] strace: 7 connect() calls, non-loopback targets: none
+[verify:s0] external-hostname hits in machine logs: 0
+[verify:s0] verifier exit=0, report status=S0 PASS
+[verify:s0] S0 PASS
+=== npm test ===
+
+> provider-contract@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 462[2mms[22m[39m
+ [32m✓[39m dist/adapters/vercel-anthropic/vercel-anthropic-adapter.test.js [2m([22m[2m16 tests[22m[2m)[22m[33m 575[2mms[22m[39m
+ [32m✓[39m dist/adapters/openai/openai-adapter.test.js [2m([22m[2m13 tests[22m[2m)[22m[33m 403[2mms[22m[39m
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m dist/core/fixture-validation.test.js [2m([22m[2m25 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 200[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m6 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[32m108 passed[39m[22m[90m (108)[39m
+[2m   Start at [22m 07:50:38
+[2m   Duration [22m 2.71s[2m (import 49%, tests 39%, transform 10%, worker 2%)[22m
+
+[2m    Isolate [22m [33m6 workers spawned[39m[2m · ~506ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~506ms faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+

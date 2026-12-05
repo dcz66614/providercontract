@@ -1,0 +1,53 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-FIX-R1/cleanroom-tmp/p040-providercontract/04_source[39m
+
+ [31m❯[39m src/cli/cli.test.ts [2m([22m[2m15 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m14 skipped[39m[2m)[22m[33m 15945[2mms[22m[39m
+   [2m[90m↓[39m[22m usage / version [2m(6)[22m
+     [2m[90m↓[39m[22m --help exits 0 and prints usage
+     [2m[90m↓[39m[22m --version exits 0
+     [2m[90m↓[39m[22m unknown command exits 2
+     [2m[90m↓[39m[22m run without --suite core exits 2
+     [2m[90m↓[39m[22m verify-report without a path exits 2
+     [2m[90m↓[39m[22m compare without --before/--after exits 2
+   [31m❯[39m doctor [2m(3)[22m
+     [2m[90m↓[39m[22m all checks pass with a stubbed healthy environment
+     [2m[90m↓[39m[22m a missing npm fails its check but the others still run
+[31m     [31m×[31m real doctor through the built CLI exits 0 on this VM[39m[33m 15928[2mms[22m[39m
+   [2m[90m↓[39m[22m verify-report / compare via runCli [2m(3)[22m
+     [2m[90m↓[39m[22m verify-report accepts a synthetic run report and rejects a tampered one
+     [2m[90m↓[39m[22m verify-report on a missing file exits 2
+     [2m[90m↓[39m[22m compare of two identical verdict sets exits 0; a verdict change exits 1
+   [2m[90m↓[39m[22m mutations command [2m(1)[22m
+     [2m[90m↓[39m[22m detects 18/18 and exits 0
+   [2m[90m↓[39m[22m live run [2m(2)[22m
+     [2m[90m↓[39m[22m openai-node subset: 10/10 live fixtures PASS through the real SDK
+     [2m[90m↓[39m[22m run --adapter openai-node via runCli writes a valid report and exits 0
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/cli/cli.test.ts[2m > [22mdoctor[2m > [22mreal doctor through the built CLI exits 0 on this VM
+[31m[1mAssertionError[22m: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m src/cli/cli.test.ts:[2m206:27[22m[39m
+    [90m204|[39m       { cwd[33m:[39m [33mSOURCE_DIR[39m[33m,[39m encoding[33m:[39m [32m"utf-8"[39m }[33m,[39m
+    [90m205|[39m     )[33m;[39m
+    [90m206|[39m     [34mexpect[39m(result[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                           [31m^[39m
+    [90m207|[39m     [34mexpect[39m(result[33m.[39mstdout)[33m.[39m[34mtoContain[39m([32m"doctor PASS"[39m)[33m;[39m
+    [90m208|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m14 skipped[39m[90m (15)[39m
+[2m   Start at [22m 21:24:01
+[2m   Duration [22m 18.07s[2m (tests 90%, import 8%, transform 2%)[22m
+
+EXIT=1

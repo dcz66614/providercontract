@@ -1,0 +1,16 @@
+# P040-T009 final acceptance sweep (all from 04_source/ unless noted)
+git -C /home/hatch/workspace/projects/P040-providercontract log --oneline -1
+npm run typecheck
+npm run build
+npm run test:cli
+npm run doctor
+npm run contract:run -- --suite core --out artifacts/run.json
+npm run contract:compare -- --before artifacts/before.json --after artifacts/run.json
+npm run verify:report -- artifacts/run.json
+npm run contract:mutations -- --out artifacts/mutations.json
+npm test
+# Supporting runs (evidence in /tmp logs + 07_evidence/t009/):
+# - two full live runs to artifacts/before.json and artifacts/run.json (runHash identical d975d0d5...)
+# - node 07_evidence/t009/build-sample-report.mjs (synthetic sample report)
+# - node 04_source/dist/cli/main.js verify-report 07_evidence/t009/sample-run-report.json
+# See stdout.log / stderr.log / exit_codes.txt for the sweep output.

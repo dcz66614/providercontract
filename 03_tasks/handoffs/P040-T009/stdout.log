@@ -1,0 +1,136 @@
+=== npm run typecheck ===
+
+> provider-contract@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+=== npm run build ===
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+=== npm run test:cli ===
+
+> provider-contract@0.1.0 test:cli
+> npm run build && vitest run src/cli src/report
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/report/report.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m src/cli/cli.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 7943[2mms[22m[39m
+   [32m✓[39m doctor [2m(3)[22m
+     [33m[2m✓[22m[39m real doctor through the built CLI exits 0 on this VM[33m 7632[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m35 passed[39m[22m[90m (35)[39m
+[2m   Start at [22m 09:57:59
+[2m   Duration [22m 9.34s[2m (tests 88%, import 10%, transform 2%)[22m
+
+=== npm run doctor ===
+
+> provider-contract@0.1.0 doctor
+> node scripts/provider-contract.mjs doctor
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+doctor:
+  PASS node >= 24 — node v24.22.1
+  PASS npm available — npm 10.9.4
+  PASS python3 >= 3.12 — Python 3.12.3
+  PASS litellm venv python exists — /home/hatch/workspace/projects/P040-providercontract/04_source/adapters/litellm-python/.venv/bin/python
+  PASS litellm importable in venv — litellm imports OK
+  PASS package-lock.json present — /home/hatch/workspace/projects/P040-providercontract/04_source/package-lock.json
+  PASS requirements.lock present — /home/hatch/workspace/projects/P040-providercontract/04_source/adapters/litellm-python/requirements.lock
+  PASS loopback port bindable — mock provider bound http://127.0.0.1:42595
+doctor PASS — 8/8 checks
+=== npm run contract:run -- --suite core --out artifacts/run.json ===
+
+> provider-contract@0.1.0 contract:run
+> node scripts/provider-contract.mjs run --suite core --out artifacts/run.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
+run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 64.1s)
+run: status PASS
+run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
+run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/run.json
+run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/run.md
+=== npm run contract:compare -- --before artifacts/before.json --after artifacts/run.json ===
+
+> provider-contract@0.1.0 contract:compare
+> node scripts/provider-contract.mjs compare --before artifacts/before.json --after artifacts/run.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+compare: pc-core-20261204-094617 → pc-core-20261204-095829
+runHash: d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c → d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c (identical)
+summary delta: none
+IDENTICAL — no verdict or finding differences
+=== npm run verify:report -- artifacts/run.json ===
+
+> provider-contract@0.1.0 verify:report
+> node scripts/provider-contract.mjs verify-report artifacts/run.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+verify-report: /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/run.json (run report)
+  PASS schema_version is provider-contract.report/v1
+  PASS 30 fixture reports are structurally valid
+  PASS summary counts match results
+  PASS status PASS matches worst verdict
+  PASS runHash d975d0d5c751265d… matches stored verdicts
+  PASS selfHash matches report content
+verify-report PASS — structure, hash and status are consistent
+=== npm run contract:mutations -- --out artifacts/mutations.json ===
+
+> provider-contract@0.1.0 contract:mutations
+> node scripts/provider-contract.mjs mutations --out artifacts/mutations.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+mutations: 18 known mutations (PROJECT_BOOK.md §6.6), frozen mutation fixtures
+  DETECTED  ANTHROPIC-INCOMPLETE-AS-SUCCESS-01 (base ANTHROPIC-BOUNDARY-INCOMPLETE-01) expects INCOMPLETE_AS_SUCCESS | found [INCOMPLETE_AS_SUCCESS] | verdict CONTRACT_VIOLATION
+  DETECTED  ANTHROPIC-JSONTOOL-BETA-UNEXPECTED-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects BETA_HEADER_UNEXPECTED | found [BETA_HEADER_UNEXPECTED] | verdict CONTRACT_VIOLATION
+  DETECTED  ANTHROPIC-JSONTOOL-NOT-FORCED-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects TOOL_NOT_FORCED | found [TOOL_NOT_FORCED, TOOL_NOT_FORCED] | verdict CONTRACT_VIOLATION
+  DETECTED  ANTHROPIC-LOSE-OUTPUT-SCHEMA-01 (base ANTHROPIC-JSONSCHEMA-BASIC-01) expects SCHEMA_DROPPED | found [SCHEMA_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  ANTHROPIC-LOSE-TOOL-USE-ARGS-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects TOOL_ARGS_INCOMPLETE | found [TOOL_ARGS_INCOMPLETE] | verdict CONTRACT_VIOLATION
+  DETECTED  ANTHROPIC-NATIVE-MISSING-BETA-01 (base ANTHROPIC-JSONSCHEMA-BASIC-01) expects BETA_HEADER_MISSING | found [BETA_HEADER_MISSING] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-DROP-RESPONSE-FORMAT-01 (base LITELLM-ZAI-JSONSCHEMA-BASIC-01) expects PARAM_DROPPED | found [PARAM_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-JSON-MODE-LEAK-01 (base LITELLM-ZAI-MODE-SWITCH-01) expects UNSUPPORTED_PARAM_LEAKED | found [UNSUPPORTED_PARAM_LEAKED] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-JSONTOOL-AS-FREE-TEXT-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects JSON_TOOL_AS_FREE_TEXT | found [JSON_TOOL_AS_FREE_TEXT] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-LOSE-TOOL-CHOICE-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOL_CHOICE_DROPPED | found [TOOL_CHOICE_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-LOSE-TOOLS-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOLS_DROPPED | found [TOOLS_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-TOOL-CALL-NOT-NORMALIZED-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOL_CALL_NOT_NORMALIZED | found [TOOL_CALL_NOT_NORMALIZED] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-DROP-RESPONSE-FORMAT-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects PARAM_DROPPED | found [PARAM_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-DROP-SCHEMA-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects SCHEMA_DROPPED | found [SCHEMA_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-FIELD-WRONG-LEVEL-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects FIELD_WRONG_LEVEL | found [FIELD_WRONG_LEVEL] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-PROVIDER-ERROR-AS-SUCCESS-01 (base OPENAI-BOUNDARY-PROVIDER-ERROR-01) expects PROVIDER_ERROR_AS_SUCCESS | found [PROVIDER_ERROR_AS_SUCCESS] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-SCHEMA-MODE-SWAP-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects MODE_SWAPPED | found [MODE_SWAPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-STRICT-FLIP-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects STRICT_FLIPPED | found [STRICT_FLIPPED] | verdict CONTRACT_VIOLATION
+mutations: detected 18/18
+mutations: clean false positives 0/30 (budget 1)
+mutations: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/mutations.json
+mutations: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/mutations.md
+mutations PASS — 18/18 detected, clean FPR within budget
+=== npm test (separate full run 2026-12-04 ~09:53 GMT, /tmp/t009-npm-test2.log) ===
+[2m Test Files [22m [1m[32m20 passed[39m[22m[90m (20)[39m
+[2m      Tests [22m [1m[32m408 passed[39m[22m[90m (408)[39m
+[2m   Start at [22m 09:53:10
+[2m   Duration [22m 149.46s[2m (tests 98%, import 2%)[22m
+
+npm test exit=0

@@ -1,0 +1,8 @@
+=== npm run typecheck ===
+=== npm run build ===
+=== npm run test:cli ===
+=== npm run doctor ===
+=== npm run contract:run -- --suite core --out artifacts/run.json ===
+=== npm run contract:compare -- --before artifacts/before.json --after artifacts/run.json ===
+=== npm run verify:report -- artifacts/run.json ===
+=== npm run contract:mutations -- --out artifacts/mutations.json ===

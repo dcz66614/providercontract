@@ -1,0 +1,27 @@
+
+> provider-contract@0.1.0 verify:s0
+> node scripts/verify-s0.mjs
+
+[verify:s0] building (npm run build) ...
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+[verify:s0] strace connect audit: available
+[s0] P040 S0 verification started 2026-12-04T07:26:20.067Z
+[s0] base commit 4f59934b3515d12c43d9c479e795eca9cffdc953
+[s0] fake key in use (never real): sk-fake-...
+[s0] mock provider listening on http://127.0.0.1:44253 (127.0.0.1 only)
+[s0] openai-node: error=none parsed="{\"answer\":\"yes\"}"
+[s0] vercel-ai-anthropic: error=none parsed="{\"answer\":\"yes\"}"
+[s0] litellm-zai: sdk=1.112.1 error=none parsed="{\"answer\":\"yes\"}"
+[s0] adapters captured+parsed: 3/3
+[s0] node fetch log: 2 request(s), 0 non-loopback
+[s0] status: S0 PASS
+[s0] evidence: /home/hatch/workspace/projects/P040-providercontract/07_evidence/s0
+[verify:s0] strace: 7 connect() calls, non-loopback targets: none
+[verify:s0] external-hostname hits in machine logs: 0
+[verify:s0] verifier exit=0, report status=S0 PASS
+[verify:s0] S0 PASS
+..                                                                       [100%]
+2 passed in 13.77s

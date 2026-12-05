@@ -1,0 +1,1 @@
+20fad59 P040-T010: handoff paperwork (RESULT.md, SHA256SUMS, diff.patch, PROGRESS.md T010 line)

@@ -1,0 +1,14 @@
+# P040-T001 acceptance commands — run from 04_source/ unless noted
+# (2026-12-04 ~06:37 GMT; workdir /home/hatch/workspace/projects/P040-providercontract/)
+cd /home/hatch/workspace/projects/P040-providercontract/04_source
+node -v
+npm -v
+python --version
+python -m pip --version
+python3 --version
+python3 -m pip --version
+adapters/litellm-python/.venv/bin/python --version
+adapters/litellm-python/.venv/bin/python -m pip --version
+git --version
+npm run typecheck
+npm run build

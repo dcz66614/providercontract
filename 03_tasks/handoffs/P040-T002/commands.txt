@@ -1,0 +1,8 @@
+# P040-T002 acceptance commands — run from 04_source/ unless noted
+# (2026-12-04 ~07:25 GMT; workdir /home/hatch/workspace/projects/P040-providercontract/)
+cd /home/hatch/workspace/projects/P040-providercontract/04_source
+npm run verify:s0
+python3 -m pytest adapters/litellm-python/tests -q
+# Supporting checks (same session):
+npm run typecheck
+git -C /home/hatch/workspace/projects/P040-providercontract log --oneline -1

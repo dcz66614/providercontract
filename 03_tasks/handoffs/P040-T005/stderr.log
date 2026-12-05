@@ -1,0 +1,7 @@
+=== npm run test:adapter:vercel-anthropic ===
+=== npm run test:fixtures ===
+=== npm run typecheck ===
+=== npm run build ===
+=== npm run test:adapter:openai ===
+=== npm run verify:s0 ===
+=== npm test ===

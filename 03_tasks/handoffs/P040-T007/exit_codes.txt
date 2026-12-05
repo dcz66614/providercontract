@@ -1,0 +1,9 @@
+git log --oneline -1 (base check: c94440f): 0
+npm run test:normalizer: 0 — 65/65 vitest tests (22 error-taxonomy + 43 response-normalizer)
+npm run typecheck: 0
+npm run build: 0
+npm run test:fixtures: 0 — 25/25 vitest tests; 30/30 fixtures validated
+npm run test:adapter:openai: 0 — 13/13 (regression)
+npm run test:adapter:vercel-anthropic: 0 — 16/16 (regression)
+npm run test:adapter:litellm: 0 — 16/16 (regression)
+npm run verify:s0: 0 — S0 PASS 3/3, 0 external requests

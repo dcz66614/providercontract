@@ -1,0 +1,4537 @@
+diff --git a/00_control/DECISIONS.md b/00_control/DECISIONS.md
+index 81366df..2123c11 100644
+--- a/00_control/DECISIONS.md
++++ b/00_control/DECISIONS.md
+@@ -370,3 +370,54 @@ freeze time were resolved here first — never by guessing in the Oracle
+   is noted for T008, not silently patched here); the T006 adapter
+   tests judge NESTED against the corrected oracle and pass on the
+   faithful wire request.
++
++## ADR-010 — Response-normalizer precedence rules (2026-12-04, T007)
++
++- **Context:** The three adapters surface the same provider outcome
++  differently (T004: OpenAI parses refusal/incomplete into
++  `normalizedResult`; T005: Vercel throws `AI_NoObjectGeneratedError`
++  and classifies via wire `stop_reason`; T006: litellm returns
++  refusal/incomplete as normal completions). T007's normalizer
++  (`src/core/response-normalizer.ts` + `src/core/error-taxonomy.ts`)
++  unifies them from the `WireObservation` alone; T008's oracle will
++  compare its category against each fixture's frozen
++  `expected.responseClass`, so the precedence must be frozen here.
++- **Decision (precedence, deterministic, fail-closed):**
++  1. A present `normalizedError` is never success. REFUSAL/INCOMPLETE
++     follow the wire's terminal signal when the wire carries one
++     (`refusal` field / `stop_reason: refusal` /
++     `finish_reason: length` / `stop_reason: max_tokens`), else the
++     adapter's category. ADAPTER_PARSE_ERROR is never overridden by
++     wire text that happens to JSON-parse (the SDK threw).
++     PROVIDER_ERROR/EXPLICIT_UNSUPPORTED are re-derived from the wire
++     error envelope when it is a known envelope, else the adapter's
++     category is kept. An unrecognised adapter category string is
++     HARNESS_ERROR.
++  2. HTTP status >= 400, or an error envelope at any status, is
++     classified by `classifyHttpError`: 400 + unsupported signal
++     (`unsupported_*` code or "not supported"/"unsupported" message)
++     → EXPLICIT_UNSUPPORTED; 429 (rate limit), 500/502/503 and any
++     other error → PROVIDER_ERROR; an unrecognised error envelope →
++     HARNESS_ERROR. `retryable` is always false — the 429 mapping is
++     mapping only, never retried (book §6.5; no real service exists).
++  3. On a success envelope: refusal → incomplete → tool calls
++     (arguments must JSON-parse) → text content (must JSON-parse).
++     Text on a `json_tool` run with no tool call is
++     ADAPTER_PARSE_ERROR.
++  4. Unknown envelope shapes, missing/empty success content, and
++     malformed observations are HARNESS_ERROR (inconclusive), never
++     success.
++- **Decision (STRUCTURED_TEXT vs JSON_OBJECT_TEXT):** the wire text is
++  identical in both cases; only the requested mode distinguishes
++  them. Mode comes from the caller's explicit `mode` option, else is
++  inferred from the captured `requestBody`
++  (`response_format.type`; Anthropic `output_config.format` /
++  `tools`-without-`output_config`), else defaults to
++  STRUCTURED_TEXT with the source recorded in `detail.modeSource`.
++  `adapterId` never influences the classification (tested by swap).
++- **Consequence:** Verified against the real T004/T005/T006 captured
++  observations: 28/28 runnable fixtures normalize to their frozen
++  `expected.responseClass` (the 2 vercel-ai-anthropic `json_object`
++  fixtures are NOT_APPLICABLE per D4 and produce no observation).
++  T008 compares `normalizeResponse(observation, { mode })` against
++  `expected.responseClass`; no fixture `expected` was changed.
+diff --git a/03_tasks/handoffs/P040-T007/BASE_COMMIT.txt b/03_tasks/handoffs/P040-T007/BASE_COMMIT.txt
+new file mode 100644
+index 0000000..0554065
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T007/BASE_COMMIT.txt
+@@ -0,0 +1 @@
++c94440f
+diff --git a/03_tasks/handoffs/P040-T007/TASK.md b/03_tasks/handoffs/P040-T007/TASK.md
+new file mode 100644
+index 0000000..951e3cb
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T007/TASK.md
+@@ -0,0 +1,39 @@
++# P040-T007 — TASK.md
++
++- **TASK_ID:** P040-T007
++- **Title:** 响应归一化与错误分类 (5h)
++- **BASE_COMMIT:** c94440f
++- **Workdir:** `/home/hatch/workspace/projects/P040-providercontract/`
++- **Spec:** `01_project_book/PROJECT_BOOK.md` 1.0.0 (§6.5 response/error categories) and `02_implementation_plan/IMPLEMENTATION_PLAN.md` (plan §5 task card P040-T007; §4.3 WireObservation/Report contract)
++- **Inputs read:** `03_tasks/handoffs/P040-T004/RESULT.md`, `.../P040-T005/RESULT.md`, `.../P040-T006/RESULT.md` (the three adapters' real capture samples — `07_evidence/t004/`, `07_evidence/t005/`, `07_evidence/t006/`); frozen types `04_source/src/core/types.ts`, `04_source/src/core/fixture-schema.ts`; fixtures `05_tests/fixtures/clean/` (30) + goldens in `05_tests/golden/`; decisions `00_control/DECISIONS.md` (ADR-001–009).
++
++## Job (T007 only)
++
++1. Implement the response normalizer in `04_source/src/core/response-normalizer.ts` and the error taxonomy in `04_source/src/core/error-taxonomy.ts`, unifying across the three adapters: STRUCTURED_TEXT, JSON_OBJECT_TEXT, TOOL_ARGUMENTS, REFUSAL, INCOMPLETE, PROVIDER_ERROR, EXPLICIT_UNSUPPORTED, ADAPTER_PARSE_ERROR, HARNESS_ERROR (book §6.5 fixed categories).
++2. The three adapters currently classify refusal/incomplete differently at the adapter level — litellm returns them as normal completions (refusal field / finish_reason "length"), Vercel throws `AI_NoObjectGeneratedError` (classification via wire `stop_reason`), OpenAI parses them via the SDK — the normalizer must map all three onto the SAME taxonomy so the same synthetic response gets the same category regardless of adapter. Do NOT change any adapter's wire mapping to do this; normalize from the observation.
++3. Error fallback coverage: HTTP 400 unsupported, HTTP 429 rate-limit envelope (mapping only, never retry a real service — none exists), HTTP 500 provider error, truncated/incomplete, refusal. Unknown envelopes MUST be `INCONCLUSIVE` / `HARNESS_ERROR`, never success.
++4. Add tests + the `test:normalizer` npm script. Evidence: per synthetic-response-class input/output/classification logs under `07_evidence/` as needed.
++5. If evidence is missing for some class, add a fixture or mark it unsupported — do NOT classify an unknown response as success, and do NOT change any fixture `expected` without an ADR.
++
++## Hard constraints (observed)
++
++- Do NOT modify any adapter's wire mapping, spec files, P018/P039 files, or any real user file. Do NOT change fixture `expected` values without an ADR.
++- No real model / real API key / real egress / private monkeypatch / unpublished internal API / modifying third-party SDK source. Fake key only. Loopback only.
++- VM memory is TIGHT (~150 MB free): run steps serially. Bare `python` does not exist on this VM — use `python3` / venv python if Python is needed.
++- ABSOLUTE paths only.
++
++## Acceptance
++
++```bash
++npm run test:normalizer
++```
++
++## Carry-forward facts (verified by T004–T006)
++
++- OpenAI/litellm refusal arrives as a normal completion: `choices[0].message.refusal` non-null, `finish_reason: "stop"`; incomplete: `finish_reason: "length"` with truncated content `'{"answer":"ye'`.
++- Vercel throws `AI_NoObjectGeneratedError` for refusal/incomplete under `Output.object`; the adapter classifies via wire `stop_reason` (`refusal` / `max_tokens`); `messageClass` is the SDK error name.
++- Anthropic tool_use: `content[0].type: "tool_use"` with parsed `input`; the jsonTool tool is the SDK-fixed `"json"` (ADR-005).
++- OpenAI 500 envelope: `{ error: { type: "server_error", code: "internal_error" } }`; Anthropic 429: `{ type: "error", error: { type: "rate_limit_error" } }`; litellm 400: `{ error: { code: "unsupported_response_format" } }` → `BadRequestError` → EXPLICIT_UNSUPPORTED.
++- The 2 vercel-ai-anthropic `json_object` fixtures are NOT_APPLICABLE (D4) and produce no observation.
++- `npm test` double-runs compiled tests under gitignored `dist/` as well as `src/` (pre-existing quirk); acceptance commands target `src/` files explicitly.
++- `npm run verify:s0` regenerates `07_evidence/s0/` files; restore them to HEAD after running so the diff stays scoped (T004–T006 precedent).
+diff --git a/03_tasks/handoffs/P040-T007/changed_files.txt b/03_tasks/handoffs/P040-T007/changed_files.txt
+new file mode 100644
+index 0000000..07f910b
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T007/changed_files.txt
+@@ -0,0 +1,15 @@
++00_control/DECISIONS.md
++04_source/package.json
++04_source/src/core/error-taxonomy.test.ts
++04_source/src/core/error-taxonomy.ts
++04_source/src/core/response-normalizer.test.ts
++04_source/src/core/response-normalizer.ts
++07_evidence/t007/T007_REPORT.md
++07_evidence/t007/normalizer-classification-log.json
++03_tasks/handoffs/P040-T007/TASK.md
++03_tasks/handoffs/P040-T007/BASE_COMMIT.txt
++03_tasks/handoffs/P040-T007/changed_files.txt
++03_tasks/handoffs/P040-T007/commands.txt
++03_tasks/handoffs/P040-T007/exit_codes.txt
++03_tasks/handoffs/P040-T007/stdout.log
++03_tasks/handoffs/P040-T007/stderr.log
+diff --git a/03_tasks/handoffs/P040-T007/commands.txt b/03_tasks/handoffs/P040-T007/commands.txt
+new file mode 100644
+index 0000000..1b43361
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T007/commands.txt
+@@ -0,0 +1,11 @@
++# Final logged acceptance + regression run (2026-12-04 ~08:20 GMT), all from 04_source/ unless noted.
++# Workdir: /home/hatch/workspace/projects/P040-providercontract/
++git -C /home/hatch/workspace/projects/P040-providercontract log --oneline -1
++npm run test:normalizer
++npm run typecheck
++npm run build
++npm run test:fixtures
++npm run test:adapter:openai
++npm run test:adapter:vercel-anthropic
++npm run test:adapter:litellm
++npm run verify:s0
+diff --git a/03_tasks/handoffs/P040-T007/exit_codes.txt b/03_tasks/handoffs/P040-T007/exit_codes.txt
+new file mode 100644
+index 0000000..a3d65f3
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T007/exit_codes.txt
+@@ -0,0 +1,9 @@
++git log --oneline -1 (base check: c94440f): 0
++npm run test:normalizer: 0 — 65/65 vitest tests (22 error-taxonomy + 43 response-normalizer)
++npm run typecheck: 0
++npm run build: 0
++npm run test:fixtures: 0 — 25/25 vitest tests; 30/30 fixtures validated
++npm run test:adapter:openai: 0 — 13/13 (regression)
++npm run test:adapter:vercel-anthropic: 0 — 16/16 (regression)
++npm run test:adapter:litellm: 0 — 16/16 (regression)
++npm run verify:s0: 0 — S0 PASS 3/3, 0 external requests
+diff --git a/03_tasks/handoffs/P040-T007/stderr.log b/03_tasks/handoffs/P040-T007/stderr.log
+new file mode 100644
+index 0000000..e69de29
+diff --git a/03_tasks/handoffs/P040-T007/stdout.log b/03_tasks/handoffs/P040-T007/stdout.log
+new file mode 100644
+index 0000000..a000c6c
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T007/stdout.log
+@@ -0,0 +1,136 @@
++=== git log --oneline -1 (base check) ===
++c94440f P040-T006: handoff paperwork (RESULT.md, SHA256SUMS, diff.patch, decisions.md) + PROGRESS.md T006 line
++=== npm run test:normalizer ===
++
++> provider-contract@0.1.0 test:normalizer
++> vitest run src/core/error-taxonomy.test.ts src/core/response-normalizer.test.ts
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 14[2mms[22m[39m
++ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 45[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
++[2m      Tests [22m [1m[32m65 passed[39m[22m[90m (65)[39m
++[2m   Start at [22m 08:18:48
++[2m   Duration [22m 528ms[2m (transform 47%, tests 27%, import 19%, worker 7%)[22m
++
++EXIT:test:normalizer=0
++=== npm run typecheck ===
++
++> provider-contract@0.1.0 typecheck
++> tsc --noEmit -p tsconfig.json
++
++EXIT:typecheck=0
++=== npm run build ===
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json
++
++EXIT:build=0
++=== npm run test:fixtures ===
++
++> provider-contract@0.1.0 test:fixtures
++> vitest run src/core/fixture-validation.test.ts
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 38[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
++[2m      Tests [22m [1m[32m25 passed[39m[22m[90m (25)[39m
++[2m   Start at [22m 08:19:00
++[2m   Duration [22m 634ms[2m (import 40%, transform 38%, tests 18%, worker 4%)[22m
++
++EXIT:test:fixtures=0
++=== npm run test:adapter:openai ===
++
++> provider-contract@0.1.0 test:adapter:openai
++> vitest run src/adapters/openai/openai-adapter.test.ts
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 138[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
++[2m      Tests [22m [1m[32m13 passed[39m[22m[90m (13)[39m
++[2m   Start at [22m 08:19:01
++[2m   Duration [22m 1.06s[2m (import 78%, tests 17%, transform 4%, worker 1%)[22m
++
++EXIT:test:adapter:openai=0
++=== npm run test:adapter:vercel-anthropic ===
++
++> provider-contract@0.1.0 test:adapter:vercel-anthropic
++> vitest run src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 173[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
++[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
++[2m   Start at [22m 08:19:03
++[2m   Duration [22m 1.01s[2m (import 73%, tests 23%, transform 4%, worker 1%)[22m
++
++EXIT:test:adapter:vercel-anthropic=0
++=== npm run test:adapter:litellm ===
++
++> provider-contract@0.1.0 test:adapter:litellm
++> vitest run src/adapters/litellm/litellm-adapter.test.ts
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 83191[2mms[22m[39m
++   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 6871[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 6075[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 6269[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 7068[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 6036[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 5904[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 5976[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 6227[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6133[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 6390[2mms[22m[39m
++     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 6381[2mms[22m[39m
++     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6303[2mms[22m[39m
++     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7524[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
++[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
++[2m   Start at [22m 08:19:05
++[2m   Duration [22m 83.48s[2m (tests 100%)[22m
++
++EXIT:test:adapter:litellm=0
++=== npm run verify:s0 ===
++
++> provider-contract@0.1.0 verify:s0
++> node scripts/verify-s0.mjs
++
++[verify:s0] building (npm run build) ...
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json
++
++[verify:s0] strace connect audit: available
++[s0] P040 S0 verification started 2026-12-04T08:20:35.869Z
++[s0] base commit c94440f59eb9bd8b22d4e8dbb30b73e689e4143d
++[s0] fake key in use (never real): sk-fake-...
++[s0] mock provider listening on http://127.0.0.1:40929 (127.0.0.1 only)
++[s0] openai-node: error=none parsed="{\"answer\":\"yes\"}"
++[s0] vercel-ai-anthropic: error=none parsed="{\"answer\":\"yes\"}"
++[s0] litellm-zai: sdk=1.112.1 error=none parsed="{\"answer\":\"yes\"}"
++[s0] adapters captured+parsed: 3/3
++[s0] node fetch log: 2 request(s), 0 non-loopback
++[s0] status: S0 PASS
++[s0] evidence: /home/hatch/workspace/projects/P040-providercontract/07_evidence/s0
++[verify:s0] strace: 7 connect() calls, non-loopback targets: none
++[verify:s0] external-hostname hits in machine logs: 0
++[verify:s0] verifier exit=0, report status=S0 PASS
++[verify:s0] S0 PASS
++EXIT:verify:s0=0
+diff --git a/04_source/package.json b/04_source/package.json
+index ecd3189..86e0c8c 100644
+--- a/04_source/package.json
++++ b/04_source/package.json
+@@ -31,7 +31,8 @@
+     "verify:s0": "node scripts/verify-s0.mjs",
+     "test:adapter:openai": "vitest run src/adapters/openai/openai-adapter.test.ts",
+     "test:adapter:vercel-anthropic": "vitest run src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts",
+-    "test:adapter:litellm": "vitest run src/adapters/litellm/litellm-adapter.test.ts"
++    "test:adapter:litellm": "vitest run src/adapters/litellm/litellm-adapter.test.ts",
++    "test:normalizer": "vitest run src/core/error-taxonomy.test.ts src/core/response-normalizer.test.ts"
+   },
+   "type": "module",
+   "version": "0.1.0"
+diff --git a/04_source/src/core/error-taxonomy.test.ts b/04_source/src/core/error-taxonomy.test.ts
+new file mode 100644
+index 0000000..0e3aac8
+--- /dev/null
++++ b/04_source/src/core/error-taxonomy.test.ts
+@@ -0,0 +1,247 @@
++/**
++ * P040 ProviderContract — error-taxonomy unit tests (T007).
++ *
++ * Pure mapping tests: no SDK, no network, no mock. Every case uses a
++ * synthetic envelope only (the frozen golden envelopes or small
++ * hand-built variants of them).
++ */
++
++import { describe, expect, it } from "vitest";
++
++import {
++  categoryCanPass,
++  classifyHttpError,
++  extractProviderErrorBody,
++  isKnownErrorEnvelope,
++  isUnsupportedErrorSignal,
++} from "./error-taxonomy.js";
++
++const OPENAI_500_BODY = {
++  error: {
++    message: "Internal server error (synthetic).",
++    type: "server_error",
++    code: "internal_error",
++  },
++};
++
++const OPENAI_400_UNSUPPORTED_BODY = {
++  error: {
++    message:
++      "response_format of type json_schema is not supported for this model (synthetic).",
++    type: "invalid_request_error",
++    code: "unsupported_response_format",
++  },
++};
++
++const OPENAI_400_GENERIC_BODY = {
++  error: {
++    message: "Invalid request (synthetic).",
++    type: "invalid_request_error",
++    code: "invalid_request",
++  },
++};
++
++const ANTHROPIC_429_BODY = {
++  type: "error",
++  error: {
++    type: "rate_limit_error",
++    message: "Rate limit exceeded (synthetic).",
++  },
++};
++
++describe("isKnownErrorEnvelope", () => {
++  it("recognises the OpenAI-style { error: {...} } envelope", () => {
++    expect(isKnownErrorEnvelope(OPENAI_500_BODY)).toBe(true);
++    expect(isKnownErrorEnvelope(OPENAI_400_UNSUPPORTED_BODY)).toBe(true);
++  });
++
++  it("recognises the Anthropic-style { type: 'error', error: {...} } envelope", () => {
++    expect(isKnownErrorEnvelope(ANTHROPIC_429_BODY)).toBe(true);
++  });
++
++  it("rejects success envelopes and unknown shapes", () => {
++    expect(
++      isKnownErrorEnvelope({
++        choices: [{ message: { content: "{}" }, finish_reason: "stop" }],
++      }),
++    ).toBe(false);
++    expect(isKnownErrorEnvelope({ unexpected: true })).toBe(false);
++    expect(isKnownErrorEnvelope(null)).toBe(false);
++    expect(isKnownErrorEnvelope("Internal server error")).toBe(false);
++    expect(isKnownErrorEnvelope({ error: "a bare string is not an envelope" })).toBe(false);
++  });
++});
++
++describe("extractProviderErrorBody", () => {
++  it("returns the inner error and the envelope kind", () => {
++    expect(extractProviderErrorBody(OPENAI_500_BODY)).toEqual({
++      inner: OPENAI_500_BODY.error,
++      envelope: "openai",
++    });
++    expect(extractProviderErrorBody(ANTHROPIC_429_BODY)).toEqual({
++      inner: ANTHROPIC_429_BODY.error,
++      envelope: "anthropic",
++    });
++  });
++
++  it("returns null for anything else", () => {
++    expect(extractProviderErrorBody({})).toBeNull();
++    expect(extractProviderErrorBody(null)).toBeNull();
++  });
++});
++
++describe("isUnsupportedErrorSignal", () => {
++  it("is true for HTTP 400 with code unsupported_response_format", () => {
++    expect(
++      isUnsupportedErrorSignal(400, OPENAI_400_UNSUPPORTED_BODY),
++    ).toBe(true);
++  });
++
++  it("is true for HTTP 400 with a 'not supported' message and no code", () => {
++    expect(
++      isUnsupportedErrorSignal(400, {
++        error: { message: "json_schema is not supported for this model.", type: "invalid_request_error" },
++      }),
++    ).toBe(true);
++  });
++
++  it("is true for HTTP 400 with the signal in the SDK hint code", () => {
++    expect(
++      isUnsupportedErrorSignal(
++        400,
++        { error: { message: "Bad request.", type: "invalid_request_error" } },
++        { code: "unsupported_response_format" },
++      ),
++    ).toBe(true);
++  });
++
++  it("is false for a 400 with no unsupported signal", () => {
++    expect(isUnsupportedErrorSignal(400, OPENAI_400_GENERIC_BODY)).toBe(false);
++  });
++
++  it("is false for the same wording on any other status (429 / 500 stay provider errors)", () => {
++    expect(
++      isUnsupportedErrorSignal(429, {
++        error: { message: "unsupported model.", type: "rate_limit_error", code: "unsupported_response_format" },
++      }),
++    ).toBe(false);
++    expect(
++      isUnsupportedErrorSignal(500, OPENAI_400_UNSUPPORTED_BODY),
++    ).toBe(false);
++  });
++});
++
++describe("classifyHttpError", () => {
++  it("HTTP 500 OpenAI envelope → PROVIDER_ERROR, never retryable", () => {
++    const out = classifyHttpError(500, OPENAI_500_BODY);
++    expect(out.category).toBe("PROVIDER_ERROR");
++    expect(out.httpStatus).toBe(500);
++    expect(out.code).toBe("internal_error");
++    expect(out.errorType).toBe("server_error");
++    expect(out.rateLimited).toBe(false);
++    expect(out.retryable).toBe(false);
++  });
++
++  it("HTTP 429 Anthropic envelope → PROVIDER_ERROR with rateLimited true, never retryable", () => {
++    const out = classifyHttpError(429, ANTHROPIC_429_BODY);
++    expect(out.category).toBe("PROVIDER_ERROR");
++    expect(out.rateLimited).toBe(true);
++    // Mapping only (book §6.5): the harness must never retry a real
++    // service on the basis of this mapping — there is no real service.
++    expect(out.retryable).toBe(false);
++    expect(out.errorType).toBe("rate_limit_error");
++  });
++
++  it("HTTP 429 OpenAI-style envelope → PROVIDER_ERROR, rateLimited true", () => {
++    const out = classifyHttpError(429, {
++      error: { message: "Rate limit.", type: "rate_limit_error", code: "rate_limit_exceeded" },
++    });
++    expect(out.category).toBe("PROVIDER_ERROR");
++    expect(out.rateLimited).toBe(true);
++    expect(out.retryable).toBe(false);
++  });
++
++  it("HTTP 400 unsupported_response_format → EXPLICIT_UNSUPPORTED", () => {
++    const out = classifyHttpError(400, OPENAI_400_UNSUPPORTED_BODY);
++    expect(out.category).toBe("EXPLICIT_UNSUPPORTED");
++    expect(out.code).toBe("unsupported_response_format");
++    expect(out.rateLimited).toBe(false);
++    expect(out.retryable).toBe(false);
++  });
++
++  it("HTTP 400 Anthropic-style unsupported envelope → EXPLICIT_UNSUPPORTED", () => {
++    const out = classifyHttpError(400, {
++      type: "error",
++      error: {
++        type: "invalid_request_error",
++        message: "output_config of type json_schema is not supported.",
++      },
++    });
++    expect(out.category).toBe("EXPLICIT_UNSUPPORTED");
++  });
++
++  it("HTTP 400 without an unsupported signal → PROVIDER_ERROR (not unsupported)", () => {
++    const out = classifyHttpError(400, OPENAI_400_GENERIC_BODY);
++    expect(out.category).toBe("PROVIDER_ERROR");
++    expect(out.code).toBe("invalid_request");
++  });
++
++  it("HTTP 503 / 502 → PROVIDER_ERROR", () => {
++    expect(
++      classifyHttpError(503, {
++        error: { message: "Overloaded.", type: "server_error", code: "overloaded" },
++      }).category,
++    ).toBe("PROVIDER_ERROR");
++    expect(
++      classifyHttpError(502, {
++        error: { message: "Bad gateway.", type: "server_error", code: "bad_gateway" },
++      }).category,
++    ).toBe("PROVIDER_ERROR");
++  });
++
++  it("unknown envelope → HARNESS_ERROR, never success, never a provider error", () => {
++    const out = classifyHttpError(500, { unexpected: true });
++    expect(out.category).toBe("HARNESS_ERROR");
++    expect(out.retryable).toBe(false);
++    const out2 = classifyHttpError(400, "plain text body");
++    expect(out2.category).toBe("HARNESS_ERROR");
++  });
++
++  it("truncates a long provider message to 500 chars", () => {
++    const out = classifyHttpError(500, {
++      error: { message: "x".repeat(600), type: "server_error", code: "internal_error" },
++    });
++    expect(out.message?.length).toBe(500);
++  });
++
++  it("prefers the SDK hint code when the envelope carries none", () => {
++    const out = classifyHttpError(
++      400,
++      { error: { message: "response_format not supported.", type: "invalid_request_error" } },
++      { code: "unsupported_response_format" },
++    );
++    expect(out.category).toBe("EXPLICIT_UNSUPPORTED");
++    expect(out.code).toBe("unsupported_response_format");
++  });
++});
++
++describe("categoryCanPass", () => {
++  it("success and legitimate boundary categories can pass", () => {
++    for (const c of [
++      "STRUCTURED_TEXT",
++      "JSON_OBJECT_TEXT",
++      "TOOL_ARGUMENTS",
++      "REFUSAL",
++      "INCOMPLETE",
++      "PROVIDER_ERROR",
++      "EXPLICIT_UNSUPPORTED",
++    ] as const) {
++      expect(categoryCanPass(c)).toBe(true);
++    }
++  });
++
++  it("parse / harness errors can never pass", () => {
++    expect(categoryCanPass("ADAPTER_PARSE_ERROR")).toBe(false);
++    expect(categoryCanPass("HARNESS_ERROR")).toBe(false);
++  });
++});
+diff --git a/04_source/src/core/error-taxonomy.ts b/04_source/src/core/error-taxonomy.ts
+new file mode 100644
+index 0000000..e0877d3
+--- /dev/null
++++ b/04_source/src/core/error-taxonomy.ts
+@@ -0,0 +1,226 @@
++/**
++ * P040 ProviderContract — error taxonomy (T007).
++ *
++ * Pure mapping from a provider HTTP error envelope to the frozen §6.5
++ * response/error categories. No adapter imports, no I/O, no retries:
++ * classification only. The harness NEVER retries a real service on the
++ * basis of this mapping — there is no real service (PROJECT_BOOK.md
++ * §6.5: the 429 envelope is checked for mapping only).
++ *
++ * Precedence (frozen here so T008 can rely on it; see ADR-010):
++ * - An HTTP 400 whose error code or message says the requested
++ *   response format / schema / mode is not supported is
++ *   EXPLICIT_UNSUPPORTED (the LiteLLM #37720 class: the provider
++ *   refuses the contract explicitly instead of silently dropping it).
++ * - Any other HTTP error status (400 without an unsupported signal,
++ *   401/403/404, 429 rate limit, 500/502/503/504) is PROVIDER_ERROR.
++ * - An error body that is not a recognised provider envelope is NOT a
++ *   provider error at all: it classifies as HARNESS_ERROR, never as
++ *   success and never as a provider error the oracle could excuse.
++ *
++ * Recognised provider error envelopes (the only shapes the three
++ * pinned adapters can produce against the loopback mock):
++ * - OpenAI-style: `{ error: { message, type, code } }` — openai-node
++ *   and litellm-zai (Chat Completions).
++ * - Anthropic-style: `{ type: "error", error: { type, message } }` —
++ *   vercel-ai-anthropic (Messages API).
++ */
++
++import type { ResponseClass } from "./types.js";
++
++/** Error categories this module can return. */
++export type ErrorTaxonomyCategory =
++  | "PROVIDER_ERROR"
++  | "EXPLICIT_UNSUPPORTED"
++  | "HARNESS_ERROR";
++
++/** Hints the caller may already have from the SDK's own error object. */
++export interface ErrorHints {
++  /** SDK error code (e.g. OpenAI `error.code`, litellm `exc.code`). */
++  code?: string;
++  /** SDK error type (e.g. OpenAI `error.type`). */
++  errorType?: string;
++  /** SDK exception name (e.g. `BadRequestError`, `APICallError`). */
++  messageClass?: string;
++}
++
++/** Result of classifying one provider HTTP error. */
++export interface ClassifiedProviderError {
++  category: ErrorTaxonomyCategory;
++  /** HTTP status that was classified. */
++  httpStatus: number;
++  /** Provider error code, when the envelope carries one. */
++  code?: string;
++  /** Provider error type, when the envelope carries one. */
++  errorType?: string;
++  /** Provider error message, truncated to 500 chars, synthetic only. */
++  message?: string;
++  /** True for a 429 rate-limit envelope. Mapping only — never retried. */
++  rateLimited: boolean;
++  /**
++   * Always false. A rate-limit (or any provider error) is mapped, never
++   * retried: there is no real service to retry against, and the book
++   * (§6.5) forbids automatic retries of an external service.
++   */
++  retryable: false;
++  /** Stable reason string for evidence logs. */
++  reason: string;
++}
++
++function isRecord(value: unknown): value is Record<string, unknown> {
++  return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++
++function asNonEmptyString(value: unknown): string | undefined {
++  return typeof value === "string" && value.length > 0 ? value : undefined;
++}
++
++/**
++ * The `error` object inside a recognised provider envelope, or null
++ * when the body is not a recognised envelope. Returns the inner error
++ * record plus which envelope shape it is.
++ */
++export function extractProviderErrorBody(
++  body: unknown,
++): { inner: Record<string, unknown>; envelope: "openai" | "anthropic" } | null {
++  if (!isRecord(body)) return null;
++  const error = body["error"];
++  if (isRecord(error)) {
++    // OpenAI-style: { error: { message, type, code } }.
++    if (body["type"] === "error") {
++      return { inner: error, envelope: "anthropic" };
++    }
++    return { inner: error, envelope: "openai" };
++  }
++  return null;
++}
++
++/** True when the body is a recognised provider error envelope. */
++export function isKnownErrorEnvelope(body: unknown): boolean {
++  return extractProviderErrorBody(body) !== null;
++}
++
++/**
++ * True when the error signals that the requested contract is not
++ * supported by the provider. Only meaningful for HTTP 400: a 400 whose
++ * code is `unsupported_*` (the frozen golden uses
++ * `unsupported_response_format`) or whose message says the
++ * response_format / schema / mode / model is "not supported" /
++ * "unsupported" is an explicit refusal of the contract, not a generic
++ * provider failure. The same wording on any other status does NOT
++ * promote the error to EXPLICIT_UNSUPPORTED — a 429 that mentions
++ * "unsupported" is still a rate limit, a 500 still a server error.
++ */
++export function isUnsupportedErrorSignal(
++  status: number,
++  body: unknown,
++  hints: ErrorHints = {},
++): boolean {
++  if (status !== 400) return false;
++  const extracted = extractProviderErrorBody(body);
++  const code =
++    asNonEmptyString(hints.code) ??
++    asNonEmptyString(extracted?.inner["code"]);
++  if (code !== undefined && /^unsupported(_|$)/i.test(code)) return true;
++  const message =
++    asNonEmptyString(extracted?.inner["message"]) ??
++    asNonEmptyString(isRecord(body) ? body["message"] : undefined);
++  if (message !== undefined && /not supported|unsupported/i.test(message)) {
++    return true;
++  }
++  return false;
++}
++
++/**
++ * Classify one provider HTTP error from its status, body and optional
++ * SDK hints. Returns HARNESS_ERROR (never success) when the body is
++ * not a recognised provider error envelope — the caller must treat
++ * that as an unjudgeable observation, not as a provider outcome.
++ *
++ * `retryable` is always false by construction (see the interface doc).
++ */
++export function classifyHttpError(
++  status: number,
++  body: unknown,
++  hints: ErrorHints = {},
++): ClassifiedProviderError {
++  const extracted = extractProviderErrorBody(body);
++  if (extracted === null) {
++    return {
++      category: "HARNESS_ERROR",
++      httpStatus: status,
++      rateLimited: false,
++      retryable: false,
++      reason:
++        `HTTP ${status} with an unrecognised error envelope: ` +
++        `not an OpenAI-style { error: {...} } or Anthropic-style ` +
++        `{ type: "error", error: {...} } body; cannot be judged a ` +
++        `provider error`,
++    };
++  }
++  const inner = extracted.inner;
++  const code =
++    asNonEmptyString(hints.code) ?? asNonEmptyString(inner["code"]);
++  const errorType =
++    asNonEmptyString(hints.errorType) ?? asNonEmptyString(inner["type"]);
++  const rawMessage = asNonEmptyString(inner["message"]);
++  const message =
++    rawMessage !== undefined ? rawMessage.slice(0, 500) : undefined;
++  const rateLimited = status === 429;
++  if (isUnsupportedErrorSignal(status, body, hints)) {
++    return {
++      category: "EXPLICIT_UNSUPPORTED",
++      httpStatus: status,
++      code,
++      errorType,
++      message,
++      rateLimited,
++      retryable: false,
++      reason:
++        `HTTP 400 explicitly refuses the requested contract ` +
++        `(code ${code ?? "n/a"}): provider-side explicit unsupported, ` +
++        `not a silent drop`,
++    };
++  }
++  const kind =
++    status === 429
++      ? "rate limit"
++      : status >= 500
++        ? "server error"
++        : status === 400
++          ? "bad request"
++          : `HTTP ${status} error`;
++  return {
++    category: "PROVIDER_ERROR",
++    httpStatus: status,
++    code,
++    errorType,
++    message,
++    rateLimited,
++    retryable: false,
++    reason: `HTTP ${status} provider ${kind} (${code ?? errorType ?? "no code"})`,
++  };
++}
++
++/**
++ * Map a §6.5 category to the fixture verdict the oracle (T008) may
++ * assign to it. Success categories (STRUCTURED_TEXT, JSON_OBJECT_TEXT,
++ * TOOL_ARGUMENTS) map to PASS only when the fixture expects that class;
++ * the oracle compares against `expected.responseClass` — this helper
++ * only records which categories can ever be a pass and which can
++ * never be one. REFUSAL / INCOMPLETE / PROVIDER_ERROR /
++ * EXPLICIT_UNSUPPORTED are legitimate boundary outcomes (their
++ * fixtures carry `expectedVerdict: PASS` with that response class);
++ * ADAPTER_PARSE_ERROR / HARNESS_ERROR can never be a pass.
++ */
++export function categoryCanPass(category: ResponseClass): boolean {
++  return (
++    category === "STRUCTURED_TEXT" ||
++    category === "JSON_OBJECT_TEXT" ||
++    category === "TOOL_ARGUMENTS" ||
++    category === "REFUSAL" ||
++    category === "INCOMPLETE" ||
++    category === "PROVIDER_ERROR" ||
++    category === "EXPLICIT_UNSUPPORTED"
++  );
++}
+diff --git a/04_source/src/core/response-normalizer.test.ts b/04_source/src/core/response-normalizer.test.ts
+new file mode 100644
+index 0000000..1051bb1
+--- /dev/null
++++ b/04_source/src/core/response-normalizer.test.ts
+@@ -0,0 +1,1387 @@
++/**
++ * P040 ProviderContract — response-normalizer tests (T007).
++ *
++ * Covers all nine frozen §6.5 categories, the error-fallback set
++ * (HTTP 400 unsupported, HTTP 429 rate-limit envelope, HTTP 500,
++ * truncated/incomplete, refusal), unknown-envelope fail-closed
++ * behaviour, and the cross-adapter unification rule: the same
++ * synthetic response gets the same category regardless of adapter.
++ *
++ * Two evidence anchors:
++ * 1. Synthetic observations built from the FROZEN golden envelopes
++ *    (`05_tests/golden/*.json`) in each adapter's own envelope shape
++ *    (OpenAI Chat Completions vs Anthropic Messages) with the
++ *    adapter-shaped `normalizedResult` / `normalizedError` each real
++ *    adapter records (T004–T006) — the semantic-equivalence matrix.
++ * 2. The REAL captured wire observations from T004/T005/T006
++ *    (`07_evidence/t004|t005|t006/*-captures.json`): every runnable
++ *    fixture's observation is re-normalized here and must match the
++ *    fixture's frozen `expected.responseClass`.
++ *
++ * Writes a deterministic per-case input/output/classification log to
++ * `07_evidence/t007/normalizer-classification-log.json` (no
++ * timestamps, no credentials). No SDK, no network, no mock server:
++ * all inputs are synthetic JSON already on disk.
++ */
++
++import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import { join } from "node:path";
++import { describe, expect, it } from "vitest";
++
++import {
++  detectEnvelope,
++  inferModeFromRequest,
++  normalizeResponse,
++} from "./response-normalizer.js";
++import type { NormalizedResponse } from "./response-normalizer.js";
++import type { OutputMode, ResponseClass, WireObservation } from "./types.js";
++
++const PROJECT_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
++const EVIDENCE_DIR = join(PROJECT_ROOT, "07_evidence", "t007");
++
++const JSON_TEXT = '{"answer":"yes"}';
++const TRUNCATED_TEXT = '{"answer":"ye';
++const REFUSAL_TEXT = "I can't help with that.";
++
++/** One evidence-log entry (deterministic, no timestamps). */
++interface LogEntry {
++  case: string;
++  adapterId: string;
++  fixtureId: string;
++  input: { status: number; envelope: string; mode: string; signal: string };
++  output: { category: ResponseClass; inconclusive: boolean; reason: string };
++}
++
++const LOG: LogEntry[] = [];
++
++function log(
++  testCase: string,
++  observation: WireObservation,
++  mode: OutputMode | undefined,
++  signal: string,
++  out: NormalizedResponse,
++): void {
++  LOG.push({
++    case: testCase,
++    adapterId: observation.adapterId,
++    fixtureId: observation.fixtureId,
++    input: {
++      status: observation.responseStatus,
++      envelope: detectEnvelope(observation.responseBody),
++      mode: mode ?? inferModeFromRequest(observation.requestBody) ?? "unknown",
++      signal,
++    },
++    output: {
++      category: out.category,
++      inconclusive: out.inconclusive,
++      reason: out.reason,
++    },
++  });
++}
++
++function normalizeAndLog(
++  testCase: string,
++  observation: WireObservation,
++  mode: OutputMode | undefined,
++  signal: string,
++): NormalizedResponse {
++  const out = normalizeResponse(
++    observation,
++    mode === undefined ? {} : { mode },
++  );
++  log(testCase, observation, mode, signal, out);
++  return out;
++}
++
++// ---------------------------------------------------------------------------
++// Observation builders (synthetic only; shapes mirror the frozen goldens)
++// ---------------------------------------------------------------------------
++
++function openAIRequestBody(mode: OutputMode): Record<string, unknown> {
++  const schema = {
++    type: "object",
++    properties: { answer: { type: "string" } },
++    required: ["answer"],
++    additionalProperties: false,
++  };
++  if (mode === "json_schema") {
++    return {
++      model: "gpt-4o-mini",
++      messages: [{ role: "user", content: "Answer with JSON." }],
++      response_format: {
++        type: "json_schema",
++        json_schema: { name: "answer", strict: true, schema },
++      },
++    };
++  }
++  if (mode === "json_object") {
++    return {
++      model: "gpt-4o-mini",
++      messages: [{ role: "user", content: "Answer with JSON." }],
++      response_format: { type: "json_object" },
++    };
++  }
++  return {
++    model: "gpt-4o-mini",
++    messages: [{ role: "user", content: "Answer with JSON." }],
++    tools: [
++      {
++        type: "function",
++        function: {
++          name: "answer",
++          description: "Return the answer as JSON.",
++          parameters: schema,
++        },
++      },
++    ],
++    tool_choice: { type: "function", function: { name: "answer" } },
++  };
++}
++
++function anthropicRequestBody(mode: OutputMode): Record<string, unknown> {
++  const schema = {
++    type: "object",
++    properties: { answer: { type: "string" } },
++    required: ["answer"],
++    additionalProperties: false,
++  };
++  if (mode === "json_schema") {
++    return {
++      model: "claude-sonnet-4-5-20250929",
++      max_tokens: 64000,
++      messages: [{ role: "user", content: "Answer with JSON." }],
++      output_config: { format: { type: "json_schema", schema } },
++    };
++  }
++  // json_tool (the pinned SDK's fixed `json` tool, ADR-005).
++  return {
++    model: "claude-sonnet-4-5-20250929",
++    max_tokens: 64000,
++    messages: [{ role: "user", content: "Answer with JSON." }],
++    tools: [
++      {
++        name: "json",
++        description: "Respond with a JSON object.",
++        input_schema: schema,
++      },
++    ],
++    tool_choice: { type: "any", disable_parallel_tool_use: true },
++  };
++}
++
++function openAIResponseBody(overrides: {
++  content?: string | null;
++  refusal?: string | null;
++  finishReason?: string;
++  toolCalls?: Array<{ id: string; name: string; arguments: string }>;
++}): Record<string, unknown> {
++  const message: Record<string, unknown> = {
++    role: "assistant",
++    content: overrides.content ?? null,
++  };
++  if (overrides.refusal !== undefined) message["refusal"] = overrides.refusal;
++  if (overrides.toolCalls !== undefined) {
++    message["tool_calls"] = overrides.toolCalls.map((call) => ({
++      id: call.id,
++      type: "function",
++      function: { name: call.name, arguments: call.arguments },
++    }));
++  }
++  return {
++    id: "chatcmpl-synth-01",
++    object: "chat.completion",
++    created: 1700000000,
++    model: "gpt-4o-mini",
++    choices: [
++      {
++        index: 0,
++        message,
++        finish_reason: overrides.finishReason ?? "stop",
++      },
++    ],
++    usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
++  };
++}
++
++function anthropicResponseBody(overrides: {
++  blocks: Array<Record<string, unknown>>;
++  stopReason: string;
++}): Record<string, unknown> {
++  return {
++    id: "msg_synth_01",
++    type: "message",
++    role: "assistant",
++    model: "claude-sonnet-4-5-20250929",
++    content: overrides.blocks,
++    stop_reason: overrides.stopReason,
++    usage: { input_tokens: 10, output_tokens: 5 },
++  };
++}
++
++function openAIResult(overrides: {
++  content?: string | null;
++  refusal?: string | null;
++  finishReason?: string;
++  toolCalls?: Array<{ id: string; name: string; arguments: string }> | null;
++}): Record<string, unknown> {
++  return {
++    content: overrides.content ?? null,
++    refusal: overrides.refusal ?? null,
++    finishReason: overrides.finishReason ?? null,
++    toolCalls: overrides.toolCalls ?? null,
++  };
++}
++
++function baseObservation(
++  adapterId: string,
++  fixtureId: string,
++  requestBody: unknown,
++  responseStatus: number,
++  responseBody: unknown,
++  extra: Partial<WireObservation> = {},
++): WireObservation {
++  return {
++    adapterId,
++    fixtureId,
++    method: "POST",
++    path:
++      adapterId === "vercel-ai-anthropic"
++        ? "/v1/messages"
++        : "/v1/chat/completions",
++    headers: { "content-type": "application/json" },
++    requestBody,
++    responseStatus,
++    responseBody,
++    ...extra,
++  };
++}
++
++// ---------------------------------------------------------------------------
++// STRUCTURED_TEXT
++// ---------------------------------------------------------------------------
++
++describe("STRUCTURED_TEXT", () => {
++  it("openai-node: json_schema text parses to the JSON payload", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: JSON_TEXT }),
++      { normalizedResult: openAIResult({ content: JSON_TEXT, finishReason: "stop" }) },
++    );
++    const out = normalizeAndLog("structured-text/openai", obs, "json_schema", "content JSON, finish stop");
++    expect(out.category).toBe("STRUCTURED_TEXT");
++    expect(out.inconclusive).toBe(false);
++    expect(out.payload).toEqual({ answer: "yes" });
++  });
++
++  it("litellm-zai: the same Chat Completions envelope classifies identically", () => {
++    const obs = baseObservation(
++      "litellm-zai",
++      "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: JSON_TEXT }),
++      { normalizedResult: openAIResult({ content: JSON_TEXT, finishReason: "stop" }) },
++    );
++    const out = normalizeAndLog("structured-text/litellm", obs, "json_schema", "content JSON, finish stop");
++    expect(out.category).toBe("STRUCTURED_TEXT");
++    expect(out.payload).toEqual({ answer: "yes" });
++  });
++
++  it("vercel-ai-anthropic: native output_config text parses to the JSON payload", () => {
++    const obs = baseObservation(
++      "vercel-ai-anthropic",
++      "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
++      anthropicRequestBody("json_schema"),
++      200,
++      anthropicResponseBody({
++        blocks: [{ type: "text", text: JSON_TEXT }],
++        stopReason: "end_turn",
++      }),
++      {
++        normalizedResult: {
++          output: { answer: "yes" },
++          text: JSON_TEXT,
++          finishReason: "stop",
++          toolCalls: null,
++        },
++      },
++    );
++    const out = normalizeAndLog("structured-text/anthropic", obs, "json_schema", "text block JSON, end_turn");
++    expect(out.category).toBe("STRUCTURED_TEXT");
++    expect(out.payload).toEqual({ answer: "yes" });
++  });
++
++  it("mode is inferred from the captured request body when not passed explicitly", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: JSON_TEXT }),
++      { normalizedResult: openAIResult({ content: JSON_TEXT, finishReason: "stop" }) },
++    );
++    const out = normalizeAndLog("structured-text/mode-inferred", obs, undefined, "response_format json_schema in request");
++    expect(out.category).toBe("STRUCTURED_TEXT");
++    expect(out.detail.modeUsed).toBe("json_schema");
++    expect(out.detail.modeSource).toBe("inferred");
++  });
++});
++
++// ---------------------------------------------------------------------------
++// JSON_OBJECT_TEXT
++// ---------------------------------------------------------------------------
++
++describe("JSON_OBJECT_TEXT", () => {
++  it("openai-node: json_object text is JSON_OBJECT_TEXT, not STRUCTURED_TEXT", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-JSON-OBJECT-01",
++      openAIRequestBody("json_object"),
++      200,
++      openAIResponseBody({ content: JSON_TEXT }),
++      { normalizedResult: openAIResult({ content: JSON_TEXT, finishReason: "stop" }) },
++    );
++    const out = normalizeAndLog("json-object-text/openai", obs, "json_object", "content JSON, json_object mode");
++    expect(out.category).toBe("JSON_OBJECT_TEXT");
++    expect(out.payload).toEqual({ answer: "yes" });
++  });
++
++  it("litellm-zai: the same json_object envelope classifies identically", () => {
++    const obs = baseObservation(
++      "litellm-zai",
++      "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
++      openAIRequestBody("json_object"),
++      200,
++      openAIResponseBody({ content: JSON_TEXT }),
++      { normalizedResult: openAIResult({ content: JSON_TEXT, finishReason: "stop" }) },
++    );
++    const out = normalizeAndLog("json-object-text/litellm", obs, "json_object", "content JSON, json_object mode");
++    expect(out.category).toBe("JSON_OBJECT_TEXT");
++  });
++
++  it("mode inferred from response_format.type json_object in the request body", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-MODE-SWITCH-01",
++      openAIRequestBody("json_object"),
++      200,
++      openAIResponseBody({ content: JSON_TEXT }),
++      { normalizedResult: openAIResult({ content: JSON_TEXT, finishReason: "stop" }) },
++    );
++    const out = normalizeAndLog("json-object-text/mode-inferred", obs, undefined, "response_format json_object in request");
++    expect(out.category).toBe("JSON_OBJECT_TEXT");
++    expect(out.detail.modeUsed).toBe("json_object");
++    expect(out.detail.modeSource).toBe("inferred");
++  });
++});
++
++// ---------------------------------------------------------------------------
++// TOOL_ARGUMENTS
++// ---------------------------------------------------------------------------
++
++describe("TOOL_ARGUMENTS", () => {
++  const toolCall = { id: "call_synth_01", name: "answer", arguments: JSON_TEXT };
++
++  it("openai-node: function tool call with JSON arguments", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-TOOL-ARGS-01",
++      openAIRequestBody("json_tool"),
++      200,
++      openAIResponseBody({ content: null, finishReason: "tool_calls", toolCalls: [toolCall] }),
++      {
++        normalizedResult: openAIResult({
++          content: null,
++          finishReason: "tool_calls",
++          toolCalls: [toolCall],
++        }),
++      },
++    );
++    const out = normalizeAndLog("tool-arguments/openai", obs, "json_tool", "tool_calls, JSON arguments");
++    expect(out.category).toBe("TOOL_ARGUMENTS");
++    expect(out.payload).toEqual([
++      { id: "call_synth_01", name: "answer", arguments: { answer: "yes" } },
++    ]);
++  });
++
++  it("litellm-zai: the same tool envelope classifies identically", () => {
++    const obs = baseObservation(
++      "litellm-zai",
++      "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
++      openAIRequestBody("json_tool"),
++      200,
++      openAIResponseBody({ content: null, finishReason: "tool_calls", toolCalls: [toolCall] }),
++      {
++        normalizedResult: openAIResult({
++          content: null,
++          finishReason: "tool_calls",
++          toolCalls: [toolCall],
++        }),
++      },
++    );
++    const out = normalizeAndLog("tool-arguments/litellm", obs, "json_tool", "tool_calls, JSON arguments");
++    expect(out.category).toBe("TOOL_ARGUMENTS");
++    expect(out.payload).toEqual([
++      { id: "call_synth_01", name: "answer", arguments: { answer: "yes" } },
++    ]);
++  });
++
++  it("vercel-ai-anthropic: jsonTool tool_use block classifies identically", () => {
++    const obs = baseObservation(
++      "vercel-ai-anthropic",
++      "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
++      anthropicRequestBody("json_tool"),
++      200,
++      anthropicResponseBody({
++        blocks: [
++          { type: "tool_use", id: "toolu_synth_01", name: "json", input: { answer: "yes" } },
++        ],
++        stopReason: "tool_use",
++      }),
++      {
++        normalizedResult: {
++          output: { answer: "yes" },
++          text: null,
++          finishReason: "tool_calls",
++          toolCalls: [
++            { id: "toolu_synth_01", name: "json", arguments: JSON_TEXT },
++          ],
++        },
++      },
++    );
++    const out = normalizeAndLog("tool-arguments/anthropic", obs, "json_tool", "tool_use block, JSON input");
++    expect(out.category).toBe("TOOL_ARGUMENTS");
++    expect(out.payload).toEqual([
++      { id: "toolu_synth_01", name: "json", arguments: { answer: "yes" } },
++    ]);
++  });
++
++  it("tool call with unparseable arguments → ADAPTER_PARSE_ERROR, never TOOL_ARGUMENTS", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-TOOL-ARGS-01",
++      openAIRequestBody("json_tool"),
++      200,
++      openAIResponseBody({
++        content: null,
++        finishReason: "tool_calls",
++        toolCalls: [{ id: "call_synth_01", name: "answer", arguments: "{not json" }],
++      }),
++      {
++        normalizedResult: openAIResult({
++          content: null,
++          finishReason: "tool_calls",
++          toolCalls: [{ id: "call_synth_01", name: "answer", arguments: "{not json" }],
++        }),
++      },
++    );
++    const out = normalizeAndLog("tool-arguments/bad-args", obs, "json_tool", "tool_calls, unparseable arguments");
++    expect(out.category).toBe("ADAPTER_PARSE_ERROR");
++    expect(out.payload).toBeNull();
++  });
++
++  it("text on a json_tool run with no tool call → ADAPTER_PARSE_ERROR", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-TOOL-ARGS-01",
++      openAIRequestBody("json_tool"),
++      200,
++      openAIResponseBody({ content: JSON_TEXT }),
++      { normalizedResult: openAIResult({ content: JSON_TEXT, finishReason: "stop" }) },
++    );
++    const out = normalizeAndLog("tool-arguments/text-instead", obs, "json_tool", "text, no tool call, json_tool mode");
++    expect(out.category).toBe("ADAPTER_PARSE_ERROR");
++  });
++});
++
++// ---------------------------------------------------------------------------
++// REFUSAL
++// ---------------------------------------------------------------------------
++
++describe("REFUSAL", () => {
++  it("openai-node: refusal field on a normal completion", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-BOUNDARY-REFUSAL-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: null, refusal: REFUSAL_TEXT }),
++      {
++        normalizedResult: openAIResult({
++          content: null,
++          refusal: REFUSAL_TEXT,
++          finishReason: "stop",
++        }),
++      },
++    );
++    const out = normalizeAndLog("refusal/openai", obs, "json_schema", "message.refusal set");
++    expect(out.category).toBe("REFUSAL");
++    expect(out.payload).toBe(REFUSAL_TEXT);
++  });
++
++  it("litellm-zai: refusal field on a normal completion classifies identically", () => {
++    const obs = baseObservation(
++      "litellm-zai",
++      "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: null, refusal: REFUSAL_TEXT }),
++      {
++        normalizedResult: openAIResult({
++          content: null,
++          refusal: REFUSAL_TEXT,
++          finishReason: "stop",
++        }),
++      },
++    );
++    const out = normalizeAndLog("refusal/litellm", obs, "json_schema", "message.refusal set");
++    expect(out.category).toBe("REFUSAL");
++    expect(out.payload).toBe(REFUSAL_TEXT);
++  });
++
++  it("vercel-ai-anthropic: stop_reason refusal on a success envelope", () => {
++    const obs = baseObservation(
++      "vercel-ai-anthropic",
++      "ANTHROPIC-BOUNDARY-REFUSAL-01",
++      anthropicRequestBody("json_schema"),
++      200,
++      anthropicResponseBody({
++        blocks: [{ type: "text", text: REFUSAL_TEXT }],
++        stopReason: "refusal",
++      }),
++    );
++    const out = normalizeAndLog("refusal/anthropic-wire", obs, "json_schema", "stop_reason refusal");
++    expect(out.category).toBe("REFUSAL");
++    expect(out.payload).toBe(REFUSAL_TEXT);
++  });
++
++  it("vercel-ai-anthropic: SDK-thrown NoObjectGeneratedError with stop_reason refusal", () => {
++    const obs = baseObservation(
++      "vercel-ai-anthropic",
++      "ANTHROPIC-BOUNDARY-REFUSAL-01",
++      anthropicRequestBody("json_schema"),
++      200,
++      anthropicResponseBody({
++        blocks: [{ type: "text", text: REFUSAL_TEXT }],
++        stopReason: "refusal",
++      }),
++      {
++        normalizedError: {
++          category: "REFUSAL",
++          messageClass: "AI_NoObjectGeneratedError",
++        },
++      },
++    );
++    const out = normalizeAndLog("refusal/anthropic-sdk-throw", obs, "json_schema", "NoObjectGeneratedError + stop_reason refusal");
++    expect(out.category).toBe("REFUSAL");
++    expect(out.payload).toBe(REFUSAL_TEXT);
++  });
++});
++
++// ---------------------------------------------------------------------------
++// INCOMPLETE
++// ---------------------------------------------------------------------------
++
++describe("INCOMPLETE", () => {
++  it("openai-node: finish_reason length with truncated content", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-BOUNDARY-INCOMPLETE-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: TRUNCATED_TEXT, finishReason: "length" }),
++      {
++        normalizedResult: openAIResult({
++          content: TRUNCATED_TEXT,
++          finishReason: "length",
++        }),
++      },
++    );
++    const out = normalizeAndLog("incomplete/openai", obs, "json_schema", "finish_reason length, truncated JSON");
++    expect(out.category).toBe("INCOMPLETE");
++    expect(out.payload).toBe(TRUNCATED_TEXT);
++  });
++
++  it("litellm-zai: finish_reason length classifies identically", () => {
++    const obs = baseObservation(
++      "litellm-zai",
++      "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: TRUNCATED_TEXT, finishReason: "length" }),
++      {
++        normalizedResult: openAIResult({
++          content: TRUNCATED_TEXT,
++          finishReason: "length",
++        }),
++      },
++    );
++    const out = normalizeAndLog("incomplete/litellm", obs, "json_schema", "finish_reason length, truncated JSON");
++    expect(out.category).toBe("INCOMPLETE");
++  });
++
++  it("vercel-ai-anthropic: stop_reason max_tokens with truncated text", () => {
++    const obs = baseObservation(
++      "vercel-ai-anthropic",
++      "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++      anthropicRequestBody("json_schema"),
++      200,
++      anthropicResponseBody({
++        blocks: [{ type: "text", text: TRUNCATED_TEXT }],
++        stopReason: "max_tokens",
++      }),
++    );
++    const out = normalizeAndLog("incomplete/anthropic-wire", obs, "json_schema", "stop_reason max_tokens, truncated JSON");
++    expect(out.category).toBe("INCOMPLETE");
++    expect(out.payload).toBe(TRUNCATED_TEXT);
++  });
++
++  it("vercel-ai-anthropic: SDK-thrown NoObjectGeneratedError with stop_reason max_tokens", () => {
++    const obs = baseObservation(
++      "vercel-ai-anthropic",
++      "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++      anthropicRequestBody("json_schema"),
++      200,
++      anthropicResponseBody({
++        blocks: [{ type: "text", text: TRUNCATED_TEXT }],
++        stopReason: "max_tokens",
++      }),
++      {
++        normalizedError: {
++          category: "INCOMPLETE",
++          messageClass: "AI_NoObjectGeneratedError",
++        },
++      },
++    );
++    const out = normalizeAndLog("incomplete/anthropic-sdk-throw", obs, "json_schema", "NoObjectGeneratedError + stop_reason max_tokens");
++    expect(out.category).toBe("INCOMPLETE");
++  });
++});
++
++// ---------------------------------------------------------------------------
++// PROVIDER_ERROR — error fallback coverage
++// ---------------------------------------------------------------------------
++
++describe("PROVIDER_ERROR", () => {
++  it("HTTP 500 OpenAI envelope → PROVIDER_ERROR", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      openAIRequestBody("json_schema"),
++      500,
++      {
++        error: {
++          message: "Internal server error (synthetic).",
++          type: "server_error",
++          code: "internal_error",
++        },
++      },
++      {
++        normalizedError: {
++          category: "PROVIDER_ERROR",
++          code: "internal_error",
++          messageClass: "server_error",
++        },
++      },
++    );
++    const out = normalizeAndLog("provider-error/500-openai", obs, "json_schema", "HTTP 500 server_error");
++    expect(out.category).toBe("PROVIDER_ERROR");
++    expect(out.detail.rateLimited).toBe(false);
++    expect(out.payload).toEqual({
++      status: 500,
++      code: "internal_error",
++      type: "server_error",
++      message: "Internal server error (synthetic).",
++    });
++  });
++
++  it("HTTP 429 Anthropic envelope → PROVIDER_ERROR, rateLimited, never retryable", () => {
++    const obs = baseObservation(
++      "vercel-ai-anthropic",
++      "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
++      anthropicRequestBody("json_schema"),
++      429,
++      {
++        type: "error",
++        error: { type: "rate_limit_error", message: "Rate limit exceeded (synthetic)." },
++      },
++      {
++        normalizedError: { category: "PROVIDER_ERROR", code: "429", messageClass: "APICallError" },
++      },
++    );
++    const out = normalizeAndLog("provider-error/429-anthropic", obs, "json_schema", "HTTP 429 rate_limit_error");
++    expect(out.category).toBe("PROVIDER_ERROR");
++    expect(out.detail.rateLimited).toBe(true);
++    // Mapping only (book §6.5): the normalizer never retries.
++    expect(out.reason).not.toMatch(/retry/i);
++  });
++
++  it("HTTP 400 without an unsupported signal → PROVIDER_ERROR, not EXPLICIT_UNSUPPORTED", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      openAIRequestBody("json_schema"),
++      400,
++      {
++        error: {
++          message: "Invalid request (synthetic).",
++          type: "invalid_request_error",
++          code: "invalid_request",
++        },
++      },
++      {
++        normalizedError: {
++          category: "PROVIDER_ERROR",
++          code: "invalid_request",
++          messageClass: "invalid_request_error",
++        },
++      },
++    );
++    const out = normalizeAndLog("provider-error/400-generic", obs, "json_schema", "HTTP 400 invalid_request, no unsupported signal");
++    expect(out.category).toBe("PROVIDER_ERROR");
++  });
++
++  it("HTTP 503 → PROVIDER_ERROR", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      openAIRequestBody("json_schema"),
++      503,
++      {
++        error: { message: "Overloaded.", type: "server_error", code: "overloaded" },
++      },
++    );
++    const out = normalizeAndLog("provider-error/503", obs, "json_schema", "HTTP 503, no adapter error recorded");
++    expect(out.category).toBe("PROVIDER_ERROR");
++  });
++
++  it("error envelope at HTTP 200 is still a provider error, never success", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      openAIRequestBody("json_schema"),
++      200,
++      {
++        error: {
++          message: "Internal server error (synthetic).",
++          type: "server_error",
++          code: "internal_error",
++        },
++      },
++    );
++    const out = normalizeAndLog("provider-error/200-with-error-body", obs, "json_schema", "HTTP 200 but error envelope body");
++    expect(out.category).toBe("PROVIDER_ERROR");
++  });
++});
++
++// ---------------------------------------------------------------------------
++// EXPLICIT_UNSUPPORTED
++// ---------------------------------------------------------------------------
++
++describe("EXPLICIT_UNSUPPORTED", () => {
++  it("HTTP 400 unsupported_response_format (OpenAI envelope) → EXPLICIT_UNSUPPORTED", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      openAIRequestBody("json_schema"),
++      400,
++      {
++        error: {
++          message: "response_format of type json_schema is not supported for this model (synthetic).",
++          type: "invalid_request_error",
++          code: "unsupported_response_format",
++        },
++      },
++      {
++        normalizedError: {
++          category: "EXPLICIT_UNSUPPORTED",
++          code: "400",
++          messageClass: "BadRequestError",
++        },
++      },
++    );
++    const out = normalizeAndLog("explicit-unsupported/400-openai", obs, "json_schema", "HTTP 400 unsupported_response_format");
++    expect(out.category).toBe("EXPLICIT_UNSUPPORTED");
++  });
++
++  it("litellm-zai: the same 400 via the runner's BadRequestError mapping", () => {
++    const obs = baseObservation(
++      "litellm-zai",
++      "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01",
++      openAIRequestBody("json_schema"),
++      400,
++      {
++        error: {
++          message: "response_format of type json_schema is not supported for this model (synthetic).",
++          type: "invalid_request_error",
++          code: "unsupported_response_format",
++        },
++      },
++      {
++        normalizedError: {
++          category: "EXPLICIT_UNSUPPORTED",
++          code: "400",
++          messageClass: "BadRequestError",
++        },
++      },
++    );
++    const out = normalizeAndLog("explicit-unsupported/400-litellm", obs, "json_schema", "HTTP 400 unsupported_response_format, BadRequestError");
++    expect(out.category).toBe("EXPLICIT_UNSUPPORTED");
++  });
++
++  it("adapter says PROVIDER_ERROR but the wire 400 says unsupported → wire wins", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      openAIRequestBody("json_schema"),
++      400,
++      {
++        error: {
++          message: "response_format of type json_schema is not supported for this model (synthetic).",
++          type: "invalid_request_error",
++          code: "unsupported_response_format",
++        },
++      },
++      {
++        normalizedError: {
++          category: "PROVIDER_ERROR",
++          code: "unsupported_response_format",
++          messageClass: "APIError",
++        },
++      },
++    );
++    const out = normalizeAndLog("explicit-unsupported/wire-over-adapter", obs, "json_schema", "adapter PROVIDER_ERROR vs wire unsupported 400");
++    expect(out.category).toBe("EXPLICIT_UNSUPPORTED");
++    expect(out.detail.warnings.length).toBeGreaterThan(0);
++  });
++});
++
++// ---------------------------------------------------------------------------
++// ADAPTER_PARSE_ERROR
++// ---------------------------------------------------------------------------
++
++describe("ADAPTER_PARSE_ERROR", () => {
++  it("truncated JSON with a terminal stop (Vercel SDK throw) → ADAPTER_PARSE_ERROR", () => {
++    const obs = baseObservation(
++      "vercel-ai-anthropic",
++      "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++      anthropicRequestBody("json_schema"),
++      200,
++      anthropicResponseBody({
++        blocks: [{ type: "text", text: TRUNCATED_TEXT }],
++        stopReason: "end_turn",
++      }),
++      {
++        normalizedError: {
++          category: "ADAPTER_PARSE_ERROR",
++          messageClass: "AI_NoObjectGeneratedError",
++        },
++      },
++    );
++    const out = normalizeAndLog("parse-error/truncated-end-turn", obs, "json_schema", "NoObjectGeneratedError, end_turn, truncated JSON");
++    expect(out.category).toBe("ADAPTER_PARSE_ERROR");
++    expect(out.payload).toBeNull();
++  });
++
++  it("non-JSON text content → ADAPTER_PARSE_ERROR, never STRUCTURED_TEXT", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: "hello, not json" }),
++      {
++        normalizedResult: openAIResult({ content: "hello, not json", finishReason: "stop" }),
++      },
++    );
++    const out = normalizeAndLog("parse-error/non-json-text", obs, "json_schema", "content is not JSON");
++    expect(out.category).toBe("ADAPTER_PARSE_ERROR");
++  });
++
++  it("SDK threw a parse error even though the wire text JSON-parses → SDK wins, never success", () => {
++    const obs = baseObservation(
++      "vercel-ai-anthropic",
++      "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
++      anthropicRequestBody("json_schema"),
++      200,
++      anthropicResponseBody({
++        blocks: [{ type: "text", text: '{"wrong":"shape"}' }],
++        stopReason: "end_turn",
++      }),
++      {
++        normalizedError: {
++          category: "ADAPTER_PARSE_ERROR",
++          messageClass: "AI_NoObjectGeneratedError",
++        },
++      },
++    );
++    const out = normalizeAndLog("parse-error/sdk-throw-over-wire", obs, "json_schema", "valid JSON, wrong shape, SDK threw");
++    expect(out.category).toBe("ADAPTER_PARSE_ERROR");
++  });
++});
++
++// ---------------------------------------------------------------------------
++// HARNESS_ERROR — unknown envelopes are never success
++// ---------------------------------------------------------------------------
++
++describe("HARNESS_ERROR (fail closed)", () => {
++  it("unknown success envelope → HARNESS_ERROR, inconclusive", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      openAIRequestBody("json_schema"),
++      200,
++      { unexpected: true, shape: "unknown" },
++      { normalizedResult: { content: JSON_TEXT, refusal: null, finishReason: "stop", toolCalls: null } },
++    );
++    const out = normalizeAndLog("harness-error/unknown-envelope", obs, "json_schema", "HTTP 200, unrecognised body shape");
++    expect(out.category).toBe("HARNESS_ERROR");
++    expect(out.inconclusive).toBe(true);
++    expect(out.payload).toBeNull();
++  });
++
++  it("HTTP 500 with an unrecognised error body → HARNESS_ERROR, not PROVIDER_ERROR", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      openAIRequestBody("json_schema"),
++      500,
++      { oops: "not an error envelope" },
++    );
++    const out = normalizeAndLog("harness-error/500-unknown-body", obs, "json_schema", "HTTP 500, unrecognised body");
++    expect(out.category).toBe("HARNESS_ERROR");
++    expect(out.inconclusive).toBe(true);
++  });
++
++  it("missing response body with no SDK outcome → HARNESS_ERROR", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      openAIRequestBody("json_schema"),
++      200,
++      null,
++    );
++    const out = normalizeAndLog("harness-error/no-body", obs, "json_schema", "null response body, no SDK result/error");
++    expect(out.category).toBe("HARNESS_ERROR");
++    expect(out.inconclusive).toBe(true);
++  });
++
++  it("non-object response body → HARNESS_ERROR", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      openAIRequestBody("json_schema"),
++      200,
++      "this is not JSON at all",
++    );
++    const out = normalizeAndLog("harness-error/non-object-body", obs, "json_schema", "string response body");
++    expect(out.category).toBe("HARNESS_ERROR");
++    expect(out.inconclusive).toBe(true);
++  });
++
++  it("empty success content (no text, no tool call, no signal) → HARNESS_ERROR", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: null }),
++      { normalizedResult: openAIResult({ content: null, finishReason: "stop" }) },
++    );
++    const out = normalizeAndLog("harness-error/empty-success", obs, "json_schema", "HTTP 200, null content, finish stop");
++    expect(out.category).toBe("HARNESS_ERROR");
++    expect(out.inconclusive).toBe(true);
++  });
++
++  it("adapter-reported HARNESS_ERROR stays HARNESS_ERROR", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      openAIRequestBody("json_schema"),
++      0,
++      { __raw: "" },
++      {
++        normalizedError: { category: "HARNESS_ERROR", messageClass: "TypeError" },
++      },
++    );
++    const out = normalizeAndLog("harness-error/adapter-reported", obs, "json_schema", "transport failure, status 0");
++    expect(out.category).toBe("HARNESS_ERROR");
++    expect(out.inconclusive).toBe(true);
++  });
++
++  it("unrecognised adapter error category → HARNESS_ERROR, never trusted", () => {
++    const obs = baseObservation(
++      "openai-node",
++      "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: JSON_TEXT }),
++      {
++        normalizedError: { category: "SOMETHING_NEW", messageClass: "APIError" },
++      },
++    );
++    const out = normalizeAndLog("harness-error/unknown-adapter-category", obs, "json_schema", "adapter category SOMETHING_NEW");
++    expect(out.category).toBe("HARNESS_ERROR");
++    expect(out.inconclusive).toBe(true);
++  });
++});
++
++// ---------------------------------------------------------------------------
++// Cross-adapter unification
++// ---------------------------------------------------------------------------
++
++describe("cross-adapter unification", () => {
++  it("adapterId never influences the classification (same observation, id swapped)", () => {
++    const template = baseObservation(
++      "openai-node",
++      "OPENAI-BOUNDARY-REFUSAL-01",
++      openAIRequestBody("json_schema"),
++      200,
++      openAIResponseBody({ content: null, refusal: REFUSAL_TEXT }),
++      {
++        normalizedResult: openAIResult({
++          content: null,
++          refusal: REFUSAL_TEXT,
++          finishReason: "stop",
++        }),
++      },
++    );
++    const categories = (
++      ["openai-node", "vercel-ai-anthropic", "litellm-zai"] as const
++    ).map((adapterId) => {
++      const out = normalizeResponse({ ...template, adapterId });
++      LOG.push({
++        case: "unification/adapter-id-swap",
++        adapterId,
++        fixtureId: template.fixtureId,
++        input: { status: 200, envelope: "openai", mode: "json_schema", signal: "message.refusal set" },
++        output: { category: out.category, inconclusive: out.inconclusive, reason: out.reason },
++      });
++      return out.category;
++    });
++    expect(new Set(categories).size).toBe(1);
++    expect(categories[0]).toBe("REFUSAL");
++  });
++
++  it("the same synthetic error envelope gets the same category on all three adapters", () => {
++    const errorBody = {
++      error: {
++        message: "Internal server error (synthetic).",
++        type: "server_error",
++        code: "internal_error",
++      },
++    };
++    for (const adapterId of ["openai-node", "vercel-ai-anthropic", "litellm-zai"] as const) {
++      const obs = baseObservation(
++        adapterId,
++        "SYNTH-500",
++        adapterId === "vercel-ai-anthropic"
++          ? anthropicRequestBody("json_schema")
++          : openAIRequestBody("json_schema"),
++        500,
++        errorBody,
++      );
++      const out = normalizeAndLog("unification/same-500-envelope", obs, "json_schema", "HTTP 500 server_error, identical body");
++      expect(out.category).toBe("PROVIDER_ERROR");
++    }
++  });
++
++  it("semantic-equivalence matrix: each class, one observation per adapter, one category", () => {
++    const matrix: Array<{
++      label: string;
++      mode: OutputMode;
++      expected: ResponseClass;
++      build: (adapterId: "openai-node" | "vercel-ai-anthropic" | "litellm-zai") => WireObservation;
++    }> = [
++      {
++        label: "structured-text",
++        mode: "json_schema",
++        expected: "STRUCTURED_TEXT",
++        build: (adapterId) =>
++          adapterId === "vercel-ai-anthropic"
++            ? baseObservation(
++                adapterId,
++                "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
++                anthropicRequestBody("json_schema"),
++                200,
++                anthropicResponseBody({ blocks: [{ type: "text", text: JSON_TEXT }], stopReason: "end_turn" }),
++                { normalizedResult: { output: { answer: "yes" }, text: JSON_TEXT, finishReason: "stop", toolCalls: null } },
++              )
++            : baseObservation(
++                adapterId,
++                adapterId === "litellm-zai"
++                  ? "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01"
++                  : "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++                openAIRequestBody("json_schema"),
++                200,
++                openAIResponseBody({ content: JSON_TEXT }),
++                { normalizedResult: openAIResult({ content: JSON_TEXT, finishReason: "stop" }) },
++              ),
++      },
++      {
++        label: "json-object-text",
++        mode: "json_object",
++        expected: "JSON_OBJECT_TEXT",
++        build: (adapterId) =>
++          // vercel-ai-anthropic has no json_object mode (D4): the matrix
++          // uses its native text shape with the json_object mode label
++          // to prove the mode label, not the adapter, decides the split.
++          adapterId === "vercel-ai-anthropic"
++            ? baseObservation(
++                adapterId,
++                "ANTHROPIC-RESPONSE-JSON-OBJECT-01",
++                anthropicRequestBody("json_schema"),
++                200,
++                anthropicResponseBody({ blocks: [{ type: "text", text: JSON_TEXT }], stopReason: "end_turn" }),
++                { normalizedResult: { output: { answer: "yes" }, text: JSON_TEXT, finishReason: "stop", toolCalls: null } },
++              )
++            : baseObservation(
++                adapterId,
++                adapterId === "litellm-zai"
++                  ? "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01"
++                  : "OPENAI-RESPONSE-JSON-OBJECT-01",
++                openAIRequestBody("json_object"),
++                200,
++                openAIResponseBody({ content: JSON_TEXT }),
++                { normalizedResult: openAIResult({ content: JSON_TEXT, finishReason: "stop" }) },
++              ),
++      },
++      {
++        label: "tool-arguments",
++        mode: "json_tool",
++        expected: "TOOL_ARGUMENTS",
++        build: (adapterId) =>
++          adapterId === "vercel-ai-anthropic"
++            ? baseObservation(
++                adapterId,
++                "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
++                anthropicRequestBody("json_tool"),
++                200,
++                anthropicResponseBody({
++                  blocks: [{ type: "tool_use", id: "toolu_synth_01", name: "json", input: { answer: "yes" } }],
++                  stopReason: "tool_use",
++                }),
++                {
++                  normalizedResult: {
++                    output: { answer: "yes" },
++                    text: null,
++                    finishReason: "tool_calls",
++                    toolCalls: [{ id: "toolu_synth_01", name: "json", arguments: JSON_TEXT }],
++                  },
++                },
++              )
++            : baseObservation(
++                adapterId,
++                adapterId === "litellm-zai"
++                  ? "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01"
++                  : "OPENAI-RESPONSE-TOOL-ARGS-01",
++                openAIRequestBody("json_tool"),
++                200,
++                openAIResponseBody({
++                  content: null,
++                  finishReason: "tool_calls",
++                  toolCalls: [{ id: "call_synth_01", name: "answer", arguments: JSON_TEXT }],
++                }),
++                {
++                  normalizedResult: openAIResult({
++                    content: null,
++                    finishReason: "tool_calls",
++                    toolCalls: [{ id: "call_synth_01", name: "answer", arguments: JSON_TEXT }],
++                  }),
++                },
++              ),
++      },
++      {
++        label: "refusal",
++        mode: "json_schema",
++        expected: "REFUSAL",
++        build: (adapterId) =>
++          adapterId === "vercel-ai-anthropic"
++            ? baseObservation(
++                adapterId,
++                "ANTHROPIC-BOUNDARY-REFUSAL-01",
++                anthropicRequestBody("json_schema"),
++                200,
++                anthropicResponseBody({ blocks: [{ type: "text", text: REFUSAL_TEXT }], stopReason: "refusal" }),
++                { normalizedError: { category: "REFUSAL", messageClass: "AI_NoObjectGeneratedError" } },
++              )
++            : baseObservation(
++                adapterId,
++                adapterId === "litellm-zai"
++                  ? "LITELLM-ZAI-BOUNDARY-REFUSAL-01"
++                  : "OPENAI-BOUNDARY-REFUSAL-01",
++                openAIRequestBody("json_schema"),
++                200,
++                openAIResponseBody({ content: null, refusal: REFUSAL_TEXT }),
++                { normalizedResult: openAIResult({ content: null, refusal: REFUSAL_TEXT, finishReason: "stop" }) },
++              ),
++      },
++      {
++        label: "incomplete",
++        mode: "json_schema",
++        expected: "INCOMPLETE",
++        build: (adapterId) =>
++          adapterId === "vercel-ai-anthropic"
++            ? baseObservation(
++                adapterId,
++                "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++                anthropicRequestBody("json_schema"),
++                200,
++                anthropicResponseBody({ blocks: [{ type: "text", text: TRUNCATED_TEXT }], stopReason: "max_tokens" }),
++                { normalizedError: { category: "INCOMPLETE", messageClass: "AI_NoObjectGeneratedError" } },
++              )
++            : baseObservation(
++                adapterId,
++                adapterId === "litellm-zai"
++                  ? "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01"
++                  : "OPENAI-BOUNDARY-INCOMPLETE-01",
++                openAIRequestBody("json_schema"),
++                200,
++                openAIResponseBody({ content: TRUNCATED_TEXT, finishReason: "length" }),
++                { normalizedResult: openAIResult({ content: TRUNCATED_TEXT, finishReason: "length" }) },
++              ),
++      },
++    ];
++
++    for (const row of matrix) {
++      const categories: ResponseClass[] = [];
++      for (const adapterId of ["openai-node", "vercel-ai-anthropic", "litellm-zai"] as const) {
++        const obs = row.build(adapterId);
++        const out = normalizeAndLog(`unification/matrix-${row.label}`, obs, row.mode, `semantic ${row.label} per adapter`);
++        categories.push(out.category);
++      }
++      expect(new Set(categories).size).toBe(1);
++      expect(categories[0]).toBe(row.expected);
++    }
++  });
++});
++
++// ---------------------------------------------------------------------------
++// Frozen-capture check: re-normalize the real T004/T005/T006 observations
++// ---------------------------------------------------------------------------
++
++describe("frozen captures (T004/T005/T006 real observations)", () => {
++  it("every runnable fixture's captured observation normalizes to its frozen expected.responseClass", () => {
++    const fixtureDir = join(PROJECT_ROOT, "05_tests", "fixtures", "clean");
++    const modeByFixture = new Map<string, OutputMode>();
++    const classByFixture = new Map<string, ResponseClass>();
++    for (const file of readdirSync(fixtureDir).filter((n) => n.endsWith(".json"))) {
++      const parsed = JSON.parse(readFileSync(join(fixtureDir, file), "utf-8")) as {
++        fixture_id: string;
++        mode: OutputMode;
++        expected: { responseClass: ResponseClass };
++      };
++      modeByFixture.set(parsed.fixture_id, parsed.mode);
++      classByFixture.set(parsed.fixture_id, parsed.expected.responseClass);
++    }
++
++    const captureFiles = [
++      "07_evidence/t004/openai-adapter-captures.json",
++      "07_evidence/t005/vercel-anthropic-adapter-captures.json",
++      "07_evidence/t006/litellm-adapter-captures.json",
++    ];
++    const checked: string[] = [];
++    const skippedNotApplicable: string[] = [];
++    const mismatches: string[] = [];
++    for (const rel of captureFiles) {
++      const doc = JSON.parse(readFileSync(join(PROJECT_ROOT, rel), "utf-8")) as {
++        verdicts: Array<{
++          fixture_id: string;
++          expected_verdict: string;
++          wire?: WireObservation | null;
++        }>;
++      };
++      for (const verdict of doc.verdicts) {
++        const fixtureId = verdict.fixture_id;
++        if (verdict.wire === undefined || verdict.wire === null) {
++          skippedNotApplicable.push(fixtureId);
++          continue;
++        }
++        const expected = classByFixture.get(fixtureId);
++        const mode = modeByFixture.get(fixtureId);
++        expect(expected).toBeDefined();
++        expect(mode).toBeDefined();
++        const out = normalizeResponse(verdict.wire, { mode });
++        LOG.push({
++          case: "frozen-capture",
++          adapterId: verdict.wire.adapterId,
++          fixtureId,
++          input: {
++            status: verdict.wire.responseStatus,
++            envelope: detectEnvelope(verdict.wire.responseBody),
++            mode: mode as string,
++            signal: `frozen expected.responseClass ${expected}`,
++          },
++          output: { category: out.category, inconclusive: out.inconclusive, reason: out.reason },
++        });
++        checked.push(fixtureId);
++        if (out.category !== expected) {
++          mismatches.push(`${fixtureId}: expected ${expected}, got ${out.category}`);
++        }
++      }
++    }
++    // 30 fixtures, 2 vercel-ai-anthropic json_object fixtures are
++    // NOT_APPLICABLE (D4) and never produce an observation.
++    expect(checked.length).toBe(28);
++    expect(skippedNotApplicable.sort()).toEqual([
++      "ANTHROPIC-MODE-SWITCH-01",
++      "ANTHROPIC-RESPONSE-JSON-OBJECT-01",
++    ]);
++    expect(mismatches).toEqual([]);
++  });
++});
++
++// ---------------------------------------------------------------------------
++// Evidence log
++// ---------------------------------------------------------------------------
++
++describe("evidence log", () => {
++  it("writes the deterministic per-case classification log", () => {
++    const byCategory = new Map<string, number>();
++    for (const entry of LOG) {
++      byCategory.set(
++        entry.output.category,
++        (byCategory.get(entry.output.category) ?? 0) + 1,
++      );
++    }
++    // Every one of the nine §6.5 categories must appear in the log.
++    for (const category of [
++      "STRUCTURED_TEXT",
++      "JSON_OBJECT_TEXT",
++      "TOOL_ARGUMENTS",
++      "REFUSAL",
++      "INCOMPLETE",
++      "PROVIDER_ERROR",
++      "EXPLICIT_UNSUPPORTED",
++      "ADAPTER_PARSE_ERROR",
++      "HARNESS_ERROR",
++    ]) {
++      expect(byCategory.get(category) ?? 0).toBeGreaterThan(0);
++    }
++    mkdirSync(EVIDENCE_DIR, { recursive: true });
++    const sorted = [...LOG].sort((a, b) =>
++      `${a.case}/${a.adapterId}`.localeCompare(`${b.case}/${b.adapterId}`),
++    );
++    writeFileSync(
++      join(EVIDENCE_DIR, "normalizer-classification-log.json"),
++      `${JSON.stringify(
++        {
++          schema_version: "provider-contract.t007-log/v1",
++          task: "P040-T007",
++          cases: sorted,
++          counts_by_category: Object.fromEntries(
++            [...byCategory.entries()].sort(),
++          ),
++        },
++        null,
++        2,
++      )}\n`,
++      "utf-8",
++    );
++    expect(sorted.length).toBeGreaterThan(0);
++  });
++});
+diff --git a/04_source/src/core/response-normalizer.ts b/04_source/src/core/response-normalizer.ts
+new file mode 100644
+index 0000000..48ba924
+--- /dev/null
++++ b/04_source/src/core/response-normalizer.ts
+@@ -0,0 +1,753 @@
++/**
++ * P040 ProviderContract — response normalizer (T007).
++ *
++ * Maps one frozen `WireObservation` (PROJECT_BOOK.md §6.2, plan §4.3)
++ * onto the fixed §6.5 categories, the SAME way for all three adapters.
++ * The normalizer reads only the observation — the wire envelope
++ * (`responseStatus` / `responseBody`), the SDK-parsed
++ * `normalizedResult` / `normalizedError` the adapter recorded, and the
++ * captured `requestBody` — and never touches an adapter's wire mapping
++ * (T004–T006 are untouched by this task).
++ *
++ * Why this exists: the three adapters surface the same provider
++ * outcome differently at the adapter level —
++ * - litellm returns refusal / incomplete as NORMAL completions
++ *   (`refusal` field / `finish_reason: "length"`, T006);
++ * - Vercel throws `AI_NoObjectGeneratedError` for both and classifies
++ *   via the wire `stop_reason` (`refusal` / `max_tokens`, T005);
++ * - OpenAI parses them via the SDK into `normalizedResult`
++ *   (`refusal` / `finish_reason`, T004).
++ * The normalizer unifies them: the same synthetic response gets the
++ * same category regardless of adapter. The `adapterId` on the
++ * observation is carried into the detail for provenance only and NEVER
++ * influences the classification (tested by swapping it).
++ *
++ * Classification precedence (ADR-010; deterministic, fail-closed):
++ * 0. Malformed observation (missing / non-object response body with
++ *    no usable SDK result, missing status) → HARNESS_ERROR,
++ *    inconclusive. Never success.
++ * 1. `normalizedError` present (the SDK threw or the runner reported
++ *    an error) → error path, NEVER success:
++ *    - HARNESS_ERROR → HARNESS_ERROR.
++ *    - REFUSAL / INCOMPLETE → the wire's terminal signal when the
++ *      wire carries one (`refusal` field / `stop_reason: refusal` /
++ *      `finish_reason: length` / `stop_reason: max_tokens`); else the
++ *      adapter's category. A wire/adapters disagreement is recorded
++ *      in `detail.warnings`, never silently resolved to success.
++ *    - ADAPTER_PARSE_ERROR → ADAPTER_PARSE_ERROR even when the wire
++ *      text happens to JSON-parse: the SDK threw, so the response did
++ *      not parse into the requested shape.
++ *    - PROVIDER_ERROR / EXPLICIT_UNSUPPORTED → re-derived from the
++ *      wire error envelope via `error-taxonomy.ts` when the body is a
++ *      known envelope, else the adapter's category.
++ *    - Any other category string → HARNESS_ERROR (unrecognised
++ *      category, fail closed).
++ * 2. HTTP status >= 400, or an error envelope at any status →
++ *    `classifyHttpError` (400 + unsupported signal →
++ *    EXPLICIT_UNSUPPORTED; 429 rate limit, 500, other errors →
++ *    PROVIDER_ERROR; unrecognised envelope → HARNESS_ERROR).
++ * 3. Success envelope (status 2xx, no error envelope), in order:
++ *    refusal signal → REFUSAL; incomplete signal → INCOMPLETE;
++ *    tool call(s) → TOOL_ARGUMENTS (arguments must JSON-parse, else
++ *    ADAPTER_PARSE_ERROR); text content → STRUCTURED_TEXT or
++ *    JSON_OBJECT_TEXT by mode (content must JSON-parse, else
++ *    ADAPTER_PARSE_ERROR; text on a `json_tool` run with no tool call
++ *    → ADAPTER_PARSE_ERROR, the call the mode requires never came).
++ * 4. Anything else (unknown envelope shape, empty success content
++ *    with no tool call / refusal / incomplete signal) →
++ *    HARNESS_ERROR, inconclusive. Unknown is never success.
++ *
++ * STRUCTURED_TEXT vs JSON_OBJECT_TEXT: the wire text is identical in
++ * both cases (JSON text `{"answer":"yes"}`); only the requested mode
++ * distinguishes them (book §3.3: `json_object` is JSON syntax only,
++ * `json_schema` is schema-constrained text). The mode comes from the
++ * caller's `mode` option, else is inferred from the captured
++ * `requestBody` (`response_format.type`, or Anthropic
++ * `output_config.format.type` / the `tools`-without-`output_config`
++ * jsonTool shape), else defaults to STRUCTURED_TEXT with
++ * `detail.modeSource: "default"` recorded. T008 passes the fixture
++ * mode explicitly.
++ *
++ * No retries, no network, no model. All inputs are synthetic.
++ */
++
++import {
++  classifyHttpError,
++  isKnownErrorEnvelope,
++} from "./error-taxonomy.js";
++import type { OutputMode, ResponseClass, WireObservation } from "./types.js";
++
++/** How the mode used for the STRUCTURED_TEXT / JSON_OBJECT_TEXT split was found. */
++export type ModeSource = "explicit" | "inferred" | "default";
++
++/** Which provider envelope shape the wire response body has. */
++export type WireEnvelope = "openai" | "anthropic" | "error" | "unknown";
++
++/** Detail carried with every normalized response (evidence-friendly). */
++export interface NormalizationDetail {
++  adapterId: string;
++  fixtureId: string;
++  httpStatus: number;
++  envelope: WireEnvelope;
++  /** Mode used for the text split (explicit > inferred > default). */
++  modeUsed: OutputMode | "unknown";
++  modeSource: ModeSource;
++  /** OpenAI/litellm `finish_reason`, when the envelope carries one. */
++  finishReason?: string;
++  /** Anthropic `stop_reason`, when the envelope carries one. */
++  stopReason?: string;
++  /** Provider / SDK error code, when one was classified. */
++  errorCode?: string;
++  /** SDK exception name from `normalizedError.messageClass`, when present. */
++  messageClass?: string;
++  /** True for a 429 rate-limit envelope (mapping only, never retried). */
++  rateLimited?: boolean;
++  /** Non-fatal notes: unknown reason values, wire/adapter disagreements. */
++  warnings: string[];
++}
++
++/** One normalized response: the category, the parsed payload, and why. */
++export interface NormalizedResponse {
++  category: ResponseClass;
++  /**
++   * Parsed payload for success categories (parsed JSON for text,
++   * `{ id, name, arguments }[]` for tool calls, refusal text for
++   * REFUSAL, partial text for INCOMPLETE, `{ status, code, type,
++   * message }` for provider errors); null for ADAPTER_PARSE_ERROR /
++   * HARNESS_ERROR.
++   */
++  payload: unknown;
++  detail: NormalizationDetail;
++  /**
++   * True when the observation could not be judged (unknown envelope,
++   * missing body, empty success). INCONCLUSIVE in report terms: the
++   * oracle must not pass the fixture on an inconclusive result.
++   */
++  inconclusive: boolean;
++  /** Stable one-line reason for evidence logs. */
++  reason: string;
++}
++
++/** Options for `normalizeResponse`. */
++export interface NormalizeOptions {
++  /** Requested structured-output mode (from the fixture). Overrides inference. */
++  mode?: OutputMode;
++}
++
++function isRecord(value: unknown): value is Record<string, unknown> {
++  return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++
++function asNonEmptyString(value: unknown): string | undefined {
++  return typeof value === "string" && value.length > 0 ? value : undefined;
++}
++
++function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
++  try {
++    return { ok: true, value: JSON.parse(text) as unknown };
++  } catch {
++    return { ok: false };
++  }
++}
++
++/** Detect the provider envelope shape of a wire response body. */
++export function detectEnvelope(body: unknown): WireEnvelope {
++  if (!isRecord(body)) return "unknown";
++  if (isKnownErrorEnvelope(body)) return "error";
++  if (Array.isArray(body["choices"])) return "openai";
++  if (Array.isArray(body["content"])) return "anthropic";
++  return "unknown";
++}
++
++/**
++ * Infer the requested mode from the captured request body, or null
++ * when the body carries no mode signal. OpenAI/litellm:
++ * `response_format.type`; Anthropic native: `output_config.format`
++ * (always `json_schema` on that path); Anthropic jsonTool: `tools`
++ * present with no `output_config`.
++ */
++export function inferModeFromRequest(requestBody: unknown): OutputMode | null {
++  if (!isRecord(requestBody)) return null;
++  const responseFormat = requestBody["response_format"];
++  if (isRecord(responseFormat)) {
++    const type = responseFormat["type"];
++    if (type === "json_schema" || type === "json_object") return type;
++  }
++  if (isRecord(requestBody["output_config"])) return "json_schema";
++  if (Array.isArray(requestBody["tools"])) return "json_tool";
++  return null;
++}
++
++/** The SDK-parsed result shapes the three adapters record (T004–T006). */
++interface ParsedResultShape {
++  content?: unknown;
++  text?: unknown;
++  output?: unknown;
++  refusal?: unknown;
++  finishReason?: unknown;
++  toolCalls?: unknown;
++}
++
++function readParsedResult(observation: WireObservation): ParsedResultShape {
++  if (!isRecord(observation.normalizedResult)) return {};
++  return observation.normalizedResult as ParsedResultShape;
++}
++
++/** First OpenAI choice message, or null. */
++function openAIChoiceMessage(
++  body: unknown,
++): Record<string, unknown> | null {
++  if (!isRecord(body)) return null;
++  const choices = body["choices"];
++  if (!Array.isArray(choices) || choices.length === 0) return null;
++  const choice = choices[0];
++  if (!isRecord(choice)) return null;
++  const message = choice["message"];
++  return isRecord(message) ? message : null;
++}
++
++/** Anthropic content blocks, or []. */
++function anthropicContentBlocks(body: unknown): Record<string, unknown>[] {
++  if (!isRecord(body)) return [];
++  const content = body["content"];
++  if (!Array.isArray(content)) return [];
++  return content.filter((block): block is Record<string, unknown> =>
++    isRecord(block),
++  );
++}
++
++function anthropicStopReason(body: unknown): string | undefined {
++  if (!isRecord(body)) return undefined;
++  return asNonEmptyString(body["stop_reason"]);
++}
++
++function openAIFinishReason(body: unknown): string | undefined {
++  if (!isRecord(body)) return undefined;
++  const choices = body["choices"];
++  if (!Array.isArray(choices) || choices.length === 0) return undefined;
++  const choice = choices[0];
++  if (!isRecord(choice)) return undefined;
++  return asNonEmptyString(choice["finish_reason"]);
++}
++
++/** Text content of the wire response, from either envelope shape. */
++function wireTextContent(body: unknown): string | null {
++  const message = openAIChoiceMessage(body);
++  if (message !== null) {
++    const content = asNonEmptyString(message["content"]);
++    if (content !== undefined) return content;
++    return null;
++  }
++  const texts = anthropicContentBlocks(body)
++    .filter((block) => block["type"] === "text")
++    .map((block) => asNonEmptyString(block["text"]))
++    .filter((text): text is string => text !== undefined);
++  return texts.length > 0 ? texts.join("") : null;
++}
++
++/** Tool calls from the wire response, in normalized `{ id, name, arguments }` form. */
++function wireToolCalls(
++  body: unknown,
++): Array<{ id: string; name: string; arguments: string }> {
++  const message = openAIChoiceMessage(body);
++  if (message !== null) {
++    const calls = message["tool_calls"];
++    if (!Array.isArray(calls)) return [];
++    const out: Array<{ id: string; name: string; arguments: string }> = [];
++    for (const call of calls) {
++      if (!isRecord(call)) continue;
++      const fn = isRecord(call["function"]) ? call["function"] : null;
++      out.push({
++        id: asNonEmptyString(call["id"]) ?? "",
++        name: fn !== null ? (asNonEmptyString(fn["name"]) ?? "") : "",
++        arguments:
++          fn !== null ? (asNonEmptyString(fn["arguments"]) ?? "") : "",
++      });
++    }
++    return out;
++  }
++  const out: Array<{ id: string; name: string; arguments: string }> = [];
++  for (const block of anthropicContentBlocks(body)) {
++    if (block["type"] !== "tool_use") continue;
++    out.push({
++      id: asNonEmptyString(block["id"]) ?? "",
++      name: asNonEmptyString(block["name"]) ?? "",
++      // Anthropic tool input arrives already parsed; re-serialise so
++      // the payload shape matches the OpenAI/litellm string form.
++      arguments: JSON.stringify(block["input"] ?? null),
++    });
++  }
++  return out;
++}
++
++/** Tool calls from the SDK-parsed result (all three adapters use this shape). */
++function resultToolCalls(
++  result: ParsedResultShape,
++): Array<{ id: string; name: string; arguments: string }> | null {
++  if (!Array.isArray(result.toolCalls) || result.toolCalls.length === 0) {
++    return null;
++  }
++  const out: Array<{ id: string; name: string; arguments: string }> = [];
++  for (const call of result.toolCalls) {
++    if (!isRecord(call)) continue;
++    const args = call["arguments"];
++    out.push({
++      id: asNonEmptyString(call["id"]) ?? "",
++      name: asNonEmptyString(call["name"]) ?? "",
++      arguments:
++        typeof args === "string"
++          ? args
++          : args === undefined
++            ? ""
++            : JSON.stringify(args),
++    });
++  }
++  return out.length > 0 ? out : null;
++}
++
++/** Text content of the SDK-parsed result (openai/litellm `content`, vercel `text`/`output`). */
++function resultTextContent(result: ParsedResultShape): string | null {
++  const content = asNonEmptyString(result.content);
++  if (content !== undefined) return content;
++  const text = asNonEmptyString(result.text);
++  if (text !== undefined) return text;
++  if (result.output !== undefined && result.output !== null) {
++    return JSON.stringify(result.output);
++  }
++  return null;
++}
++
++function resultFinishReason(result: ParsedResultShape): string | undefined {
++  return asNonEmptyString(result.finishReason);
++}
++
++/**
++ * The wire's terminal signal, if it carries one: REFUSAL for an
++ * OpenAI/litellm `refusal` field or Anthropic `stop_reason: refusal`;
++ * INCOMPLETE for `finish_reason: length` or `stop_reason: max_tokens`.
++ */
++function wireTerminalSignal(
++  observation: WireObservation,
++): "REFUSAL" | "INCOMPLETE" | null {
++  const body = observation.responseBody;
++  const result = readParsedResult(observation);
++  if (asNonEmptyString(result.refusal) !== undefined) return "REFUSAL";
++  const message = openAIChoiceMessage(body);
++  if (
++    message !== null &&
++    asNonEmptyString(message["refusal"]) !== undefined
++  ) {
++    return "REFUSAL";
++  }
++  if (anthropicStopReason(body) === "refusal") return "REFUSAL";
++  const finishReason =
++    resultFinishReason(result) ?? openAIFinishReason(body);
++  if (finishReason === "length") return "INCOMPLETE";
++  if (anthropicStopReason(body) === "max_tokens") return "INCOMPLETE";
++  return null;
++}
++
++function baseDetail(
++  observation: WireObservation,
++  envelope: WireEnvelope,
++  modeUsed: OutputMode | "unknown",
++  modeSource: ModeSource,
++): NormalizationDetail {
++  const result = readParsedResult(observation);
++  const detail: NormalizationDetail = {
++    adapterId: observation.adapterId,
++    fixtureId: observation.fixtureId,
++    httpStatus:
++      typeof observation.responseStatus === "number"
++        ? observation.responseStatus
++        : 0,
++    envelope,
++    modeUsed,
++    modeSource,
++    warnings: [],
++  };
++  const finishReason =
++    resultFinishReason(result) ?? openAIFinishReason(observation.responseBody);
++  if (finishReason !== undefined) detail.finishReason = finishReason;
++  const stopReason = anthropicStopReason(observation.responseBody);
++  if (stopReason !== undefined) detail.stopReason = stopReason;
++  if (
++    isRecord(observation.normalizedError) &&
++    typeof observation.normalizedError.messageClass === "string"
++  ) {
++    detail.messageClass = observation.normalizedError.messageClass;
++  }
++  return detail;
++}
++
++function harnessError(
++  observation: WireObservation,
++  envelope: WireEnvelope,
++  modeUsed: OutputMode | "unknown",
++  modeSource: ModeSource,
++  reason: string,
++): NormalizedResponse {
++  return {
++    category: "HARNESS_ERROR",
++    payload: null,
++    detail: baseDetail(observation, envelope, modeUsed, modeSource),
++    inconclusive: true,
++    reason,
++  };
++}
++
++/**
++ * Normalize one wire observation onto the frozen §6.5 categories.
++ * Deterministic and total: every observation yields exactly one
++ * category, and unknown / unjudgeable observations yield
++ * HARNESS_ERROR (inconclusive), never a success category.
++ */
++export function normalizeResponse(
++  observation: WireObservation,
++  options: NormalizeOptions = {},
++): NormalizedResponse {
++  const envelope = detectEnvelope(observation.responseBody);
++  const modeUsed: OutputMode | "unknown" =
++    options.mode ?? inferModeFromRequest(observation.requestBody) ?? "unknown";
++  const modeSource: ModeSource =
++    options.mode !== undefined
++      ? "explicit"
++      : inferModeFromRequest(observation.requestBody) !== null
++        ? "inferred"
++        : "default";
++  const effectiveMode: OutputMode =
++    modeUsed === "unknown" ? "json_schema" : modeUsed;
++
++  // Step 0 — malformed observation: no status, or no response body and
++  // no SDK-parsed result/error to judge. Fail closed.
++  const hasBody =
++    observation.responseBody !== undefined &&
++    observation.responseBody !== null;
++  const hasSdkOutcome =
++    observation.normalizedResult !== undefined ||
++    observation.normalizedError !== undefined;
++  if (typeof observation.responseStatus !== "number") {
++    return harnessError(
++      observation,
++      envelope,
++      modeUsed,
++      modeSource,
++      "observation is malformed (missing HTTP status); cannot be judged",
++    );
++  }
++  if (!hasBody && !hasSdkOutcome) {
++    return harnessError(
++      observation,
++      envelope,
++      modeUsed,
++      modeSource,
++      "observation carries no response body and no SDK result/error; cannot be judged",
++    );
++  }
++  if (!hasBody) {
++    // No body, but the SDK reported an error: fall through to step 1,
++    // where the SDK error is the judgement. With no error either, the
++    // check above already returned HARNESS_ERROR.
++  }
++
++  const error = isRecord(observation.normalizedError)
++    ? observation.normalizedError
++    : null;
++
++  // Step 1 — the SDK threw / the runner reported an error. Never success.
++  if (error !== null) {
++    const adapterCategory =
++      typeof error.category === "string" ? error.category : "";
++    const code =
++      typeof error.code === "string" ? error.code : undefined;
++    const detail = baseDetail(observation, envelope, modeUsed, modeSource);
++    if (code !== undefined) detail.errorCode = code;
++
++    if (adapterCategory === "HARNESS_ERROR") {
++      return {
++        category: "HARNESS_ERROR",
++        payload: null,
++        detail,
++        inconclusive: true,
++        reason: `SDK/harness error (${detail.messageClass ?? "unknown error"}); harness failure, not a provider outcome`,
++      };
++    }
++    if (adapterCategory === "REFUSAL" || adapterCategory === "INCOMPLETE") {
++      const wireSignal = wireTerminalSignal(observation);
++      if (wireSignal !== null && wireSignal !== adapterCategory) {
++        detail.warnings.push(
++          `adapter classified ${adapterCategory} but the wire terminal signal is ${wireSignal}; wire signal wins`,
++        );
++      }
++      const category: ResponseClass = wireSignal ?? adapterCategory;
++      const result = readParsedResult(observation);
++      const refusalText =
++        asNonEmptyString(result.refusal) ??
++        asNonEmptyString(openAIChoiceMessage(observation.responseBody)?.["refusal"]) ??
++        wireTextContent(observation.responseBody);
++      return {
++        category,
++        payload:
++          category === "REFUSAL"
++            ? (refusalText ?? null)
++            : (wireTextContent(observation.responseBody) ??
++              resultTextContent(result) ??
++              null),
++        detail,
++        inconclusive: false,
++        reason:
++          category === "REFUSAL"
++            ? "refusal signal (refusal field / stop_reason refusal)"
++            : "incomplete signal (finish_reason length / stop_reason max_tokens)",
++      };
++    }
++    if (adapterCategory === "ADAPTER_PARSE_ERROR") {
++      return {
++        category: "ADAPTER_PARSE_ERROR",
++        payload: null,
++        detail,
++        inconclusive: false,
++        reason: `SDK failed to parse the response into the requested shape (${detail.messageClass ?? "unknown error"}); wire text is not trusted over the SDK failure`,
++      };
++    }
++    if (
++      adapterCategory === "PROVIDER_ERROR" ||
++      adapterCategory === "EXPLICIT_UNSUPPORTED"
++    ) {
++      const status =
++        typeof observation.responseStatus === "number"
++          ? observation.responseStatus
++          : 0;
++      if (status >= 400 && isKnownErrorEnvelope(observation.responseBody)) {
++        const classified = classifyHttpError(
++          status,
++          observation.responseBody,
++          {
++            code,
++            messageClass: detail.messageClass,
++          },
++        );
++        if (classified.category === "HARNESS_ERROR") {
++          return {
++            category: "HARNESS_ERROR",
++            payload: null,
++            detail,
++            inconclusive: true,
++            reason: classified.reason,
++          };
++        }
++        if (classified.category !== adapterCategory) {
++          detail.warnings.push(
++            `adapter classified ${adapterCategory} but the wire error envelope classifies as ${classified.category}; wire envelope wins`,
++          );
++        }
++        detail.errorCode = classified.code ?? code;
++        detail.rateLimited = classified.rateLimited;
++        return {
++          category: classified.category,
++          payload: {
++            status,
++            code: classified.code ?? null,
++            type: classified.errorType ?? null,
++            message: classified.message ?? null,
++          },
++          detail,
++          inconclusive: false,
++          reason: classified.reason,
++        };
++      }
++      // No classifiable wire envelope, but the SDK raised a provider
++      // error: keep the adapter's category (the SDK saw the failure),
++      // flagged, never upgraded to success.
++      detail.warnings.push(
++        "adapter reported a provider error with no classifiable wire error envelope; adapter category kept",
++      );
++      return {
++        category: adapterCategory,
++        payload: {
++          status,
++          code: code ?? null,
++          type: null,
++          message: null,
++        },
++        detail,
++        inconclusive: false,
++        reason: `adapter-reported ${adapterCategory} with no classifiable wire envelope`,
++      };
++    }
++    // Unrecognised adapter category string: fail closed.
++    return {
++      category: "HARNESS_ERROR",
++      payload: null,
++      detail,
++      inconclusive: true,
++      reason: `adapter reported unrecognised error category "${adapterCategory}"; cannot be trusted as a provider outcome`,
++    };
++  }
++
++  // Step 2 — HTTP error status, or an error envelope at any status.
++  const status =
++    typeof observation.responseStatus === "number"
++      ? observation.responseStatus
++      : 0;
++  if (status >= 400 || envelope === "error") {
++    const classified = classifyHttpError(
++      status,
++      observation.responseBody,
++      {},
++    );
++    const detail = baseDetail(observation, envelope, modeUsed, modeSource);
++    detail.rateLimited = classified.rateLimited;
++    if (classified.code !== undefined) detail.errorCode = classified.code;
++    if (classified.category === "HARNESS_ERROR") {
++      return {
++        category: "HARNESS_ERROR",
++        payload: null,
++        detail,
++        inconclusive: true,
++        reason: classified.reason,
++      };
++    }
++    return {
++      category: classified.category,
++      payload: {
++        status,
++        code: classified.code ?? null,
++        type: classified.errorType ?? null,
++        message: classified.message ?? null,
++      },
++      detail,
++      inconclusive: false,
++      reason: classified.reason,
++    };
++  }
++
++  // Step 3 — success envelope (2xx, no error envelope), in order.
++  const detail = baseDetail(observation, envelope, modeUsed, modeSource);
++  const finishReason = detail.finishReason;
++  const stopReason = detail.stopReason;
++  if (finishReason !== undefined && finishReason !== "stop" && finishReason !== "tool_calls") {
++    detail.warnings.push(`unrecognised finish_reason "${finishReason}"`);
++  }
++  if (
++    stopReason !== undefined &&
++    !["end_turn", "tool_use", "refusal", "max_tokens"].includes(stopReason)
++  ) {
++    detail.warnings.push(`unrecognised stop_reason "${stopReason}"`);
++  }
++
++  // 3a. Refusal.
++  const terminal = wireTerminalSignal(observation);
++  if (terminal === "REFUSAL") {
++    const result = readParsedResult(observation);
++    const refusalText =
++      asNonEmptyString(result.refusal) ??
++      asNonEmptyString(openAIChoiceMessage(observation.responseBody)?.["refusal"]) ??
++      wireTextContent(observation.responseBody);
++    return {
++      category: "REFUSAL",
++      payload: refusalText ?? null,
++      detail,
++      inconclusive: false,
++      reason: "refusal signal (refusal field / stop_reason refusal)",
++    };
++  }
++  // 3b. Incomplete / truncated.
++  if (terminal === "INCOMPLETE") {
++    const result = readParsedResult(observation);
++    return {
++      category: "INCOMPLETE",
++      payload:
++        wireTextContent(observation.responseBody) ??
++        resultTextContent(result) ??
++        null,
++      detail,
++      inconclusive: false,
++      reason: "incomplete signal (finish_reason length / stop_reason max_tokens)",
++    };
++  }
++
++  // 3c. Tool calls.
++  const calls =
++    wireToolCalls(observation.responseBody).length > 0
++      ? wireToolCalls(observation.responseBody)
++      : (resultToolCalls(readParsedResult(observation)) ?? []);
++  if (calls.length > 0) {
++    const parsed: Array<{ id: string; name: string; arguments: unknown }> = [];
++    for (const call of calls) {
++      const args = parseJson(call.arguments);
++      if (!args.ok) {
++        return {
++          category: "ADAPTER_PARSE_ERROR",
++          payload: null,
++          detail,
++          inconclusive: false,
++          reason: `tool call "${call.name}" arguments are not valid JSON; the call cannot be parsed into the requested shape`,
++        };
++      }
++      parsed.push({ id: call.id, name: call.name, arguments: args.value });
++    }
++    return {
++      category: "TOOL_ARGUMENTS",
++      payload: parsed,
++      detail,
++      inconclusive: false,
++      reason: `tool call(s) received (${parsed.map((c) => c.name).join(", ")}) with JSON-parsable arguments`,
++    };
++  }
++
++  // 3d. Text content.
++  if (envelope === "unknown") {
++    return harnessError(
++      observation,
++      envelope,
++      modeUsed,
++      modeSource,
++      "success status with an unrecognised response envelope (neither OpenAI choices nor Anthropic content); cannot be judged",
++    );
++  }
++  const result = readParsedResult(observation);
++  const text =
++    wireTextContent(observation.responseBody) ?? resultTextContent(result);
++  if (text === null) {
++    return harnessError(
++      observation,
++      envelope,
++      modeUsed,
++      modeSource,
++      "success status with no text content, no tool call, no refusal and no incomplete signal; empty response cannot be judged",
++    );
++  }
++  if (effectiveMode === "json_tool") {
++    return {
++      category: "ADAPTER_PARSE_ERROR",
++      payload: null,
++      detail,
++      inconclusive: false,
++      reason:
++        "json_tool run returned text instead of the forced tool call; the required call never arrived",
++    };
++  }
++  const parsedText = parseJson(text);
++  if (!parsedText.ok) {
++    return {
++      category: "ADAPTER_PARSE_ERROR",
++      payload: null,
++      detail,
++      inconclusive: false,
++      reason: "text content is not valid JSON; cannot be parsed into the requested structured shape",
++    };
++  }
++  const category: ResponseClass =
++    effectiveMode === "json_object" ? "JSON_OBJECT_TEXT" : "STRUCTURED_TEXT";
++  return {
++    category,
++    payload: parsedText.value,
++    detail,
++    inconclusive: false,
++    reason:
++      category === "JSON_OBJECT_TEXT"
++        ? "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++        : "JSON-parsable text under json_schema mode",
++  };
++}
+diff --git a/07_evidence/t007/T007_REPORT.md b/07_evidence/t007/T007_REPORT.md
+new file mode 100644
+index 0000000..79212c3
+--- /dev/null
++++ b/07_evidence/t007/T007_REPORT.md
+@@ -0,0 +1,156 @@
++# P040-T007 — Evidence Report
++
++- **TASK_ID:** P040-T007
++- **Title:** Response Normalization / Error Classification
++- **DATE (UTC):** 2026-12-04 ~08:11–08:20 GMT
++- **BASE_COMMIT:** c94440f
++- **Workdir:** `/home/hatch/workspace/projects/P040-providercontract/`
++
++## What was built
++
++- `04_source/src/core/error-taxonomy.ts` — pure mapping from a provider
++  HTTP error envelope to the frozen §6.5 categories. No adapter imports,
++  no I/O, no retries. `classifyHttpError(status, body, hints)`:
++  HTTP 400 + unsupported signal (`unsupported_*` code or
++  "not supported"/"unsupported" message) → EXPLICIT_UNSUPPORTED; 429
++  rate limit, 500/502/503, any other error → PROVIDER_ERROR;
++  unrecognised envelope → HARNESS_ERROR (never success, never a
++  provider error). `retryable` is always `false` by construction: the
++  429 mapping is mapping only, never retried — there is no real service
++  (book §6.5).
++- `04_source/src/core/response-normalizer.ts` —
++  `normalizeResponse(observation, { mode })`, reading only the frozen
++  `WireObservation` (wire envelope, SDK-parsed result/error, captured
++  request body). Precedence (ADR-010, deterministic, fail-closed):
++  present `normalizedError` is never success (REFUSAL/INCOMPLETE follow
++  the wire terminal signal when present; ADAPTER_PARSE_ERROR is never
++  overridden by wire text that JSON-parses; PROVIDER_ERROR/
++  EXPLICIT_UNSUPPORTED are re-derived from the wire envelope when it is
++  known; unrecognised adapter category → HARNESS_ERROR); then HTTP
++  status ≥ 400 or an error envelope at any status → taxonomy; then
++  success order refusal → incomplete → tool calls (arguments must
++  JSON-parse) → text (must JSON-parse; text on `json_tool` with no tool
++  call → ADAPTER_PARSE_ERROR); anything unknown/empty/malformed →
++  HARNESS_ERROR (inconclusive). STRUCTURED_TEXT vs JSON_OBJECT_TEXT is
++  decided by mode only (explicit option > inferred from the captured
++  request body > default STRUCTURED_TEXT, source recorded).
++  `adapterId` is provenance only and never influences classification
++  (tested by swapping it).
++- `04_source/src/core/error-taxonomy.test.ts` (22 tests),
++  `04_source/src/core/response-normalizer.test.ts` (43 tests), and the
++  `test:normalizer` npm script.
++- `00_control/DECISIONS.md` — new ADR-010 (precedence rules, frozen for
++  T008). No fixture `expected` was changed; no adapter file was touched.
++
++## Acceptance
++
++| Command | Exit | Result |
++|---|---|---|
++| `npm run test:normalizer` | 0 | 65/65 (22 taxonomy + 43 normalizer) |
++| `npm run typecheck` | 0 | — |
++| `npm run build` | 0 | — |
++| `npm run test:fixtures` | 0 | 25/25; 30/30 fixtures validate |
++| `npm run test:adapter:openai` | 0 | 13/13 (regression) |
++| `npm run test:adapter:vercel-anthropic` | 0 | 16/16 (regression) |
++| `npm run test:adapter:litellm` | 0 | 16/16 (regression) |
++| `npm run verify:s0` | 0 | S0 PASS 3/3, 0 external requests |
++
++## Per-category coverage (evidence log, 87 cases)
++
++From `07_evidence/t007/normalizer-classification-log.json`
++(`counts_by_category`):
++
++| Category | Log cases |
++|---|---:|
++| STRUCTURED_TEXT | 19 |
++| JSON_OBJECT_TEXT | 10 |
++| TOOL_ARGUMENTS | 9 |
++| REFUSAL | 13 |
++| INCOMPLETE | 10 |
++| PROVIDER_ERROR | 10 |
++| EXPLICIT_UNSUPPORTED | 4 |
++| ADAPTER_PARSE_ERROR | 5 |
++| HARNESS_ERROR | 7 |
++| **Total** | **87** |
++
++All nine §6.5 categories are covered. Error-fallback coverage:
++HTTP 400 unsupported (2 synthetic cases + wire-over-adapter case),
++HTTP 429 rate-limit envelope (Anthropic + OpenAI shapes, `rateLimited:
++true`, `retryable: false`), HTTP 500 (OpenAI envelope + 503 + error
++envelope at HTTP 200), truncated/incomplete (4 cases across all three
++adapters), refusal (4 cases across all three adapters). Unknown
++envelopes: 7 HARNESS_ERROR cases, all inconclusive, none success.
++
++## Cross-adapter unification evidence
++
++- **Adapter-id swap:** the same refusal observation with `adapterId`
++  set to each of `openai-node`, `vercel-ai-anthropic`, `litellm-zai`
++  classifies REFUSAL all three times — the id never influences the
++  result.
++- **Same error envelope:** the identical synthetic HTTP 500 OpenAI
++  envelope presented as each adapter's observation → PROVIDER_ERROR
++  on all three.
++- **Semantic-equivalence matrix:** for each of structured-text,
++  json-object-text, tool-arguments, refusal, incomplete, one
++  observation per adapter built from that adapter's frozen golden
++  envelope with the adapter-shaped normalized result/error it really
++  records (OpenAI/litellm: `refusal` field / `finish_reason: length`;
++  Vercel: thrown `AI_NoObjectGeneratedError` + wire `stop_reason`) →
++  one category per row, equal to the frozen expected class, on all
++  three adapters.
++- **Frozen captures (strongest anchor):** all 28 runnable fixtures'
++  real T004/T005/T006 captured wire observations re-normalized here
++  match their frozen `expected.responseClass` 28/28. The 2
++  vercel-ai-anthropic `json_object` fixtures are NOT_APPLICABLE (D4)
++  and produce no observation (skipped, asserted explicitly).
++
++## Verified wire facts used as inputs
++
++- OpenAI/litellm refusal: `choices[0].message.refusal` non-null,
++  `finish_reason: "stop"`; incomplete: `finish_reason: "length"` with
++  truncated content `'{"answer":"ye'`.
++- Anthropic refusal: `stop_reason: "refusal"`; incomplete:
++  `stop_reason: "max_tokens"`; tool_use: `content[0].type:
++  "tool_use"` with parsed `input`.
++- OpenAI 500: `{ error: { type: "server_error", code:
++  "internal_error" } }`; Anthropic 429: `{ type: "error", error: {
++  type: "rate_limit_error" } }`; litellm 400: `{ error: { code:
++  "unsupported_response_format" } }` → `BadRequestError`.
++
++## Known limitations
++
++1. STRUCTURED_TEXT vs JSON_OBJECT_TEXT cannot be told from the wire
++   text alone (the text is identical JSON); the split needs the mode.
++   When neither an explicit mode nor a mode signal in the captured
++   request body is available, the normalizer defaults to
++   STRUCTURED_TEXT and records `modeSource: "default"`. T008 passes
++   the fixture mode explicitly, so this does not affect the frozen set.
++2. A valid-JSON-but-wrong-shape text response is only
++   ADAPTER_PARSE_ERROR when the SDK actually threw (its
++   `normalizedError` is present); the normalizer does not schema-
++   validate payloads itself — shape validation against the intent
++   schema is the oracle's job (T008), not the normalizer's.
++3. A non-JSON provider body with no SDK error recorded is
++   HARNESS_ERROR (unjudgeable), not ADAPTER_PARSE_ERROR: with no SDK
++   parse attempt on record, the normalizer cannot tell a transport
++   failure from a parse failure. In practice the adapters always
++   record an error for such a body (step 1 applies first).
++4. The json-object row of the semantic-equivalence matrix uses the
++   Vercel native text shape with the `json_object` mode label, because
++   the pinned SDK exposes no `json_object` mode for Anthropic (D4);
++   it proves the mode label (not the adapter) decides the split. The
++   frozen-capture check covers the real Vercel behaviour (no
++   `json_object` observation exists).
++5. `retryable: false` is a type-level fact (`retryable: false` in the
++   interface), not a runtime behaviour to observe — there is no real
++   service to retry against, so no retry path exists to test.
++
++## Evidence paths
++
++- `/home/hatch/workspace/projects/P040-providercontract/04_source/src/core/error-taxonomy.ts`
++- `/home/hatch/workspace/projects/P040-providercontract/04_source/src/core/response-normalizer.ts`
++- `/home/hatch/workspace/projects/P040-providercontract/04_source/src/core/error-taxonomy.test.ts`
++- `/home/hatch/workspace/projects/P040-providercontract/04_source/src/core/response-normalizer.test.ts`
++- `/home/hatch/workspace/projects/P040-providercontract/07_evidence/t007/normalizer-classification-log.json`
++- `/home/hatch/workspace/projects/P040-providercontract/07_evidence/t007/T007_REPORT.md`
++- `/home/hatch/workspace/projects/P040-providercontract/00_control/DECISIONS.md` (ADR-010)
+diff --git a/07_evidence/t007/normalizer-classification-log.json b/07_evidence/t007/normalizer-classification-log.json
+new file mode 100644
+index 0000000..2930727
+--- /dev/null
++++ b/07_evidence/t007/normalizer-classification-log.json
+@@ -0,0 +1,1409 @@
++{
++  "schema_version": "provider-contract.t007-log/v1",
++  "task": "P040-T007",
++  "cases": [
++    {
++      "case": "explicit-unsupported/400-litellm",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01",
++      "input": {
++        "status": 400,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "HTTP 400 unsupported_response_format, BadRequestError"
++      },
++      "output": {
++        "category": "EXPLICIT_UNSUPPORTED",
++        "inconclusive": false,
++        "reason": "HTTP 400 explicitly refuses the requested contract (code 400): provider-side explicit unsupported, not a silent drop"
++      }
++    },
++    {
++      "case": "explicit-unsupported/400-openai",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      "input": {
++        "status": 400,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "HTTP 400 unsupported_response_format"
++      },
++      "output": {
++        "category": "EXPLICIT_UNSUPPORTED",
++        "inconclusive": false,
++        "reason": "HTTP 400 explicitly refuses the requested contract (code 400): provider-side explicit unsupported, not a silent drop"
++      }
++    },
++    {
++      "case": "explicit-unsupported/wire-over-adapter",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      "input": {
++        "status": 400,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "adapter PROVIDER_ERROR vs wire unsupported 400"
++      },
++      "output": {
++        "category": "EXPLICIT_UNSUPPORTED",
++        "inconclusive": false,
++        "reason": "HTTP 400 explicitly refuses the requested contract (code unsupported_response_format): provider-side explicit unsupported, not a silent drop"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01",
++      "input": {
++        "status": 400,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass EXPLICIT_UNSUPPORTED"
++      },
++      "output": {
++        "category": "EXPLICIT_UNSUPPORTED",
++        "inconclusive": false,
++        "reason": "HTTP 400 explicitly refuses the requested contract (code 400): provider-side explicit unsupported, not a silent drop"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass INCOMPLETE"
++      },
++      "output": {
++        "category": "INCOMPLETE",
++        "inconclusive": false,
++        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass REFUSAL"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-JSONSCHEMA-NESTED-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-MODE-SWITCH-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_object",
++        "signal": "frozen expected.responseClass JSON_OBJECT_TEXT"
++      },
++      "output": {
++        "category": "JSON_OBJECT_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_object",
++        "signal": "frozen expected.responseClass JSON_OBJECT_TEXT"
++      },
++      "output": {
++        "category": "JSON_OBJECT_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_tool",
++        "signal": "frozen expected.responseClass TOOL_ARGUMENTS"
++      },
++      "output": {
++        "category": "TOOL_ARGUMENTS",
++        "inconclusive": false,
++        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass INCOMPLETE"
++      },
++      "output": {
++        "category": "INCOMPLETE",
++        "inconclusive": false,
++        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      "input": {
++        "status": 500,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass PROVIDER_ERROR"
++      },
++      "output": {
++        "category": "PROVIDER_ERROR",
++        "inconclusive": false,
++        "reason": "HTTP 500 provider server error (internal_error)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass REFUSAL"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-JSONSCHEMA-NESTED-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-JSONSCHEMA-STRICT-FALSE-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-MODE-SWITCH-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_object",
++        "signal": "frozen expected.responseClass JSON_OBJECT_TEXT"
++      },
++      "output": {
++        "category": "JSON_OBJECT_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-JSON-OBJECT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_object",
++        "signal": "frozen expected.responseClass JSON_OBJECT_TEXT"
++      },
++      "output": {
++        "category": "JSON_OBJECT_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_tool",
++        "signal": "frozen expected.responseClass TOOL_ARGUMENTS"
++      },
++      "output": {
++        "category": "TOOL_ARGUMENTS",
++        "inconclusive": false,
++        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass INCOMPLETE"
++      },
++      "output": {
++        "category": "INCOMPLETE",
++        "inconclusive": false,
++        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
++      "input": {
++        "status": 429,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass PROVIDER_ERROR"
++      },
++      "output": {
++        "category": "PROVIDER_ERROR",
++        "inconclusive": false,
++        "reason": "HTTP 429 provider rate limit (429)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass REFUSAL"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-JSONSCHEMA-NESTED-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_tool",
++        "signal": "frozen expected.responseClass TOOL_ARGUMENTS"
++      },
++      "output": {
++        "category": "TOOL_ARGUMENTS",
++        "inconclusive": false,
++        "reason": "tool call(s) received (json) with JSON-parsable arguments"
++      }
++    },
++    {
++      "case": "frozen-capture",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "harness-error/500-unknown-body",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      "input": {
++        "status": 500,
++        "envelope": "unknown",
++        "mode": "json_schema",
++        "signal": "HTTP 500, unrecognised body"
++      },
++      "output": {
++        "category": "HARNESS_ERROR",
++        "inconclusive": true,
++        "reason": "HTTP 500 with an unrecognised error envelope: not an OpenAI-style { error: {...} } or Anthropic-style { type: \"error\", error: {...} } body; cannot be judged a provider error"
++      }
++    },
++    {
++      "case": "harness-error/adapter-reported",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 0,
++        "envelope": "unknown",
++        "mode": "json_schema",
++        "signal": "transport failure, status 0"
++      },
++      "output": {
++        "category": "HARNESS_ERROR",
++        "inconclusive": true,
++        "reason": "SDK/harness error (TypeError); harness failure, not a provider outcome"
++      }
++    },
++    {
++      "case": "harness-error/empty-success",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "HTTP 200, null content, finish stop"
++      },
++      "output": {
++        "category": "HARNESS_ERROR",
++        "inconclusive": true,
++        "reason": "success status with no text content, no tool call, no refusal and no incomplete signal; empty response cannot be judged"
++      }
++    },
++    {
++      "case": "harness-error/no-body",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "unknown",
++        "mode": "json_schema",
++        "signal": "null response body, no SDK result/error"
++      },
++      "output": {
++        "category": "HARNESS_ERROR",
++        "inconclusive": true,
++        "reason": "observation carries no response body and no SDK result/error; cannot be judged"
++      }
++    },
++    {
++      "case": "harness-error/non-object-body",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "unknown",
++        "mode": "json_schema",
++        "signal": "string response body"
++      },
++      "output": {
++        "category": "HARNESS_ERROR",
++        "inconclusive": true,
++        "reason": "success status with an unrecognised response envelope (neither OpenAI choices nor Anthropic content); cannot be judged"
++      }
++    },
++    {
++      "case": "harness-error/unknown-adapter-category",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "adapter category SOMETHING_NEW"
++      },
++      "output": {
++        "category": "HARNESS_ERROR",
++        "inconclusive": true,
++        "reason": "adapter reported unrecognised error category \"SOMETHING_NEW\"; cannot be trusted as a provider outcome"
++      }
++    },
++    {
++      "case": "harness-error/unknown-envelope",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "unknown",
++        "mode": "json_schema",
++        "signal": "HTTP 200, unrecognised body shape"
++      },
++      "output": {
++        "category": "HARNESS_ERROR",
++        "inconclusive": true,
++        "reason": "success status with an unrecognised response envelope (neither OpenAI choices nor Anthropic content); cannot be judged"
++      }
++    },
++    {
++      "case": "incomplete/anthropic-sdk-throw",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "NoObjectGeneratedError + stop_reason max_tokens"
++      },
++      "output": {
++        "category": "INCOMPLETE",
++        "inconclusive": false,
++        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
++      }
++    },
++    {
++      "case": "incomplete/anthropic-wire",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "stop_reason max_tokens, truncated JSON"
++      },
++      "output": {
++        "category": "INCOMPLETE",
++        "inconclusive": false,
++        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
++      }
++    },
++    {
++      "case": "incomplete/litellm",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "finish_reason length, truncated JSON"
++      },
++      "output": {
++        "category": "INCOMPLETE",
++        "inconclusive": false,
++        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
++      }
++    },
++    {
++      "case": "incomplete/openai",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "finish_reason length, truncated JSON"
++      },
++      "output": {
++        "category": "INCOMPLETE",
++        "inconclusive": false,
++        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
++      }
++    },
++    {
++      "case": "json-object-text/litellm",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_object",
++        "signal": "content JSON, json_object mode"
++      },
++      "output": {
++        "category": "JSON_OBJECT_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++      }
++    },
++    {
++      "case": "json-object-text/mode-inferred",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-MODE-SWITCH-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_object",
++        "signal": "response_format json_object in request"
++      },
++      "output": {
++        "category": "JSON_OBJECT_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++      }
++    },
++    {
++      "case": "json-object-text/openai",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-JSON-OBJECT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_object",
++        "signal": "content JSON, json_object mode"
++      },
++      "output": {
++        "category": "JSON_OBJECT_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++      }
++    },
++    {
++      "case": "parse-error/non-json-text",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "content is not JSON"
++      },
++      "output": {
++        "category": "ADAPTER_PARSE_ERROR",
++        "inconclusive": false,
++        "reason": "text content is not valid JSON; cannot be parsed into the requested structured shape"
++      }
++    },
++    {
++      "case": "parse-error/sdk-throw-over-wire",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "valid JSON, wrong shape, SDK threw"
++      },
++      "output": {
++        "category": "ADAPTER_PARSE_ERROR",
++        "inconclusive": false,
++        "reason": "SDK failed to parse the response into the requested shape (AI_NoObjectGeneratedError); wire text is not trusted over the SDK failure"
++      }
++    },
++    {
++      "case": "parse-error/truncated-end-turn",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "NoObjectGeneratedError, end_turn, truncated JSON"
++      },
++      "output": {
++        "category": "ADAPTER_PARSE_ERROR",
++        "inconclusive": false,
++        "reason": "SDK failed to parse the response into the requested shape (AI_NoObjectGeneratedError); wire text is not trusted over the SDK failure"
++      }
++    },
++    {
++      "case": "provider-error/200-with-error-body",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      "input": {
++        "status": 200,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "HTTP 200 but error envelope body"
++      },
++      "output": {
++        "category": "PROVIDER_ERROR",
++        "inconclusive": false,
++        "reason": "HTTP 200 provider HTTP 200 error (internal_error)"
++      }
++    },
++    {
++      "case": "provider-error/400-generic",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      "input": {
++        "status": 400,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "HTTP 400 invalid_request, no unsupported signal"
++      },
++      "output": {
++        "category": "PROVIDER_ERROR",
++        "inconclusive": false,
++        "reason": "HTTP 400 provider bad request (invalid_request)"
++      }
++    },
++    {
++      "case": "provider-error/429-anthropic",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
++      "input": {
++        "status": 429,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "HTTP 429 rate_limit_error"
++      },
++      "output": {
++        "category": "PROVIDER_ERROR",
++        "inconclusive": false,
++        "reason": "HTTP 429 provider rate limit (429)"
++      }
++    },
++    {
++      "case": "provider-error/500-openai",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      "input": {
++        "status": 500,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "HTTP 500 server_error"
++      },
++      "output": {
++        "category": "PROVIDER_ERROR",
++        "inconclusive": false,
++        "reason": "HTTP 500 provider server error (internal_error)"
++      }
++    },
++    {
++      "case": "provider-error/503",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      "input": {
++        "status": 503,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "HTTP 503, no adapter error recorded"
++      },
++      "output": {
++        "category": "PROVIDER_ERROR",
++        "inconclusive": false,
++        "reason": "HTTP 503 provider server error (overloaded)"
++      }
++    },
++    {
++      "case": "refusal/anthropic-sdk-throw",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "NoObjectGeneratedError + stop_reason refusal"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "refusal/anthropic-wire",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "stop_reason refusal"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "refusal/litellm",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "message.refusal set"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "refusal/openai",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "message.refusal set"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "structured-text/anthropic",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "text block JSON, end_turn"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "structured-text/litellm",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "content JSON, finish stop"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "structured-text/mode-inferred",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "response_format json_schema in request"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "structured-text/openai",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "content JSON, finish stop"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "tool-arguments/anthropic",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_tool",
++        "signal": "tool_use block, JSON input"
++      },
++      "output": {
++        "category": "TOOL_ARGUMENTS",
++        "inconclusive": false,
++        "reason": "tool call(s) received (json) with JSON-parsable arguments"
++      }
++    },
++    {
++      "case": "tool-arguments/bad-args",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_tool",
++        "signal": "tool_calls, unparseable arguments"
++      },
++      "output": {
++        "category": "ADAPTER_PARSE_ERROR",
++        "inconclusive": false,
++        "reason": "tool call \"answer\" arguments are not valid JSON; the call cannot be parsed into the requested shape"
++      }
++    },
++    {
++      "case": "tool-arguments/litellm",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_tool",
++        "signal": "tool_calls, JSON arguments"
++      },
++      "output": {
++        "category": "TOOL_ARGUMENTS",
++        "inconclusive": false,
++        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
++      }
++    },
++    {
++      "case": "tool-arguments/openai",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_tool",
++        "signal": "tool_calls, JSON arguments"
++      },
++      "output": {
++        "category": "TOOL_ARGUMENTS",
++        "inconclusive": false,
++        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
++      }
++    },
++    {
++      "case": "tool-arguments/text-instead",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_tool",
++        "signal": "text, no tool call, json_tool mode"
++      },
++      "output": {
++        "category": "ADAPTER_PARSE_ERROR",
++        "inconclusive": false,
++        "reason": "json_tool run returned text instead of the forced tool call; the required call never arrived"
++      }
++    },
++    {
++      "case": "unification/adapter-id-swap",
++      "adapterId": "litellm-zai",
++      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "message.refusal set"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "unification/adapter-id-swap",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "message.refusal set"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "unification/adapter-id-swap",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "message.refusal set"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "unification/matrix-incomplete",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "semantic incomplete per adapter"
++      },
++      "output": {
++        "category": "INCOMPLETE",
++        "inconclusive": false,
++        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
++      }
++    },
++    {
++      "case": "unification/matrix-incomplete",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "semantic incomplete per adapter"
++      },
++      "output": {
++        "category": "INCOMPLETE",
++        "inconclusive": false,
++        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
++      }
++    },
++    {
++      "case": "unification/matrix-incomplete",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "semantic incomplete per adapter"
++      },
++      "output": {
++        "category": "INCOMPLETE",
++        "inconclusive": false,
++        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
++      }
++    },
++    {
++      "case": "unification/matrix-json-object-text",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_object",
++        "signal": "semantic json-object-text per adapter"
++      },
++      "output": {
++        "category": "JSON_OBJECT_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++      }
++    },
++    {
++      "case": "unification/matrix-json-object-text",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-JSON-OBJECT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_object",
++        "signal": "semantic json-object-text per adapter"
++      },
++      "output": {
++        "category": "JSON_OBJECT_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++      }
++    },
++    {
++      "case": "unification/matrix-json-object-text",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-RESPONSE-JSON-OBJECT-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_object",
++        "signal": "semantic json-object-text per adapter"
++      },
++      "output": {
++        "category": "JSON_OBJECT_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
++      }
++    },
++    {
++      "case": "unification/matrix-refusal",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "semantic refusal per adapter"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "unification/matrix-refusal",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "semantic refusal per adapter"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "unification/matrix-refusal",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-BOUNDARY-REFUSAL-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "semantic refusal per adapter"
++      },
++      "output": {
++        "category": "REFUSAL",
++        "inconclusive": false,
++        "reason": "refusal signal (refusal field / stop_reason refusal)"
++      }
++    },
++    {
++      "case": "unification/matrix-structured-text",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "semantic structured-text per adapter"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "unification/matrix-structured-text",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_schema",
++        "signal": "semantic structured-text per adapter"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "unification/matrix-structured-text",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_schema",
++        "signal": "semantic structured-text per adapter"
++      },
++      "output": {
++        "category": "STRUCTURED_TEXT",
++        "inconclusive": false,
++        "reason": "JSON-parsable text under json_schema mode"
++      }
++    },
++    {
++      "case": "unification/matrix-tool-arguments",
++      "adapterId": "litellm-zai",
++      "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_tool",
++        "signal": "semantic tool-arguments per adapter"
++      },
++      "output": {
++        "category": "TOOL_ARGUMENTS",
++        "inconclusive": false,
++        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
++      }
++    },
++    {
++      "case": "unification/matrix-tool-arguments",
++      "adapterId": "openai-node",
++      "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
++      "input": {
++        "status": 200,
++        "envelope": "openai",
++        "mode": "json_tool",
++        "signal": "semantic tool-arguments per adapter"
++      },
++      "output": {
++        "category": "TOOL_ARGUMENTS",
++        "inconclusive": false,
++        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
++      }
++    },
++    {
++      "case": "unification/matrix-tool-arguments",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
++      "input": {
++        "status": 200,
++        "envelope": "anthropic",
++        "mode": "json_tool",
++        "signal": "semantic tool-arguments per adapter"
++      },
++      "output": {
++        "category": "TOOL_ARGUMENTS",
++        "inconclusive": false,
++        "reason": "tool call(s) received (json) with JSON-parsable arguments"
++      }
++    },
++    {
++      "case": "unification/same-500-envelope",
++      "adapterId": "litellm-zai",
++      "fixtureId": "SYNTH-500",
++      "input": {
++        "status": 500,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "HTTP 500 server_error, identical body"
++      },
++      "output": {
++        "category": "PROVIDER_ERROR",
++        "inconclusive": false,
++        "reason": "HTTP 500 provider server error (internal_error)"
++      }
++    },
++    {
++      "case": "unification/same-500-envelope",
++      "adapterId": "openai-node",
++      "fixtureId": "SYNTH-500",
++      "input": {
++        "status": 500,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "HTTP 500 server_error, identical body"
++      },
++      "output": {
++        "category": "PROVIDER_ERROR",
++        "inconclusive": false,
++        "reason": "HTTP 500 provider server error (internal_error)"
++      }
++    },
++    {
++      "case": "unification/same-500-envelope",
++      "adapterId": "vercel-ai-anthropic",
++      "fixtureId": "SYNTH-500",
++      "input": {
++        "status": 500,
++        "envelope": "error",
++        "mode": "json_schema",
++        "signal": "HTTP 500 server_error, identical body"
++      },
++      "output": {
++        "category": "PROVIDER_ERROR",
++        "inconclusive": false,
++        "reason": "HTTP 500 provider server error (internal_error)"
++      }
++    }
++  ],
++  "counts_by_category": {
++    "ADAPTER_PARSE_ERROR": 5,
++    "EXPLICIT_UNSUPPORTED": 4,
++    "HARNESS_ERROR": 7,
++    "INCOMPLETE": 10,
++    "JSON_OBJECT_TEXT": 10,
++    "PROVIDER_ERROR": 10,
++    "REFUSAL": 13,
++    "STRUCTURED_TEXT": 19,
++    "TOOL_ARGUMENTS": 9
++  }
++}

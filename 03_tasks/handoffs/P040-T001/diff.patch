@@ -1,0 +1,2453 @@
+diff --git a/00_control/ENVIRONMENT.md b/00_control/ENVIRONMENT.md
+new file mode 100644
+index 0000000..80ba346
+--- /dev/null
++++ b/00_control/ENVIRONMENT.md
+@@ -0,0 +1,173 @@
++# P040 ProviderContract — ENVIRONMENT.md
++
++**Task:** P040-T001 环境盘点与工程骨架
++**Date (UTC):** 2026-12-04 ~06:30–06:40 GMT
++**Base commit:** `5008e13` (verified: `git log --oneline -1`)
++**Workdir (absolute):** `/home/hatch/workspace/projects/P040-providercontract/`
++**Source dir:** `/home/hatch/workspace/projects/P040-providercontract/04_source/`
++
++## 1. Host environment (measured live on the VM)
++
++| Item | Measured value |
++|---|---|
++| OS | Ubuntu 24.04.5 LTS (Noble Numbat) |
++| Kernel | Linux 7.0.0-44-generic x86_64 |
++| CPU | AMD EPYC 9D25 126-Core Processor, 4 vCPUs visible (`nproc` = 4) |
++| RAM | 7,934 MB total; ~126–183 MB free at measurement time, ~582–986 MB available; swap 1,023 MB (471 MB used) |
++| Disk (`/home/hatch`) | 150 GB total, 86 GB used, **65 GB free** (57% used) |
++| Node.js | **v24.22.1** |
++| npm | **10.9.4** |
++| Python | **3.12.3** via `python3` (see §4 limitation: bare `python` is absent from system PATH) |
++| pip | **24.0** (system `python3 -m pip`; venv pip is the same 24.0) |
++| uv | **not installed** (`uv: command not found`) — not required; pip + venv used |
++| Git | **2.43.0** |
++| System browser binary | **none** — no `chromium` / `google-chrome` / `firefox` binary on PATH |
++| Playwright browser cache (pre-existing, not installed by T001) | `~/.cache/ms-playwright/`: chromium-1228, chromium-1248, chromium-1254, **chromium-1255** + matching headless shells, ffmpeg-1011/1013. Newest binary reports `Google Chrome for Testing 159.0.8154.6`. T001 did **not** run `npx playwright install`; browser provisioning is a T010/T011 step. |
++| Uptime at measurement | 42 min (VM rebooted recently) |
++| Network for installs | npm registry + PyPI reachable at build time (free open-source sources only, per PROJECT_BOOK.md §10). No real model/API call was made. |
++
++Memory note: the VM is tight (~150 MB free). Both installs (`npm install`, `pip install litellm`) were run serially, one at a time, with no parallel heavy jobs. No OOM occurred during T001.
++
++## 2. Locked dependency versions (exact — no ranges)
++
++Installed from the npm registry / PyPI on 2026-12-04. All versions in
++`package.json` / `pyproject.toml` are exact pins; the lock files are the
++source of truth.
++
++### 2.1 Node / TypeScript (04_source/package.json)
++
++| Package | Locked version | Role / note |
++|---|---|---|
++| node (runtime) | 24.22.1 | Spec: Node 24.x ✓ |
++| npm | 10.9.4 | |
++| typescript | **5.9.3** | Latest 5.x (spec: TS 5.x; latest overall is 7.0.2 — deliberately NOT used) |
++| react | **19.3.1** | Spec: React 19.x ✓ |
++| react-dom | **19.3.1** | Spec: React 19.x ✓ |
++| vite | **7.3.8** | Latest 7.x (spec: Vite 7.x; latest overall is 8.4.1 — deliberately NOT used) |
++| vitest | **5.1.2** | Peer allows vite ^6.4 / ^7 / ^8 — compatible with vite 7.3.8 ✓ |
++| @playwright/test | **1.65.2** | |
++| openai (JS SDK) | **7.69.0** | engines: node >= 22 ✓ |
++| ai | **7.1.0** | Vercel AI SDK core |
++| @ai-sdk/anthropic | **4.0.114** | Vercel AI SDK Anthropic provider |
++| @types/node | 26.6.11 | |
++| @types/react | 19.3.3 | |
++| @types/react-dom | 19.3.0 | |
++| zod (transitive, via `ai`) | 4.6.7 | Resolved by npm; not a direct dependency |
++
++`npm install` result: `added 56 packages in 28s`, exit 0.
++`package-lock.json`: lockfileVersion 3, 1,712 lines, 108 `packages` entries.
++
++### 2.2 Python (04_source/adapters/litellm-python/)
++
++| Item | Locked version |
++|---|---|
++| Python | 3.12.3 (spec: Python 3.12+ ✓) |
++| pip (venv) | 24.0 |
++| litellm | **1.112.1** (latest on PyPI at lock time) |
++| openai (Python, transitive via litellm) | 3.63.0 |
++| httpx | 0.29.0 |
++| pydantic | 2.14.4 |
++| aiohttp | 3.14.5 |
++
++`requirements.lock`: `pip freeze` output, 60 lines / 60 packages.
++Venv location: `04_source/adapters/litellm-python/.venv/` (git-ignored,
++not committed). Rebuild with:
++`python3 -m venv .venv && . .venv/bin/activate && python -m pip install -r requirements.lock`.
++
++Verified live: `import litellm` succeeds and `litellm.completion` is callable.
++
++## 3. Lock-file SHA-256
++
++| File | SHA-256 |
++|---|---|
++| `04_source/package-lock.json` | `5b77ee3a959021bab329840ea8c9eb5b8c4d0af530439986f190e8a853d13d53` |
++| `04_source/adapters/litellm-python/requirements.lock` | `5f345e05ca125d9fda4189a3cfc11f7ce70d75f0c0f95c179cb4ab6af8f8803b` |
++| `04_source/package.json` | `c1ca4c680c048a1c9215d06eed29667662912f54a467542c6f9e78eba50d7b70` |
++| `04_source/tsconfig.json` | `fc280db00cecc383e188a6f51d07c580e61248d21c3f8f4867bd51894f155aa7` |
++| `04_source/adapters/litellm-python/pyproject.toml` | `1604953440eae1ab31de7672866c6438a52d64fcd2d9cb0e252f7cc1e84354bd` |
++
++## 4. Acceptance commands (run from 04_source/, 2026-12-04 ~06:35 GMT)
++
++| Command | Exit | Result |
++|---|---|---|
++| `node -v` | 0 | v24.22.1 |
++| `npm -v` | 0 | 10.9.4 |
++| `python --version` | **127** | **FAIL (honest): bare `python` does not exist on this VM** — `/bin/bash: python: command not found`. Ubuntu 24.04 ships `python3` only. Working equivalents verified: `python3 --version` → Python 3.12.3 (exit 0); venv `python --version` → Python 3.12.3 (exit 0). The plan §10 flow (`python -m venv` + activate) works because the venv provides `python`. This is a host-alias gap, not a missing Python environment, so T001 does not STOP (the task's stop condition is "no usable Python environment exists and one cannot be installed" — a usable 3.12.3 environment exists and is installed). |
++| `python -m pip --version` | **127** | Same cause as above. Equivalents: `python3 -m pip --version` → pip 24.0 (exit 0); venv `python -m pip --version` → pip 24.0 (exit 0). |
++| `git --version` | 0 | git version 2.43.0 |
++| `npm run typecheck` | 0 | `tsc --noEmit -p tsconfig.json`, strict:true, clean |
++| `npm run build` | 0 | `tsc -p tsconfig.json`, emits `dist/index.js` + `dist/index.d.ts` |
++
++Full logs: `03_tasks/handoffs/P040-T001/stdout.log`, `stderr.log`,
++`exit_codes.txt`, `commands.txt`.
++
++## 5. First license check (T001 pass — full SBOM is a T014 deliverable)
++
++Method: read `license` from every installed `node_modules/*/package.json`
++(direct + top-level transitive), and `License` / `License-Expression` /
++`Classifier` fields from every installed Python `dist-info/METADATA`
++(9 packages had no license field in metadata; their `License:` line was
++read directly from the METADATA file — all permissive, see below).
++
++### 5.1 Node — direct pinned dependencies
++
++| Package | License |
++|---|---|
++| typescript 5.9.3 | Apache-2.0 |
++| react 19.3.1, react-dom 19.3.1 | MIT |
++| vite 7.3.8, vitest 5.1.2 | MIT |
++| @playwright/test 1.65.2 | Apache-2.0 |
++| openai 7.69.0, ai 7.1.0, @ai-sdk/anthropic 4.0.114 | Apache-2.0 |
++| @types/node, @types/react, @types/react-dom | MIT |
++| zod 4.6.7 (transitive) | MIT |
++
++Transitive top-level summary (35 packages): MIT 26, Apache-2.0 6,
++(AFL-2.1 OR BSD-3-Clause) 1, ISC 1, BSD-3-Clause 1.
++
++### 5.2 Python — all 60 locked packages
++
++All 60 are permissive: MIT, Apache-2.0, BSD-2/3-Clause, PSF-2.0, MPL-2.0,
++ISC, or dual combinations thereof (e.g. `tqdm MPL-2.0 AND MIT`,
++`regex Apache-2.0 AND CNRI-Python`). `litellm 1.112.1` itself is MIT.
++The 9 packages whose metadata carried no license classifier
++(boto3, botocore, charset-normalizer, frozenlist, propcache,
++python-dotenv, tiktoken, tqdm, yarl) were resolved from their METADATA
++`License:` lines: Apache-2.0 ×4, MIT ×2, BSD-3-Clause ×1,
++MPL-2.0 AND MIT ×1, MIT License ×1.
++
++### 5.3 Verdict
++
++**No copyleft (GPL / AGPL / LGPL / SSPL) and no proprietary licence found
++in either dependency tree.** Project's own code is MIT (`04_source/LICENSE`).
++A complete `THIRD_PARTY_NOTICES.md` + SBOM is still required at T014.
++
++## 6. Known limitations / findings for later tasks
++
++1. **Bare `python` missing on host** (see §4). All Python steps must use
++   `python3` on the host or the venv's `python`. T002/T006 scripts must
++   not assume a bare `python` on PATH.
++2. **LiteLLM import attempts a remote fetch.** `import litellm` (1.112.1)
++   tries to fetch the remote model cost map from
++   `raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json`;
++   on this VM the fetch timed out and LiteLLM fell back to the local
++   backup with a warning — import still succeeds and `completion` is
++   callable. For the project's 0-external-request runtime rule
++   (PROJECT_BOOK.md §11), the T006 runner **must** set
++   `LITELLM_LOCAL_MODEL_COST_MAP=true` (or equivalent) so the runner
++   never attempts that fetch at runtime. Verified in T001 with that env
++   var set: clean import, no warning.
++3. **`litellm.__version__` does not exist** in 1.112.1 (lazy-import
++   module raises `AttributeError`). Version must be read via
++   `importlib.metadata.version("litellm")`. A T001 check script using
++   `__version__` failed on this — corrected, not a product defect.
++4. **No `uv`, no system browser binary.** `uv` is absent; pip+venv is the
++   Python toolchain. Playwright browsers exist only as a pre-existing
++   cache; T001 installed no browser binary.
++5. **Memory is tight** (~126–183 MB free). Installs were serial; later
++   tasks must keep parallelism limited (e.g. `vitest --maxWorkers=1`,
++   single Playwright worker — already set in `playwright.config.ts`).
++6. **Skeleton only.** `src/index.ts` is a stub exporting frozen identity
++   constants; `adapters/litellm-python/runner.py` exits 1 with
++   "not implemented (T006)". No fixtures, oracle, CLI or UI exist yet —
++   those are T002–T010. `npm test` (vitest) has no suites yet and was not
++   claimed as passing.
+diff --git a/03_tasks/handoffs/P040-T001/BASE_COMMIT.txt b/03_tasks/handoffs/P040-T001/BASE_COMMIT.txt
+new file mode 100644
+index 0000000..2d3babc
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T001/BASE_COMMIT.txt
+@@ -0,0 +1 @@
++5008e13
+diff --git a/03_tasks/handoffs/P040-T001/TASK.md b/03_tasks/handoffs/P040-T001/TASK.md
+new file mode 100644
+index 0000000..95109f3
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T001/TASK.md
+@@ -0,0 +1,24 @@
++# P040-T001 — Environment inventory & engineering skeleton (TASK.md)
++
++- **Task:** P040-T001 环境盘点与工程骨架 (3h)
++- **Project:** P040 ProviderContract — offline cross-provider structured-output contract testing. SPEC 1.0.0 FROZEN (establishment GO 2026-11-29).
++- **Workdir (absolute):** `/home/hatch/workspace/projects/P040-providercontract/`
++- **Base commit:** `5008e13`
++- **Specs read in full first:** `01_project_book/PROJECT_BOOK.md` (36,562 B), `02_implementation_plan/IMPLEMENTATION_PLAN.md` (31,012 B). Plan §5 task card P040-T001 is the authoritative brief; book §9 is the tech-stack policy.
++
++## Job (T001 only — do NOT start T002)
++
++1. Probe the real VM environment: OS, CPU, RAM, Node, npm, Python, pip/uv, Git, browser version, free disk. Record exact versions.
++2. Create the Node + TypeScript skeleton under `04_source/` (package.json, tsconfig.json with strict:true, minimal README, LICENSE MIT) and the Python runner directory `04_source/adapters/litellm-python/` (pyproject.toml / requirements.lock skeleton).
++3. Lock EXACT dependency versions for: Node 24.x / TypeScript 5.x / React 19.x / Vite 7.x / Vitest / Playwright, plus `openai` JS SDK, `ai` + `@ai-sdk/anthropic`, and LiteLLM (Python 3.12+). Install from free open-source package sources only (npm registry / PyPI). Generate package-lock.json and the Python lock file. Record lock-file SHAs.
++4. Verify the acceptance commands all exit 0: `node -v`, `npm -v`, `python --version`, `python -m pip --version`, `git --version`, `npm run typecheck`, `npm run build` (last two from `04_source/`).
++5. Write `00_control/ENVIRONMENT.md` with the full environment report + locked versions + lock SHAs. Do a first license check of the pinned dependencies and note it.
++
++## Hard constraints
++
++- No real model, no real API key, no real egress, no private monkeypatch, no unpublished internal API. Everything loopback-only.
++- Do NOT modify the two spec files, P018/P039 project files, or any real user file.
++- Do NOT delete or weaken anything to fake success. If no usable Python environment exists and one cannot be installed with already-available free tools, STOP and report — do not delete the LiteLLM adapter target.
++- Budget £0/$0; MIT; 0 real humans; all fixtures/responses synthetic.
++- VM memory is TIGHT (~150 MB free): limited parallelism; if a step OOMs, retry serially and report honestly.
++- ABSOLUTE paths only. Never write to `~/workspace/targets/` or any relative path.
+diff --git a/03_tasks/handoffs/P040-T001/commands.txt b/03_tasks/handoffs/P040-T001/commands.txt
+new file mode 100644
+index 0000000..d0273b7
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T001/commands.txt
+@@ -0,0 +1,14 @@
++# P040-T001 acceptance commands — run from 04_source/ unless noted
++# (2026-12-04 ~06:37 GMT; workdir /home/hatch/workspace/projects/P040-providercontract/)
++cd /home/hatch/workspace/projects/P040-providercontract/04_source
++node -v
++npm -v
++python --version
++python -m pip --version
++python3 --version
++python3 -m pip --version
++adapters/litellm-python/.venv/bin/python --version
++adapters/litellm-python/.venv/bin/python -m pip --version
++git --version
++npm run typecheck
++npm run build
+diff --git a/03_tasks/handoffs/P040-T001/decisions.md b/03_tasks/handoffs/P040-T001/decisions.md
+new file mode 100644
+index 0000000..7848a2c
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T001/decisions.md
+@@ -0,0 +1,72 @@
++# P040-T001 — decisions.md
++
++## D1. TypeScript 5.9.3, Vite 7.3.8 (not latest majors)
++- `npm view` showed latest TypeScript 7.0.2 and latest Vite 8.4.1. The frozen
++  spec requires TypeScript **5.x** and Vite **7.x** (PROJECT_BOOK.md §9), so
++  the latest 5.x (5.9.3) and latest 7.x (7.3.8) were pinned instead.
++  Deliberately not "upgraded to latest" — spec §9 forbids auto-upgrading to
++  an unreviewed major.
++
++## D2. Vitest 5.1.2 + ai 7.1.0 / @ai-sdk/anthropic 4.0.114 / openai 7.69.0
++- No major is frozen for Vitest / Playwright / the SDKs, so latest at lock
++  time was pinned. Compatibility checked before install: vitest 5.1.2 peer
++  allows vite ^6.4 || ^7 || ^8 (7.3.8 OK); openai 7.69.0 engines node
++  >= 22 (24.22.1 OK); `ai` 7.1.0 + `@ai-sdk/anthropic` 4.0.114 are the
++  matched current pair (peer: zod ^3.25.76 || ^4.1.8; npm resolved zod 4.6.7).
++
++## D3. LiteLLM 1.112.1 (latest on PyPI at lock time)
++- `pip index versions litellm` → latest 1.112.1. Pinned exactly in
++  `pyproject.toml` and `requirements.lock` (60 packages via `pip freeze`).
++
++## D4. Bare `python` is absent — use `python3` / venv `python`
++- Ubuntu 24.04 ships `python3` only; bare `python --version` exits 127.
++  This is a host-alias gap, not a missing Python environment: Python 3.12.3
++  exists and works, and the venv provides `python`. Recorded honestly in
++  ENVIRONMENT.md §4 and RESULT.md (exit 127, not faked to 0). The task's
++  STOP condition ("no usable Python environment exists and one cannot be
++  installed") does not trigger — a usable 3.12.3 environment exists and
++  LiteLLM was installed into it. All project docs must use `python3` on
++  the host or the venv's `python`.
++
++## D5. LiteLLM import attempts a remote cost-map fetch
++- `import litellm` 1.112.1 tries to fetch
++  `raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json`;
++  on this VM it timed out and fell back to the local backup (import still
++  succeeds). This is install-time/import-time behaviour of the dependency,
++  not a T001 runtime call — T001 made no model/API call. For the 0-external-
++  request runtime rule, T006 must set `LITELLM_LOCAL_MODEL_COST_MAP=true`
++  in the runner. Verified: with that var set, import is clean and silent.
++  Recorded in ENVIRONMENT.md §6.2.
++
++## D6. `litellm.__version__` does not exist in 1.112.1
++- The first version check (`litellm.__version__`) raised AttributeError via
++  the lazy-import machinery. Version is read via
++  `importlib.metadata.version("litellm")`. My check script was wrong, not
++  the package. (That backgrounded exec session also stalled in a
++  `pending_user_confirmation` runtime state; it was killed and the check
++  re-run cleanly in the foreground.)
++
++## D7. Skeleton-only scope
++- `src/index.ts` exports only frozen identity constants; `runner.py`
++  exits 1 ("not implemented (T006)"). No fixtures/oracle/CLI/UI — T002–T010.
++  `npm test` (vitest) has no suites yet and is not claimed as passing.
++  Playwright browsers were NOT installed by T001 (cache pre-existed);
++  provisioning is a T010/T011 step.
++
++## D8. License check method
++- Node: `license` field of every installed `node_modules/*/package.json`.
++- Python: `License`/`License-Expression`/`Classifier` of every installed
++  dist-info METADATA; 9 packages with no license field were resolved from
++  the `License:` line inside their METADATA file. Result: all permissive
++  (MIT/Apache-2.0/BSD/PSF/MPL-2.0/ISC); zero copyleft, zero proprietary.
++  Full SBOM + THIRD_PARTY_NOTICES.md remain T014 deliverables.
++
++## D9. Commit structure
++- Two commits: (1) work commit with all deliverables + handoff evidence
++  except the hash-dependent files; (2) handoff-metadata commit adding
++  RESULT.md / SHA256SUMS / diff.patch / changed_files.txt. RESULT.md
++  reports RESULT_COMMIT as the work commit (the commit containing 100% of
++  the work); the metadata commit hash is also recorded there. This avoids
++  a self-referential hash (RESULT.md cannot contain the hash of the commit
++  that contains it). diff.patch is `git diff 5008e13 <work-commit>` and
++  therefore exactly covers the work commit.
+diff --git a/03_tasks/handoffs/P040-T001/exit_codes.txt b/03_tasks/handoffs/P040-T001/exit_codes.txt
+new file mode 100644
+index 0000000..241e52a
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T001/exit_codes.txt
+@@ -0,0 +1,11 @@
++node -v: 0
++npm -v: 0
++python --version: 127
++python -m pip --version: 127
++python3 --version: 0
++python3 -m pip --version: 0
++adapters/litellm-python/.venv/bin/python --version: 0
++adapters/litellm-python/.venv/bin/python -m pip --version: 0
++git --version: 0
++npm run typecheck: 0
++npm run build: 0
+diff --git a/03_tasks/handoffs/P040-T001/stderr.log b/03_tasks/handoffs/P040-T001/stderr.log
+new file mode 100644
+index 0000000..a5dce03
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T001/stderr.log
+@@ -0,0 +1,2 @@
++environment: line 1: python: command not found
++environment: line 1: python: command not found
+diff --git a/03_tasks/handoffs/P040-T001/stdout.log b/03_tasks/handoffs/P040-T001/stdout.log
+new file mode 100644
+index 0000000..4bcb2e9
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T001/stdout.log
+@@ -0,0 +1,26 @@
++$ node -v
++v24.22.1
++$ npm -v
++10.9.4
++$ python --version
++$ python -m pip --version
++$ python3 --version
++Python 3.12.3
++$ python3 -m pip --version
++pip 24.0 from /usr/lib/python3/dist-packages/pip (python 3.12)
++$ adapters/litellm-python/.venv/bin/python --version
++Python 3.12.3
++$ adapters/litellm-python/.venv/bin/python -m pip --version
++pip 24.0 from /home/hatch/workspace/projects/P040-providercontract/04_source/adapters/litellm-python/.venv/lib/python3.12/site-packages/pip (python 3.12)
++$ git --version
++git version 2.43.0
++$ npm run typecheck
++
++> provider-contract@0.1.0 typecheck
++> tsc --noEmit -p tsconfig.json
++
++$ npm run build
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json
++
+diff --git a/04_source/.gitignore b/04_source/.gitignore
+new file mode 100644
+index 0000000..2d97e5c
+--- /dev/null
++++ b/04_source/.gitignore
+@@ -0,0 +1,10 @@
++node_modules/
++dist/
++.venv/
++__pycache__/
++*.pyc
++artifacts/
++coverage/
++playwright-report/
++test-results/
++.DS_Store
+diff --git a/04_source/LICENSE b/04_source/LICENSE
+new file mode 100644
+index 0000000..c954682
+--- /dev/null
++++ b/04_source/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 P040 ProviderContract contributors
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/04_source/README.md b/04_source/README.md
+new file mode 100644
+index 0000000..33119dc
+--- /dev/null
++++ b/04_source/README.md
+@@ -0,0 +1,43 @@
++# P040 ProviderContract — source
++
++Offline cross-provider structured-output contract testing.
++SPEC 1.0.0 FROZEN (see `../01_project_book/PROJECT_BOOK.md`).
++
++## Rules (frozen)
++
++- No real model, no real API key, no real egress. Every provider request
++  goes to a loopback Mock Provider (`127.0.0.1` / `::1`) only.
++- All fixtures, responses and errors are synthetic.
++- Adapters must use the real SDKs' public call paths — no private
++  monkeypatch, no unpublished internal API.
++- MIT licence, £0 / $0 budget, zero real humans.
++
++## Layout (plan §3)
++
++- `src/` — TypeScript core, adapters, mock provider, oracle, report, CLI, UI
++  (built in T002–T010; T001 only ships the skeleton `src/index.ts`).
++- `adapters/litellm-python/` — isolated Python runner for the LiteLLM
++  Z.AI adapter (JSONL subprocess). Implemented in T006; T001 only pins
++  the LiteLLM version and the lock file.
++
++## Commands
++
++```bash
++npm ci
++npm run typecheck
++npm run build
++npm test            # vitest (suites land from T003)
++```
++
++Python runner:
++
++```bash
++python3 -m venv adapters/litellm-python/.venv
++. adapters/litellm-python/.venv/bin/activate
++python -m pip install -r adapters/litellm-python/requirements.lock
++```
++
++## Locked versions
++
++See `00_control/ENVIRONMENT.md` and the lock files
++(`package-lock.json`, `adapters/litellm-python/requirements.lock`).
+diff --git a/04_source/adapters/litellm-python/README.md b/04_source/adapters/litellm-python/README.md
+new file mode 100644
+index 0000000..242bc1d
+--- /dev/null
++++ b/04_source/adapters/litellm-python/README.md
+@@ -0,0 +1,11 @@
++# LiteLLM Python runner — P040 ProviderContract
++
++Isolated Python runner for the `litellm-zai` adapter. Implemented in T006;
++T001 only pins the LiteLLM version and the lock file.
++
++```bash
++python3 -m venv .venv
++. .venv/bin/activate
++python -m pip install -r requirements.lock
++python runner.py   # T006: reads JSONL fixtures on stdin
++```
+diff --git a/04_source/adapters/litellm-python/pyproject.toml b/04_source/adapters/litellm-python/pyproject.toml
+new file mode 100644
+index 0000000..bb2e626
+--- /dev/null
++++ b/04_source/adapters/litellm-python/pyproject.toml
+@@ -0,0 +1,16 @@
++[build-system]
++requires = ["setuptools>=68"]
++build-backend = "setuptools.build_meta"
++
++[project]
++name = "provider-contract-litellm-runner"
++version = "0.1.0"
++description = "P040 ProviderContract — isolated LiteLLM Python runner (Z.AI adapter). Loopback-only; no real model, no real key."
++license = { text = "MIT" }
++requires-python = ">=3.12"
++dependencies = [
++    "litellm==1.112.1",
++]
++
++[tool.setuptools]
++py-modules = ["runner"]
+diff --git a/04_source/adapters/litellm-python/requirements.lock b/04_source/adapters/litellm-python/requirements.lock
+new file mode 100644
+index 0000000..3642d2f
+--- /dev/null
++++ b/04_source/adapters/litellm-python/requirements.lock
+@@ -0,0 +1,60 @@
++aiohappyeyeballs==2.7.1
++aiohttp==3.14.5
++aiosignal==1.4.0
++annotated-types==0.8.0
++anyio==4.16.0
++attrs==26.1.0
++boto3==1.44.18
++botocore==1.44.18
++certifi==2026.11.20
++charset-normalizer==3.5.3
++click==8.5.1
++fastuuid==0.14.0
++filelock==4.3.2
++frozenlist==1.8.0
++fsspec==2026.9.0
++h11==0.16.0
++h2==4.4.1
++hf-xet==1.8.0
++hpack==4.2.0
++httpcore==1.0.9
++httpcore2==2.17.1
++httpx==0.29.0
++httpx2==2.17.1
++huggingface_hub==2.5.0
++hyperframe==6.1.0
++idna==3.21
++importlib_metadata==8.9.0
++Jinja2==3.1.6
++jiter==0.19.0
++jmespath==1.1.0
++jsonschema==4.26.0
++jsonschema-specifications==2025.9.1
++litellm==1.112.1
++MarkupSafe==3.0.4
++multidict==7.2.1
++openai==3.63.0
++packaging==26.4
++propcache==0.5.4
++pydantic==2.14.4
++pydantic-settings==2.16.4
++pydantic_core==2.50.5
++python-dateutil==2.9.0.post0
++python-dotenv==1.2.4
++PyYAML==6.0.4
++referencing==0.37.0
++regex==2026.12.2
++requests==2.34.2
++rpds-py==2026.9.1
++s3transfer==0.19.3
++six==1.17.0
++sniffio==1.3.1
++tiktoken==0.14.0
++tokenizers==0.23.3
++tqdm==4.70.1
++truststore==0.10.5
++typing-inspection==0.4.5
++typing_extensions==4.16.0
++urllib3==2.8.0
++yarl==1.25.1
++zipp==4.1.2
+diff --git a/04_source/adapters/litellm-python/runner.py b/04_source/adapters/litellm-python/runner.py
+new file mode 100644
+index 0000000..c0e039a
+--- /dev/null
++++ b/04_source/adapters/litellm-python/runner.py
+@@ -0,0 +1,27 @@
++"""P040 ProviderContract — LiteLLM Python runner (T001 skeleton).
++
++Full implementation lands in T006. The runner will read one synthetic
++fixture + loopback endpoint per line (JSONL) on stdin, call the real
++``litellm.completion()`` public API with ``api_base`` pointed at the local
++Mock Provider, and emit one WireObservation (or a structured
++HARNESS_ERROR) per line on stdout.
++
++Hard rules (PROJECT_BOOK.md §6.2, §12):
++- loopback only (127.0.0.1 / ::1); never a real provider, never a real key
++  (only the fixed fake key from the fixture);
++- no private monkeypatch, no unpublished internal LiteLLM API;
++- non-zero exit on harness failure — never swallow an error as success.
++"""
++
++from __future__ import annotations
++
++import sys
++
++
++def main() -> int:
++    print("provider-contract litellm runner: not implemented (T006)", file=sys.stderr)
++    return 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/04_source/package-lock.json b/04_source/package-lock.json
+new file mode 100644
+index 0000000..c360cc4
+--- /dev/null
++++ b/04_source/package-lock.json
+@@ -0,0 +1,1712 @@
++{
++  "name": "provider-contract",
++  "version": "0.1.0",
++  "lockfileVersion": 3,
++  "requires": true,
++  "packages": {
++    "": {
++      "name": "provider-contract",
++      "version": "0.1.0",
++      "license": "MIT",
++      "dependencies": {
++        "@ai-sdk/anthropic": "4.0.114",
++        "ai": "7.1.0",
++        "openai": "7.69.0",
++        "react": "19.3.1",
++        "react-dom": "19.3.1"
++      },
++      "devDependencies": {
++        "@playwright/test": "1.65.2",
++        "@types/node": "26.6.11",
++        "@types/react": "19.3.3",
++        "@types/react-dom": "19.3.0",
++        "typescript": "5.9.3",
++        "vite": "7.3.8",
++        "vitest": "5.1.2"
++      },
++      "engines": {
++        "node": ">=24.0.0",
++        "npm": ">=10.0.0"
++      }
++    },
++    "node_modules/@ai-sdk/anthropic": {
++      "version": "4.0.114",
++      "resolved": "https://registry.npmjs.org/@ai-sdk/anthropic/-/anthropic-4.0.114.tgz",
++      "integrity": "sha512-wf71DEEAthS4dtg8uKZZtBeTHNEhy7F1OpsLvYqnKU8dSDiYZDenODDorGCek+Vz6SZNU7XnqNKhCbhzPERWAA==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@ai-sdk/provider": "4.0.40",
++        "@ai-sdk/provider-utils": "5.0.88"
++      },
++      "engines": {
++        "node": ">=22"
++      },
++      "peerDependencies": {
++        "zod": "^3.25.76 || ^4.1.8"
++      }
++    },
++    "node_modules/@ai-sdk/gateway": {
++      "version": "4.0.162",
++      "resolved": "https://registry.npmjs.org/@ai-sdk/gateway/-/gateway-4.0.162.tgz",
++      "integrity": "sha512-sc3uGTL44wH06gV2MmfyAS0C6XCx1zQVSNsRXNkkbkztGf5exIdazxhAW0qmZLgEoDz0KP+n3PM+1O1jCCCCdA==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@ai-sdk/provider": "4.0.40",
++        "@ai-sdk/provider-utils": "5.0.88",
++        "@vercel/oidc": "3.2.0"
++      },
++      "engines": {
++        "node": ">=22"
++      },
++      "peerDependencies": {
++        "zod": "^3.25.76 || ^4.1.8"
++      }
++    },
++    "node_modules/@ai-sdk/provider": {
++      "version": "4.0.40",
++      "resolved": "https://registry.npmjs.org/@ai-sdk/provider/-/provider-4.0.40.tgz",
++      "integrity": "sha512-NtOF+ZFG6L1LIADoPAWy3yKMJgUOMlnB26eF/Qo9G5rMT6QkorqjJ03jX+i0t0Qm8fpC6ZkL7cInn92r6cmngA==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "json-schema": "^0.4.0"
++      },
++      "engines": {
++        "node": ">=22"
++      }
++    },
++    "node_modules/@ai-sdk/provider-utils": {
++      "version": "5.0.88",
++      "resolved": "https://registry.npmjs.org/@ai-sdk/provider-utils/-/provider-utils-5.0.88.tgz",
++      "integrity": "sha512-uo+8dBXdAMFSszHEKz29N3iY8WtK5fQQytcw4DDXPAfxq8vCfmVfq7bOJiAJpRCfBTihQKWVQd2Pc/2UTuctEg==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@ai-sdk/provider": "4.0.40",
++        "@standard-schema/spec": "^1.1.0",
++        "@workflow/serde": "4.1.0",
++        "eventsource-parser": "^3.1.1"
++      },
++      "engines": {
++        "node": ">=22"
++      },
++      "peerDependencies": {
++        "zod": "^3.25.76 || ^4.1.8"
++      }
++    },
++    "node_modules/@esbuild/aix-ppc64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/aix-ppc64/-/aix-ppc64-0.28.2.tgz",
++      "integrity": "sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==",
++      "cpu": [
++        "ppc64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "aix"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/android-arm": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/android-arm/-/android-arm-0.28.2.tgz",
++      "integrity": "sha512-kXXoiPVVGQcnIYGOeaovwOURpniDBpSq4A03qkQ+BMQqtGG6HYap3xne9C1O1yo4TR3qxlCX5IqqmX6fFo2Lqg==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/android-arm64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/android-arm64/-/android-arm64-0.28.2.tgz",
++      "integrity": "sha512-5YfKeeI8qWfBZIX+u2xZC3Zlb3Os/gLS2sbEKM+I4ZOcsWmHS2WLysCcQZDAFRslDUU5Oiq44gf6PYN1vGwG5A==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/android-x64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/android-x64/-/android-x64-0.28.2.tgz",
++      "integrity": "sha512-O387ite7SzUyCcy3JQX4P4bLtEA7bLLkx+esve5JHnyYfNTxcVpXZo9jhdB0lTKN44gztELTdU7nS8Nr16Fs1Q==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/darwin-arm64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/darwin-arm64/-/darwin-arm64-0.28.2.tgz",
++      "integrity": "sha512-n4KqkOQrraxHJcgjM1RvwbigfQKIKJVpM7xp+KsxiyUSrRdIXnt73VhrPAx0fV44hgfmIVKjxMN9J1t5jySVkw==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/darwin-x64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/darwin-x64/-/darwin-x64-0.28.2.tgz",
++      "integrity": "sha512-uq6suIWYP37qzGddBKPw5QEQPi6HiLGsO7UmkpfyaYNQ3D+rN6w6WfwH+nuqcGXWvawGwxOEroO4YGnFh95azw==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/freebsd-arm64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/freebsd-arm64/-/freebsd-arm64-0.28.2.tgz",
++      "integrity": "sha512-n+I0BTSRIoy+d6RPKnEVwql5UwBJolytvY4mAOIEJorKlqgPII8ix6slVVrfZ5Tnj7glIZvloylbB/EJPMWEXw==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "freebsd"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/freebsd-x64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/freebsd-x64/-/freebsd-x64-0.28.2.tgz",
++      "integrity": "sha512-78XJTJkvPs0kz2w61301PJjXl4g7q3JqiYMZ/M/yVI73EHBrCRTgkhu9oqG7vPqq+a/yadEW8aD+agKlk5xrmg==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "freebsd"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/linux-arm": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-arm/-/linux-arm-0.28.2.tgz",
++      "integrity": "sha512-XlDnu2q5yoqems+xay6wSAcg9DDD7K9RLKZEBOMZm3ckNpJBvOX20tSfby8KfrrhINDyv9V2YVZKY/SpoGJI8w==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/linux-arm64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-arm64/-/linux-arm64-0.28.2.tgz",
++      "integrity": "sha512-pW4AC0P3it8c7do9MVM4p51FzHzdM/TZrerurgRcHJ2WTa1VQ1CIq18xncfpBJw4ojkiZZrKW2yIBWBP92j6Ug==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/linux-ia32": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-ia32/-/linux-ia32-0.28.2.tgz",
++      "integrity": "sha512-CYbnj78HsIeA+DhgUKgFCfvNsTHFhMMrinUrMZpDXJXKN8T3XViTZ/+wtHeVxEWY8ewSzTFN+nRmSwO2tZaLUQ==",
++      "cpu": [
++        "ia32"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/linux-loong64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-loong64/-/linux-loong64-0.28.2.tgz",
++      "integrity": "sha512-buwkd8nsph4R+ajRvw0qM5Hja/TXQow3ptzWO2EbG/cqcIkHloRrdlBtQlshyYGTNFvfkfJ5tpPLVkY4DtsPfQ==",
++      "cpu": [
++        "loong64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/linux-mips64el": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-mips64el/-/linux-mips64el-0.28.2.tgz",
++      "integrity": "sha512-ZVykbDyk7519VwiNb9Lcj9m8XM6v5V9uKPvrEMkkEedVewf+0itkhahp4HDpgERXhwLRpWFypsGbG/J8s0QjJA==",
++      "cpu": [
++        "mips64el"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/linux-ppc64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-ppc64/-/linux-ppc64-0.28.2.tgz",
++      "integrity": "sha512-CAXl+Dtd9UUuJd8pKKdwh6MLm3MUMiqMPmhZ3tTSXPqfyQ3vDl6R5hZdZ/kYojK4ofXtdfSv1tFq8XzWx3heNQ==",
++      "cpu": [
++        "ppc64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/linux-riscv64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-riscv64/-/linux-riscv64-0.28.2.tgz",
++      "integrity": "sha512-GeXCej4IQtU1B+QlDV8W/RRvbzI3O/Stss+/bCXv4lZls5WGRtu2a+3JkA3i4qIUlMXpcHebWpF8AkJhATowuA==",
++      "cpu": [
++        "riscv64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/linux-s390x": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-s390x/-/linux-s390x-0.28.2.tgz",
++      "integrity": "sha512-3H1weTYZPxt/WOhByszQZybS9w5lKzUn1FDMsgEChbHWQwHYQQRfBxgCcZvPhjHfKyJjIievvMmEUawJrdY9Dg==",
++      "cpu": [
++        "s390x"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/linux-x64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.28.2.tgz",
++      "integrity": "sha512-4xTZr1FUmSoQW4XIWmit3tzQrUTZM+N3P0XV8xROKYF50XfI7xeO90+1bZvNwxIufQ9hDQVRJH5YhgPVF8A/HQ==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/netbsd-arm64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/netbsd-arm64/-/netbsd-arm64-0.28.2.tgz",
++      "integrity": "sha512-sSATRjPeDBg3pdgHoQfoYBob11Kk1FGa9lui5RIHZCoCkJa9QKlvl3/vKz2usCmYYjs7ymJR/2Nnsqe+Hjt5nw==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "netbsd"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/netbsd-x64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/netbsd-x64/-/netbsd-x64-0.28.2.tgz",
++      "integrity": "sha512-lqnzCV+mM0gIADaKihiCg6ifgfU2L3h5E33rNQBN1Y4MaVGnzryzmvvf7UHxprpQdE8hpqLolJ9Rl+SkIRDpyw==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "netbsd"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/openbsd-arm64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/openbsd-arm64/-/openbsd-arm64-0.28.2.tgz",
++      "integrity": "sha512-AL2qJILH7lNjrDmCQDvdxMfAUIv8KMNZOvrwAQ8i8//ntL9FflhOyMJ8OZSMBb8/AWXe3/5v5S20y3zCoZWKoQ==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "openbsd"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/openbsd-x64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/openbsd-x64/-/openbsd-x64-0.28.2.tgz",
++      "integrity": "sha512-QtiuPytchRyC4rwUKhexJdQKvDuZ6hWloi3igqPQNUJCS1/v9EiO3UTOXR6A3FoMo4fnAKbWJdqaIwhOzh8qEw==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "openbsd"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/openharmony-arm64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/openharmony-arm64/-/openharmony-arm64-0.28.2.tgz",
++      "integrity": "sha512-WkhYDmpTjLvGlScA1rwjRUmhl4k8oXR3cIbtqWmELgU/dFeHHlEllxDvdWcNJV9rbzCexB5vz8gtNewWLgCT7Q==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "openharmony"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/sunos-x64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/sunos-x64/-/sunos-x64-0.28.2.tgz",
++      "integrity": "sha512-GPMSkTOtMnv2U2F8gxe4Io6qmVs+YKyp832Etqqxr0hFngmXQ3rzwytelm3GIn7T4VviRUlf3sOgBOiTdvaf7g==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "sunos"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/win32-arm64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/win32-arm64/-/win32-arm64-0.28.2.tgz",
++      "integrity": "sha512-PIhhEkE9uPBleRBrQEJpUn7MBnibZzbGzYWPmY3x+YoVg/95zbjB4CxPPOQ8l5tYYM4mMaCthF8/1DIfBQQyWQ==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/win32-ia32": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/win32-ia32/-/win32-ia32-0.28.2.tgz",
++      "integrity": "sha512-YmJbfTlvU7Sdn9BB+4PRES4oB6pxgS37MAONj+hBr/cpXS1aBPKXxNnDbu+QCWPj0o9dgyxeq79g6c5P8KeuYA==",
++      "cpu": [
++        "ia32"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@esbuild/win32-x64": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.28.2.tgz",
++      "integrity": "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ],
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@jridgewell/resolve-uri": {
++      "version": "3.1.3",
++      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz",
++      "integrity": "sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.0.0"
++      }
++    },
++    "node_modules/@jridgewell/sourcemap-codec": {
++      "version": "1.6.0",
++      "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz",
++      "integrity": "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@jridgewell/trace-mapping": {
++      "version": "0.3.31",
++      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
++      "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/resolve-uri": "^3.1.0",
++        "@jridgewell/sourcemap-codec": "^1.4.14"
++      }
++    },
++    "node_modules/@playwright/test": {
++      "version": "1.65.2",
++      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.65.2.tgz",
++      "integrity": "sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "playwright": "1.65.2"
++      },
++      "bin": {
++        "playwright": "cli.js"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/@rollup/rollup-android-arm-eabi": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-android-arm-eabi/-/rollup-android-arm-eabi-4.69.3.tgz",
++      "integrity": "sha512-WDG3WNktJVR+OTqdP/OrBg2b+JXXIgIZ+Ppzp7gjaRK9C59fn3vcFhUqjtxiscE9lygTYP3EFxY9xTLUfEFRaw==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ]
++    },
++    "node_modules/@rollup/rollup-android-arm64": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-android-arm64/-/rollup-android-arm64-4.69.3.tgz",
++      "integrity": "sha512-D5NgwE943sMSNRGoWFg9r2jPUG7EWk0/BYNgG3C/lIHAqY1M+GTA7EvQtCAJxKUv6gtb4lBOvx/0+8GS6yOIdA==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ]
++    },
++    "node_modules/@rollup/rollup-android-x64": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-android-x64/-/rollup-android-x64-4.69.3.tgz",
++      "integrity": "sha512-qT8AKzfYdZfAsoI/UFggqr1ghJfhW9GgGgDHTrYDviKvgGzqcteSjfaK0AwwJtbnbLu+FrMGF7RlGXfrZ1uFuA==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "android"
++      ]
++    },
++    "node_modules/@rollup/rollup-darwin-arm64": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-darwin-arm64/-/rollup-darwin-arm64-4.69.3.tgz",
++      "integrity": "sha512-UdQ9EDKcIyJEyQ7rKcxwfTVZt4SoM4o2NxTEWb6WFSK2SDEJKMEXjkEd6csGOfzKnr8xBUAtOLN7WnocRSjqdQ==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ]
++    },
++    "node_modules/@rollup/rollup-darwin-x64": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-darwin-x64/-/rollup-darwin-x64-4.69.3.tgz",
++      "integrity": "sha512-i1a4Erge+lLWo3sSlwX9LU/KK4CkaLZe7kvCc6Fc8NNKiW6mRcXcebRze9pPdGyfdA5SVcnl9pxekXK4O+Gbcw==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ]
++    },
++    "node_modules/@rollup/rollup-freebsd-arm64": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-freebsd-arm64/-/rollup-freebsd-arm64-4.69.3.tgz",
++      "integrity": "sha512-w30OkToJS0ed5UEqXBu61gg8/adzmcnvOc7qoZi+92FsOYtVmLlQGHeVqBn9GGiruk2aiDJpd1fMHwZhOhj8rw==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "freebsd"
++      ]
++    },
++    "node_modules/@rollup/rollup-freebsd-x64": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-freebsd-x64/-/rollup-freebsd-x64-4.69.3.tgz",
++      "integrity": "sha512-Ze4Bo4axd2xzxG72ltgQtOcRuY1zyw47Z8bye5gDwgehBglMA0AQwGy2dL1MZ4ZutjdImwVc8jbL/geawm3wjA==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "freebsd"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-arm-gnueabihf": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-arm-gnueabihf/-/rollup-linux-arm-gnueabihf-4.69.3.tgz",
++      "integrity": "sha512-hzMaEmx1VYvlfesicuLSI58962aaPvwK+J8Ksi1Qqy6GfM/Nsq8IDKYzw/Mg3DI5JlCwnuEcPj9ymzsAtk+sPA==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-arm-musleabihf": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-arm-musleabihf/-/rollup-linux-arm-musleabihf-4.69.3.tgz",
++      "integrity": "sha512-EZRv+RnscDTuXinvItllk8VNO81mdYjWlupt1QexTPOuSt9UDkRHH6C2ArJBiNyaHqxA/dDAuK3vWAFKLmMgAA==",
++      "cpu": [
++        "arm"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-arm64-gnu": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-arm64-gnu/-/rollup-linux-arm64-gnu-4.69.3.tgz",
++      "integrity": "sha512-8TNXGRkMqZ7QIL3KvpL0MXGE1ueqWnm1I40CQijo6G/CCKzoMUOsMdVmfgjPGl/G22+FtQMb3+6Moc6obmZ5vQ==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-arm64-musl": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-arm64-musl/-/rollup-linux-arm64-musl-4.69.3.tgz",
++      "integrity": "sha512-VWRKTMZq9N9EWxDRYgLAxE4Ory+O9ZO7+m0RjWlTjhtEF9V9ts/fnfgEjDisF2wYmmJA40c98HuREBlIT29S+w==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-loong64-gnu": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-loong64-gnu/-/rollup-linux-loong64-gnu-4.69.3.tgz",
++      "integrity": "sha512-UNm9BN6OuckVOAYvsDT0JHGQF3Lt7gjcrZL5JzmR8JvzfMb4SGjUcWtBL+fkUjdwT81vsBvUyZMZCman6dwNxw==",
++      "cpu": [
++        "loong64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-loong64-musl": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-loong64-musl/-/rollup-linux-loong64-musl-4.69.3.tgz",
++      "integrity": "sha512-8w6fC76ChAodM1ZAEdpNlIkV7jq+HDHpa1xawVfOdwFsgWVWQkKcYa36bFlo58PWxfinMEuMWnyyWl4Ro3mjZA==",
++      "cpu": [
++        "loong64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-ppc64-gnu": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-ppc64-gnu/-/rollup-linux-ppc64-gnu-4.69.3.tgz",
++      "integrity": "sha512-5J/hPeDhQ8hZLRpmaNpzI5G4fT0qQQC47uj1dwCdJwd8/yk8v0aiZJ0V+Sw4HGiScgMBANKVZyrzedHqRCilIQ==",
++      "cpu": [
++        "ppc64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-ppc64-musl": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-ppc64-musl/-/rollup-linux-ppc64-musl-4.69.3.tgz",
++      "integrity": "sha512-MBOWof2RZbbM2gTUagZsEwmIUAesxvB2zxnX3Af4M69NVdqDvGEXGkV8zYfXjLoJjiU7J1mzDHABmXhz5jMlZQ==",
++      "cpu": [
++        "ppc64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-riscv64-gnu": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-riscv64-gnu/-/rollup-linux-riscv64-gnu-4.69.3.tgz",
++      "integrity": "sha512-pzpggub9hyhZ89uAcXORCg6loWFoQOoTFatNpcJuiCqRdQvQa1oK37eG+vnVdFbULAzIuRlMZu23l3433OZi1g==",
++      "cpu": [
++        "riscv64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-riscv64-musl": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-riscv64-musl/-/rollup-linux-riscv64-musl-4.69.3.tgz",
++      "integrity": "sha512-kUlaRxOwQKcdLSo2CrHpTVFZaKrrEONZz6yDmX2UUgzSsIUvNPGlgGEQ6mxBwCYWzIrXWtu0nILkYIc+5dZWDA==",
++      "cpu": [
++        "riscv64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-s390x-gnu": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-s390x-gnu/-/rollup-linux-s390x-gnu-4.69.3.tgz",
++      "integrity": "sha512-N/xL1PKN8D+CIX6/Mdnkr/T5FuZVzov5JbzQiGGaMlsVdPBi9If0qN8E91p3ex/JT9nCYKe9WNrKeml7xi87lg==",
++      "cpu": [
++        "s390x"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-x64-gnu": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-x64-gnu/-/rollup-linux-x64-gnu-4.69.3.tgz",
++      "integrity": "sha512-uBpTadP1uQZZvVe+AV4dsTwNfs1H92Ra231OcHW2PVOYdW83PS899Wr3bXGbJO5erxWVfiZ70oPnhCPJ5utL3A==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-linux-x64-musl": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-linux-x64-musl/-/rollup-linux-x64-musl-4.69.3.tgz",
++      "integrity": "sha512-4MWQvR0w9Ao4REGwJoFZxKKtU//Bd6vl0wIexJaG0EhxbrzMdIKotNkih+qJxlZjdJHf6/W3ETZ0CrEXeNTTcQ==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/@rollup/rollup-openbsd-x64": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-openbsd-x64/-/rollup-openbsd-x64-4.69.3.tgz",
++      "integrity": "sha512-GC5b98fZgnb4MD0GSO/7XFVK7z2m/geaVS4CATdb7QA1VetuXhQJxTdlJblk4uriCmS9oexARH2fVbWR+FQOLA==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "openbsd"
++      ]
++    },
++    "node_modules/@rollup/rollup-openharmony-arm64": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-openharmony-arm64/-/rollup-openharmony-arm64-4.69.3.tgz",
++      "integrity": "sha512-jrsZxYM1Zyr0QXuHVHoRGC6tvqakkr96Vvy2eM8HYqxtmlWpjITW7pCEzDkg/X/IjLuUdyGJ693E4WJ5NcUXxQ==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "openharmony"
++      ]
++    },
++    "node_modules/@rollup/rollup-win32-arm64-msvc": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-win32-arm64-msvc/-/rollup-win32-arm64-msvc-4.69.3.tgz",
++      "integrity": "sha512-SnAwiYVNy5lfxVL7BQhtg3UbrAvAhSSonI342A5JbrznG6t8VvvkCDyLRXypQsRBvxIBVDrelpgR9yDIAlwS4w==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ]
++    },
++    "node_modules/@rollup/rollup-win32-ia32-msvc": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-win32-ia32-msvc/-/rollup-win32-ia32-msvc-4.69.3.tgz",
++      "integrity": "sha512-85tt4vmTGSq04BsY0FKnYif4JHD2aR+MeoC1cUbdZkTvjOIYO3iHmPTpOf2nOympL6yZngvJjLmeoBzUsGUJmA==",
++      "cpu": [
++        "ia32"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ]
++    },
++    "node_modules/@rollup/rollup-win32-x64-gnu": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-win32-x64-gnu/-/rollup-win32-x64-gnu-4.69.3.tgz",
++      "integrity": "sha512-IpRuzCYcIfSNxcqHertICkJ7JSHM74TeN5lGleOE1jGK9dPphyIB2EfFud/8oZRrt3CVd3z10UIRzLJQflnVcg==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ]
++    },
++    "node_modules/@rollup/rollup-win32-x64-msvc": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.69.3.tgz",
++      "integrity": "sha512-dyv+ETPjCDTn03T5ZAnk+OvB+4+yg1onKgTb7jjv9LQ8KEwcvUkZmIPtNTdreULsKX0Amaod6C2W1iSFseTiwQ==",
++      "cpu": [
++        "x64"
++      ],
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "win32"
++      ]
++    },
++    "node_modules/@standard-schema/spec": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz",
++      "integrity": "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==",
++      "license": "MIT"
++    },
++    "node_modules/@types/chai": {
++      "version": "5.2.3",
++      "resolved": "https://registry.npmjs.org/@types/chai/-/chai-5.2.3.tgz",
++      "integrity": "sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/deep-eql": "*",
++        "assertion-error": "^2.0.1"
++      }
++    },
++    "node_modules/@types/deep-eql": {
++      "version": "4.0.2",
++      "resolved": "https://registry.npmjs.org/@types/deep-eql/-/deep-eql-4.0.2.tgz",
++      "integrity": "sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@types/estree": {
++      "version": "1.0.11",
++      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz",
++      "integrity": "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@types/node": {
++      "version": "26.6.11",
++      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.11.tgz",
++      "integrity": "sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "undici-types": "~8.9.0"
++      }
++    },
++    "node_modules/@types/react": {
++      "version": "19.3.3",
++      "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz",
++      "integrity": "sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "csstype": "^3.2.2"
++      }
++    },
++    "node_modules/@types/react-dom": {
++      "version": "19.3.0",
++      "resolved": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz",
++      "integrity": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==",
++      "dev": true,
++      "license": "MIT",
++      "peerDependencies": {
++        "@types/react": "^19.3.0"
++      }
++    },
++    "node_modules/@vercel/oidc": {
++      "version": "3.2.0",
++      "resolved": "https://registry.npmjs.org/@vercel/oidc/-/oidc-3.2.0.tgz",
++      "integrity": "sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">= 20"
++      }
++    },
++    "node_modules/@vitest/mocker": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/@vitest/mocker/-/mocker-5.1.2.tgz",
++      "integrity": "sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/trace-mapping": "0.3.31",
++        "@vitest/spy": "5.1.2",
++        "estree-walker": "^3.0.3",
++        "magic-string": "^1.4.5"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      },
++      "peerDependencies": {
++        "msw": "^2.4.9 || ^3.0.0",
++        "vite": "^6.0.0 || ^7.0.0 || ^8.0.0"
++      },
++      "peerDependenciesMeta": {
++        "msw": {
++          "optional": true
++        },
++        "vite": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/@vitest/spy": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/@vitest/spy/-/spy-5.1.2.tgz",
++      "integrity": "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==",
++      "dev": true,
++      "license": "MIT",
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      }
++    },
++    "node_modules/@workflow/serde": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/@workflow/serde/-/serde-4.1.0.tgz",
++      "integrity": "sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==",
++      "license": "Apache-2.0"
++    },
++    "node_modules/ai": {
++      "version": "7.1.0",
++      "resolved": "https://registry.npmjs.org/ai/-/ai-7.1.0.tgz",
++      "integrity": "sha512-eOTxGkv0zsvqbuBLIcK7kLSuVGo/adt2mLvI+H/TJD6kp0yGpKEeoK3X+Nx5CJZ149VXJ9eUO8kxgbOQsJrhGQ==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@ai-sdk/gateway": "4.0.162",
++        "@ai-sdk/provider": "4.0.40",
++        "@ai-sdk/provider-utils": "5.0.88"
++      },
++      "engines": {
++        "node": ">=22"
++      },
++      "peerDependencies": {
++        "zod": "^3.25.76 || ^4.1.8"
++      }
++    },
++    "node_modules/assertion-error": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/assertion-error/-/assertion-error-2.0.1.tgz",
++      "integrity": "sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=12"
++      }
++    },
++    "node_modules/chai": {
++      "version": "6.3.0",
++      "resolved": "https://registry.npmjs.org/chai/-/chai-6.3.0.tgz",
++      "integrity": "sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/csstype": {
++      "version": "3.2.4",
++      "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
++      "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/es-module-lexer": {
++      "version": "2.3.2",
++      "resolved": "https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-2.3.2.tgz",
++      "integrity": "sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/esbuild": {
++      "version": "0.28.2",
++      "resolved": "https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz",
++      "integrity": "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==",
++      "dev": true,
++      "hasInstallScript": true,
++      "license": "MIT",
++      "bin": {
++        "esbuild": "bin/esbuild"
++      },
++      "engines": {
++        "node": ">=18"
++      },
++      "optionalDependencies": {
++        "@esbuild/aix-ppc64": "0.28.2",
++        "@esbuild/android-arm": "0.28.2",
++        "@esbuild/android-arm64": "0.28.2",
++        "@esbuild/android-x64": "0.28.2",
++        "@esbuild/darwin-arm64": "0.28.2",
++        "@esbuild/darwin-x64": "0.28.2",
++        "@esbuild/freebsd-arm64": "0.28.2",
++        "@esbuild/freebsd-x64": "0.28.2",
++        "@esbuild/linux-arm": "0.28.2",
++        "@esbuild/linux-arm64": "0.28.2",
++        "@esbuild/linux-ia32": "0.28.2",
++        "@esbuild/linux-loong64": "0.28.2",
++        "@esbuild/linux-mips64el": "0.28.2",
++        "@esbuild/linux-ppc64": "0.28.2",
++        "@esbuild/linux-riscv64": "0.28.2",
++        "@esbuild/linux-s390x": "0.28.2",
++        "@esbuild/linux-x64": "0.28.2",
++        "@esbuild/netbsd-arm64": "0.28.2",
++        "@esbuild/netbsd-x64": "0.28.2",
++        "@esbuild/openbsd-arm64": "0.28.2",
++        "@esbuild/openbsd-x64": "0.28.2",
++        "@esbuild/openharmony-arm64": "0.28.2",
++        "@esbuild/sunos-x64": "0.28.2",
++        "@esbuild/win32-arm64": "0.28.2",
++        "@esbuild/win32-ia32": "0.28.2",
++        "@esbuild/win32-x64": "0.28.2"
++      }
++    },
++    "node_modules/estree-walker": {
++      "version": "3.0.3",
++      "resolved": "https://registry.npmjs.org/estree-walker/-/estree-walker-3.0.3.tgz",
++      "integrity": "sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/estree": "^1.0.0"
++      }
++    },
++    "node_modules/eventsource-parser": {
++      "version": "3.1.1",
++      "resolved": "https://registry.npmjs.org/eventsource-parser/-/eventsource-parser-3.1.1.tgz",
++      "integrity": "sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=18.0.0"
++      }
++    },
++    "node_modules/expect-type": {
++      "version": "1.4.0",
++      "resolved": "https://registry.npmjs.org/expect-type/-/expect-type-1.4.0.tgz",
++      "integrity": "sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=12.0.0"
++      }
++    },
++    "node_modules/fdir": {
++      "version": "6.5.0",
++      "resolved": "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz",
++      "integrity": "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=12.0.0"
++      },
++      "peerDependencies": {
++        "picomatch": "^3 || ^4"
++      },
++      "peerDependenciesMeta": {
++        "picomatch": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/fsevents": {
++      "version": "2.3.3",
++      "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
++      "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
++      "dev": true,
++      "hasInstallScript": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": "^8.16.0 || ^10.6.0 || >=11.0.0"
++      }
++    },
++    "node_modules/json-schema": {
++      "version": "0.4.0",
++      "resolved": "https://registry.npmjs.org/json-schema/-/json-schema-0.4.0.tgz",
++      "integrity": "sha512-es94M3nTIfsEPisRafak+HDLfHXnKBhV3vU5eqPcS3flIWqcxJWgXHXiey3YrpaNsanY5ei1VoYEbOzijuq9BA==",
++      "license": "(AFL-2.1 OR BSD-3-Clause)"
++    },
++    "node_modules/magic-string": {
++      "version": "1.4.5",
++      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz",
++      "integrity": "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@jridgewell/sourcemap-codec": "^1.6.0"
++      }
++    },
++    "node_modules/nanoid": {
++      "version": "3.3.20",
++      "resolved": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz",
++      "integrity": "sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/ai"
++        }
++      ],
++      "license": "MIT",
++      "bin": {
++        "nanoid": "bin/nanoid.cjs"
++      },
++      "engines": {
++        "node": "^10 || ^12 || ^13.7 || ^14 || >=15.0.1"
++      }
++    },
++    "node_modules/obug": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/obug/-/obug-3.0.0.tgz",
++      "integrity": "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==",
++      "dev": true,
++      "funding": [
++        "https://github.com/sponsors/sxzz",
++        "https://opencollective.com/debug"
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=12.20.0"
++      }
++    },
++    "node_modules/openai": {
++      "version": "7.69.0",
++      "resolved": "https://registry.npmjs.org/openai/-/openai-7.69.0.tgz",
++      "integrity": "sha512-zFuA6A69+xt/V+y2GKjDjT8hIX4Rtlem+uWvVoQQnbaUwOpWqh8dVwzF+P15ca4uG7mo73jCiSMkWEx1c2lYsg==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=22.0.0"
++      },
++      "peerDependencies": {
++        "@aws-sdk/credential-provider-node": ">=3.972.0 <4",
++        "@smithy/hash-node": ">=4.3.0 <5",
++        "@smithy/signature-v4": ">=5.4.0 <6",
++        "google-auth-library": ">=9.15.1 <12",
++        "undici": ">=5 <9",
++        "ws": "^8.21.0",
++        "zod": "^3.25 || ^4.0"
++      },
++      "peerDependenciesMeta": {
++        "@aws-sdk/credential-provider-node": {
++          "optional": true
++        },
++        "@smithy/hash-node": {
++          "optional": true
++        },
++        "@smithy/signature-v4": {
++          "optional": true
++        },
++        "google-auth-library": {
++          "optional": true
++        },
++        "undici": {
++          "optional": true
++        },
++        "ws": {
++          "optional": true
++        },
++        "zod": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/picocolors": {
++      "version": "1.1.1",
++      "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
++      "integrity": "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==",
++      "dev": true,
++      "license": "ISC"
++    },
++    "node_modules/picomatch": {
++      "version": "4.0.7",
++      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz",
++      "integrity": "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=12"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/jonschlinkert"
++      }
++    },
++    "node_modules/playwright": {
++      "version": "1.65.2",
++      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.65.2.tgz",
++      "integrity": "sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "playwright-core": "1.65.2"
++      },
++      "bin": {
++        "playwright": "cli.js"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/playwright-core": {
++      "version": "1.65.2",
++      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.2.tgz",
++      "integrity": "sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "bin": {
++        "playwright-core": "cli.js"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/postcss": {
++      "version": "8.5.34",
++      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz",
++      "integrity": "sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/postcss/"
++        },
++        {
++          "type": "tidelift",
++          "url": "https://tidelift.com/funding/github/npm/postcss"
++        },
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/ai"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "nanoid": "^3.3.20",
++        "picocolors": "^1.1.1",
++        "source-map-js": "^1.2.4"
++      },
++      "engines": {
++        "node": "^10 || ^12 || >=14"
++      }
++    },
++    "node_modules/react": {
++      "version": "19.3.1",
++      "resolved": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
++      "integrity": "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/react-dom": {
++      "version": "19.3.1",
++      "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz",
++      "integrity": "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==",
++      "license": "MIT",
++      "dependencies": {
++        "scheduler": "^0.28.0"
++      },
++      "peerDependencies": {
++        "react": "^19.3.1"
++      }
++    },
++    "node_modules/rollup": {
++      "version": "4.69.3",
++      "resolved": "https://registry.npmjs.org/rollup/-/rollup-4.69.3.tgz",
++      "integrity": "sha512-IvHhlznYBMqePMsPb0Z5QLJIweHo4L6gQb5XC1cfmRDMNLfnx3bCLzcepRQFjVi5jXer4areo5CjcqSvab5ftA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/estree": "^1.0.10"
++      },
++      "bin": {
++        "rollup": "dist/bin/rollup"
++      },
++      "engines": {
++        "node": ">=18.0.0",
++        "npm": ">=8.0.0"
++      },
++      "optionalDependencies": {
++        "@rollup/rollup-android-arm-eabi": "4.69.3",
++        "@rollup/rollup-android-arm64": "4.69.3",
++        "@rollup/rollup-android-x64": "4.69.3",
++        "@rollup/rollup-darwin-arm64": "4.69.3",
++        "@rollup/rollup-darwin-x64": "4.69.3",
++        "@rollup/rollup-freebsd-arm64": "4.69.3",
++        "@rollup/rollup-freebsd-x64": "4.69.3",
++        "@rollup/rollup-linux-arm-gnueabihf": "4.69.3",
++        "@rollup/rollup-linux-arm-musleabihf": "4.69.3",
++        "@rollup/rollup-linux-arm64-gnu": "4.69.3",
++        "@rollup/rollup-linux-arm64-musl": "4.69.3",
++        "@rollup/rollup-linux-loong64-gnu": "4.69.3",
++        "@rollup/rollup-linux-loong64-musl": "4.69.3",
++        "@rollup/rollup-linux-ppc64-gnu": "4.69.3",
++        "@rollup/rollup-linux-ppc64-musl": "4.69.3",
++        "@rollup/rollup-linux-riscv64-gnu": "4.69.3",
++        "@rollup/rollup-linux-riscv64-musl": "4.69.3",
++        "@rollup/rollup-linux-s390x-gnu": "4.69.3",
++        "@rollup/rollup-linux-x64-gnu": "4.69.3",
++        "@rollup/rollup-linux-x64-musl": "4.69.3",
++        "@rollup/rollup-openbsd-x64": "4.69.3",
++        "@rollup/rollup-openharmony-arm64": "4.69.3",
++        "@rollup/rollup-win32-arm64-msvc": "4.69.3",
++        "@rollup/rollup-win32-ia32-msvc": "4.69.3",
++        "@rollup/rollup-win32-x64-gnu": "4.69.3",
++        "@rollup/rollup-win32-x64-msvc": "4.69.3",
++        "fsevents": "~2.3.2"
++      }
++    },
++    "node_modules/scheduler": {
++      "version": "0.28.0",
++      "resolved": "https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz",
++      "integrity": "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==",
++      "license": "MIT"
++    },
++    "node_modules/source-map-js": {
++      "version": "1.3.0",
++      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
++      "integrity": "sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==",
++      "dev": true,
++      "license": "BSD-3-Clause",
++      "engines": {
++        "node": ">=6.0.0"
++      }
++    },
++    "node_modules/std-env": {
++      "version": "4.3.0",
++      "resolved": "https://registry.npmjs.org/std-env/-/std-env-4.3.0.tgz",
++      "integrity": "sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/tinybench": {
++      "version": "6.2.5",
++      "resolved": "https://registry.npmjs.org/tinybench/-/tinybench-6.2.5.tgz",
++      "integrity": "sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.0.0"
++      }
++    },
++    "node_modules/tinyexec": {
++      "version": "1.4.0",
++      "resolved": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.4.0.tgz",
++      "integrity": "sha512-PV6lIcJQh57aFeJDwx16JNHmgFRh5xguzallrDW1qe8nAghYgr5MKz2K5k7wEyV/ygZhdnIAP8+HZSarHPBCsg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/tinyglobby": {
++      "version": "0.2.17",
++      "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz",
++      "integrity": "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "fdir": "^6.5.0",
++        "picomatch": "^4.0.4"
++      },
++      "engines": {
++        "node": ">=12.0.0"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/SuperchupuDev"
++      }
++    },
++    "node_modules/typescript": {
++      "version": "5.9.3",
++      "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
++      "integrity": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "bin": {
++        "tsc": "bin/tsc",
++        "tsserver": "bin/tsserver"
++      },
++      "engines": {
++        "node": ">=14.17"
++      }
++    },
++    "node_modules/undici-types": {
++      "version": "8.9.0",
++      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
++      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/vite": {
++      "version": "7.3.8",
++      "resolved": "https://registry.npmjs.org/vite/-/vite-7.3.8.tgz",
++      "integrity": "sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "esbuild": "^0.27.0 || ^0.28.0",
++        "fdir": "^6.5.0",
++        "picomatch": "^4.0.3",
++        "postcss": "^8.5.6",
++        "rollup": "^4.43.0",
++        "tinyglobby": "^0.2.15"
++      },
++      "bin": {
++        "vite": "bin/vite.js"
++      },
++      "engines": {
++        "node": "^20.19.0 || >=22.12.0"
++      },
++      "funding": {
++        "url": "https://github.com/vitejs/vite?sponsor=1"
++      },
++      "optionalDependencies": {
++        "fsevents": "~2.3.3"
++      },
++      "peerDependencies": {
++        "@types/node": "^20.19.0 || >=22.12.0",
++        "jiti": ">=1.21.0",
++        "less": "^4.0.0",
++        "lightningcss": "^1.21.0",
++        "sass": "^1.70.0",
++        "sass-embedded": "^1.70.0",
++        "stylus": ">=0.54.8",
++        "sugarss": "^5.0.0",
++        "terser": "^5.16.0",
++        "tsx": "^4.8.1",
++        "yaml": "^2.4.2"
++      },
++      "peerDependenciesMeta": {
++        "@types/node": {
++          "optional": true
++        },
++        "jiti": {
++          "optional": true
++        },
++        "less": {
++          "optional": true
++        },
++        "lightningcss": {
++          "optional": true
++        },
++        "sass": {
++          "optional": true
++        },
++        "sass-embedded": {
++          "optional": true
++        },
++        "stylus": {
++          "optional": true
++        },
++        "sugarss": {
++          "optional": true
++        },
++        "terser": {
++          "optional": true
++        },
++        "tsx": {
++          "optional": true
++        },
++        "yaml": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/vitest": {
++      "version": "5.1.2",
++      "resolved": "https://registry.npmjs.org/vitest/-/vitest-5.1.2.tgz",
++      "integrity": "sha512-VIa2wXV208WraXUbzH+dQUrGcFpPuaiRA8HlhXS8R6/sy9cynw6OMqGj8fmAlH1hot7huTCtWUE14+FdXU3eLw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/chai": "^5.2.2",
++        "@vitest/mocker": "5.1.2",
++        "chai": "^6.3.0",
++        "es-module-lexer": "^2.3.2",
++        "expect-type": "^1.4.0",
++        "magic-string": "^1.4.5",
++        "obug": "^3.0.0",
++        "picomatch": "^4.0.7",
++        "std-env": "^4.3.0",
++        "tinybench": "^6.2.3",
++        "tinyexec": "^1.3.1",
++        "tinyglobby": "^0.2.17",
++        "why-is-node-running": "3.2.1"
++      },
++      "bin": {
++        "vitest": "vitest.mjs"
++      },
++      "engines": {
++        "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
++      },
++      "funding": {
++        "url": "https://opencollective.com/vitest"
++      },
++      "peerDependencies": {
++        "@edge-runtime/vm": "*",
++        "@opentelemetry/api": "^1.9.0",
++        "@types/node": "^22.0.0 || >=24.0.0",
++        "@vitest/browser-playwright": "5.1.2",
++        "@vitest/browser-preview": "5.1.2",
++        "@vitest/browser-webdriverio": "^5.0.0-beta.5 || >=5.0.0",
++        "@vitest/coverage-istanbul": "5.1.2",
++        "@vitest/coverage-v8": "5.1.2",
++        "@vitest/ui": "5.1.2",
++        "happy-dom": "*",
++        "jsdom": "*",
++        "vite": "^6.4.0 || ^7.0.0 || ^8.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@edge-runtime/vm": {
++          "optional": true
++        },
++        "@opentelemetry/api": {
++          "optional": true
++        },
++        "@types/node": {
++          "optional": true
++        },
++        "@vitest/browser-playwright": {
++          "optional": true
++        },
++        "@vitest/browser-preview": {
++          "optional": true
++        },
++        "@vitest/browser-webdriverio": {
++          "optional": true
++        },
++        "@vitest/coverage-istanbul": {
++          "optional": true
++        },
++        "@vitest/coverage-v8": {
++          "optional": true
++        },
++        "@vitest/ui": {
++          "optional": true
++        },
++        "happy-dom": {
++          "optional": true
++        },
++        "jsdom": {
++          "optional": true
++        },
++        "vite": {
++          "optional": false
++        }
++      }
++    },
++    "node_modules/why-is-node-running": {
++      "version": "3.2.1",
++      "resolved": "https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-3.2.1.tgz",
++      "integrity": "sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==",
++      "dev": true,
++      "license": "MIT",
++      "bin": {
++        "why-is-node-running": "cli.js"
++      },
++      "engines": {
++        "node": ">=20.11"
++      }
++    },
++    "node_modules/zod": {
++      "version": "4.6.7",
++      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",
++      "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==",
++      "license": "MIT",
++      "peer": true,
++      "funding": {
++        "url": "https://github.com/sponsors/colinhacks"
++      }
++    }
++  }
++}
+diff --git a/04_source/package.json b/04_source/package.json
+new file mode 100644
+index 0000000..2b5098c
+--- /dev/null
++++ b/04_source/package.json
+@@ -0,0 +1 @@
++{"dependencies":{"@ai-sdk/anthropic":"4.0.114","ai":"7.1.0","openai":"7.69.0","react":"19.3.1","react-dom":"19.3.1"},"description":"P040 ProviderContract — offline cross-provider structured-output contract testing (SPEC 1.0.0 FROZEN). No real model, no real API key, loopback-only.","devDependencies":{"@playwright/test":"1.65.2","@types/node":"26.6.11","@types/react":"19.3.3","@types/react-dom":"19.3.0","typescript":"5.9.3","vite":"7.3.8","vitest":"5.1.2"},"engines":{"node":">=24.0.0","npm":">=10.0.0"},"license":"MIT","name":"provider-contract","private":true,"scripts":{"build":"tsc -p tsconfig.json","test":"vitest run","typecheck":"tsc --noEmit -p tsconfig.json"},"type":"module","version":"0.1.0"}
+\ No newline at end of file
+diff --git a/04_source/playwright.config.ts b/04_source/playwright.config.ts
+new file mode 100644
+index 0000000..298bd1c
+--- /dev/null
++++ b/04_source/playwright.config.ts
+@@ -0,0 +1,17 @@
++import { defineConfig } from "@playwright/test";
++
++// P040 ProviderContract — Playwright config skeleton (T001).
++// E2E tests land in T010/T011. No browser binary is installed by T001;
++// `npx playwright install chromium` is a later-task step. Tests must only
++// ever target loopback (127.0.0.1) — never a real provider.
++export default defineConfig({
++  testDir: "./tests-e2e",
++  timeout: 30_000,
++  retries: 0,
++  workers: 1,
++  reporter: "list",
++  use: {
++    baseURL: "http://127.0.0.1:5173",
++    trace: "off",
++  },
++});
+diff --git a/04_source/src/index.ts b/04_source/src/index.ts
+new file mode 100644
+index 0000000..1bbd19f
+--- /dev/null
++++ b/04_source/src/index.ts
+@@ -0,0 +1,30 @@
++/**
++ * P040 ProviderContract — entry point (T001 skeleton).
++ *
++ * The real runners, oracle, CLI and UI land in T002–T010. This module only
++ * proves the TypeScript skeleton compiles under `strict: true` and exposes
++ * the frozen spec identity. No network access, no real model, no real key.
++ */
++
++export const PROVIDER_CONTRACT_VERSION = "1.0.0";
++export const PROJECT_ID = "P040";
++export const REPORT_SCHEMA_VERSION = "provider-contract.report/v1";
++export const FIXTURE_SCHEMA_VERSION = "provider-contract.fixture/v1";
++
++/** Adapters fixed by PROJECT_BOOK.md §3.1 — no others are in scope for MVP. */
++export const ADAPTER_IDS = [
++  "litellm-zai",
++  "vercel-ai-anthropic",
++  "openai-node",
++] as const;
++
++export type AdapterId = (typeof ADAPTER_IDS)[number];
++
++/** Structured-output modes fixed by PROJECT_BOOK.md §0.1.5. */
++export const OUTPUT_MODES = [
++  "json_schema",
++  "json_object",
++  "json_tool",
++] as const;
++
++export type OutputMode = (typeof OUTPUT_MODES)[number];
+diff --git a/04_source/tsconfig.json b/04_source/tsconfig.json
+new file mode 100644
+index 0000000..56b2522
+--- /dev/null
++++ b/04_source/tsconfig.json
+@@ -0,0 +1 @@
++{"compilerOptions":{"declaration":true,"esModuleInterop":true,"exactOptionalPropertyTypes":false,"forceConsistentCasingInFileNames":true,"isolatedModules":true,"lib":["ES2022","DOM","DOM.Iterable"],"module":"NodeNext","moduleResolution":"NodeNext","noUncheckedIndexedAccess":true,"outDir":"dist","resolveJsonModule":true,"rootDir":"src","skipLibCheck":true,"sourceMap":false,"strict":true,"target":"ES2022"},"exclude":["node_modules","dist"],"include":["src/**/*"]}
+\ No newline at end of file
+diff --git a/04_source/vite.config.ts b/04_source/vite.config.ts
+new file mode 100644
+index 0000000..a15fad0
+--- /dev/null
++++ b/04_source/vite.config.ts
+@@ -0,0 +1,7 @@
++import { defineConfig } from "vite";
++
++// P040 ProviderContract — Vite config skeleton (T001).
++// The React matrix UI lands in T010; until then this only proves the Vite
++// 7.x dependency resolves. The dev server, when added, must bind loopback
++// only (127.0.0.1) — never 0.0.0.0 (PROJECT_BOOK.md §12).
++export default defineConfig({});
+diff --git a/PROGRESS.md b/PROGRESS.md
+new file mode 100644
+index 0000000..c78ec05
+--- /dev/null
++++ b/PROGRESS.md
+@@ -0,0 +1,40 @@
++# P040 ProviderContract — PROGRESS
++
++- Project: P040 ProviderContract (SPEC 1.0.0 FROZEN, establishment GO 2026-11-29, conversation c/6b0c19b0-3c58-83ed-af81-fe0d34ea1c33)
++- Workdir: `/home/hatch/workspace/projects/P040-providercontract/` (absolute path)
++- Drive folder: `P040-providercontract` id `1_DhCpKiXB79zaLks506EcNXcnTb6abNd`
++- Plan: `~/workspace/verify/p040/IMPLEMENTATION_PLAN.md` (31,012 B, SHA-256 `0f75ea46af522d17095d17a028de519eb7b8a7a3280a42e6191d5b5036872f70`)
++- Book: `~/workspace/verify/p040/PROJECT_BOOK.md` (36,562 B, SHA-256 `210cde4043d7a9c809c302e4cb7d21b269cd5432f8fa58a25c214994c77d5fe2`)
++- Base commit: `5008e13` (INIT: spec files + directory skeleton)
++
++## Duplicate self-check (2026-12-04, before T001)
++
++Per the 2026-12-02 dispatch rule, checked for duplicates before starting work. This is a P-series construction project, not a bounty submission, so the applicable duplicate record is the factory dedup adjudication:
++
++- P040 vs P018 DualChannel: adjudicated GO at establishment (different mechanism — P018 tests tool-result → model-input delivery fidelity; P040 tests SDK structured-output intent → vendor HTTP request/response + error normalization). Recorded in FACTORY_INDEX.md P040 entry and PROJECT_BOOK.md §2.1.
++- P040 vs P039 SchemaWitness: CLEAR (P039 compares Schema acceptance sets; P040 checks vendor-adapter field passing). Recorded in FACTORY_INDEX.md P039 entry.
++- No bounty submission, no vulnerability-library entry, and no Gmail triage history exists for this construction project — nothing to check there; nothing withheld.
++- Conclusion: NO DUPLICATE. Proceed with T001–T014.
++
++## Environment notes (coordinator, 2026-12-04)
++
++- VM: Node v24.22.1, npm 10.9.4, Python 3.12.3, git 2.43.0, disk 65G free.
++- Memory is TIGHT (~152 MB free at start) — agents must build/test with limited parallelism and avoid heavy concurrent processes.
++- Reverse proxy (WorkBuddy) is ON as of 06:26 GMT Dec 4; model routing for agents: prefer reverse-proxy free models, fall back to bridge (8322) / Muse Spark.
++
++## Task log
++
++- [x] T001 环境盘点与工程骨架 (3h) — DONE 2026-12-04 ~06:40 GMT, commit <RESULT_COMMIT, see 03_tasks/handoffs/P040-T001/RESULT.md> (Node 24.22.1 / TS 5.9.3 / React 19.3.1 / Vite 7.3.8 / Vitest 5.1.2 / Playwright 1.65.2 / openai 7.69.0 / ai 7.1.0 / @ai-sdk/anthropic 4.0.114 / litellm 1.112.1; typecheck+build exit 0; bare `python` absent on host, exit 127 — python3/venv python 3.12.3 verified; evidence 03_tasks/handoffs/P040-T001/)
++- [ ] T002 S0 三 Adapter 本地捕获技术验证 (7h) — blocked on T001
++- [ ] T003 Canonical Contract 与 30 Fixtures (5h)
++- [ ] T004 OpenAI JavaScript Adapter (6h)
++- [ ] T005 Vercel AI Anthropic Adapter (7h)
++- [ ] T006 LiteLLM Z.AI Adapter (7h)
++- [ ] T007 响应归一化与错误分类 (5h)
++- [ ] T008 独立 Oracle 与 18 个变异 (7h)
++- [ ] T009 CLI / JSON / Markdown / Compare (5h)
++- [ ] T010 React 契约矩阵 UI (8h)
++- [ ] T011 集成、E2E、离线与性能验证 (6h)
++- [ ] T012 独立只读代码审查 (4h)
++- [ ] T013 修复与独立复审 (4h)
++- [ ] T014 冻结、发布包与交付清单 (6h)

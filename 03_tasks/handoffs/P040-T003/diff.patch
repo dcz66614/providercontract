@@ -1,0 +1,5636 @@
+diff --git a/00_control/DECISIONS.md b/00_control/DECISIONS.md
+new file mode 100644
+index 0000000..ea8bb25
+--- /dev/null
++++ b/00_control/DECISIONS.md
+@@ -0,0 +1,113 @@
++# P040 ProviderContract — Decisions (ADR log)
++
++Architectural / contract decisions. Each entry records the context, the
++decision, and the consequence. Fixture oracles that were disputed at
++freeze time were resolved here first — never by guessing in the Oracle
++(T008) or by editing a fixture silently.
++
++## ADR-001 — `litellm-zai` + `json_schema` is CONDITIONAL (2026-12-04, T003)
++
++- **Context:** PROJECT_BOOK.md §3.3 explicitly allows two contract
++  outcomes for Z.AI `json_schema`: "a supported tool fallback" or "an
++  explicit unsupported". S0 proved only that LiteLLM forwards
++  `response_format: json_object` intact; it did not run `json_schema`
++  against the Z.AI path, and the book's failure seed (LiteLLM #37720,
++  still Open) is about `response_format` being silently dropped.
++- **Decision:** All seven `litellm-zai` + `json_schema` fixtures declare
++  capability `CONDITIONAL` and carry the allowed resolutions in
++  `expected.reason`: `NATIVE_PASSTHROUGH` (response_format forwarded
++  intact), `EMULATED_TOOL_FALLBACK` (forced tool call),
++  `EXPLICIT_UNSUPPORTED` (clear provider/SDK error). Silent parameter
++  drop is not an allowed resolution and is always a
++  `CONTRACT_VIOLATION`.
++- **Consequence:** T006 records which resolution the pinned litellm
++  1.112.1 actually produces; T008 may only accept one of the three
++  listed resolutions. The golden contract records the primary wire shape
++  (response_format forwarded intact).
++
++## ADR-002 — No `anthropic-beta` header on the native Anthropic path in 4.0.114 (2026-12-04, T003)
++
++- **Context:** PROJECT_BOOK.md §6.6 lists "native 模式缺失 beta Header"
++  as a known mutation, which presumes the native path sends a
++  structured-outputs beta header. S0 observed the opposite for the
++  pinned SDK: `@ai-sdk/anthropic` 4.0.114 sent `anthropic-version:
++  2023-06-01` and NO `anthropic-beta` header on the native
++  `output_config.format.type=json_schema` path
++  (`07_evidence/s0/captures/vercel-ai-anthropic.json`).
++- **Decision:** The T003 golden asserts `anthropic-beta` ABSENT on the
++  native `json_schema` path and on the `jsonTool` path (the latter is
++  also the book §7.2 example's explicit rule, Vercel AI #11850 class).
++  The golden records the pinned SDK's observed wire behaviour; it does
++  not assert a header the SDK never sends.
++- **Consequence:** T008 must treat the book §6.6 "native missing beta
++  header" mutation as version-dependent for 4.0.114: if the header is
++  never sent, removing it is not a detectable mutation and the case is
++  N/A for this version, not a missed detection. If a later SDK version
++  starts sending the header, the golden is updated via ADR.
++
++## ADR-003 — Fixture schema extensions beyond plan §4.2 (2026-12-04, T003)
++
++- **Context:** Plan §4.2 `ContractFixture` is the contract, but two
++  things the book requires have no field there: book §7.1 says every
++  fixture has an `expected_verdict`, and book §3.3 / §7.1 require
++  unsupported / N/A combinations to be declared with their reason.
++  The book example (§7.2) also spells the response reference
++  `synthetic_response_id` (snake_case) while plan §4.2 spells it
++  `syntheticResponseId` (camelCase).
++- **Decision:** Two additive optional fields inside `expected`:
++  `reason` (required by the validator for CONDITIONAL /
++  EXPLICIT_UNSUPPORTED / NOT_APPLICABLE) and `expectedVerdict`
++  (`PASS` | `EXPECTED_UNSUPPORTED` | `NOT_APPLICABLE`, must agree with
++  `capability`). The field name is `syntheticResponseId` (plan §4.2
++  wins over the book example, per the T003 brief).
++- **Consequence:** `fixture-schema.ts` enforces all of the above; no
++  plan §4.2 field was renamed or removed.
++
++## D4 — `vercel-ai-anthropic` has no `json_object`-only mode (2026-12-04, T003)
++
++- The pinned AI SDK (`ai` 7.1.0 + `@ai-sdk/anthropic` 4.0.114) exposes
++  no `json_object`-only output mode for Anthropic: `generateText`
++  output is either a structured object (native `json_schema`) or
++  `jsonTool`. Both `json_object` fixtures for this adapter are therefore
++  `NOT_APPLICABLE` with an explicit reason and an empty assertion list,
++  and their golden contracts are `null`. This is a declared
++  non-capability, not a dropped combination.
++
++## D5 — `strict:true` for `vercel-ai-anthropic` is an open T005 question (2026-12-04, T003)
++
++- The pinned Anthropic native `output_config.format` carries no strict
++  wire field, so the strict slot for this adapter uses `strict:false`
++  (satisfiable with no strictness expressed). Whether `strict:true` is
++  silently dropped, explicitly rejected, or folded into the schema by
++  the pinned SDK is a T005 determination; no `strict:true` fixture is
++  asserted for this adapter in the frozen set of 30. Recorded here and
++  in `05_tests/fixtures/clean/PROVENANCE.md`, not silently dropped.
++
++## D6 — Golden `tools` / `tool_choice` shapes are predictions for T004–T006 to verify (2026-12-04, T003)
++
++- The `json_tool` golden bodies are written per the public provider API
++  shape (OpenAI-style function tools for `openai-node` /
++  `litellm-zai`; Anthropic `input_schema` tools for
++  `vercel-ai-anthropic`). T004–T006 verify each exact wire shape
++  against the pinned SDK and correct a mismatch via ADR — never by
++  editing a frozen fixture silently.
++
++## D7 — Fixture count is fixed at 30 (2026-12-04, T003)
++
++- 10 per adapter: 4 request-mapping (basic schema, nested schema,
++  strict true/false, mode switch), 3 response (structured text, tool
++  arguments, JSON object), 3 boundary (refusal, incomplete, Provider
++  Error / explicit unsupported). `npm run test:fixtures` fails the suite
++  if the count, the per-adapter split, or any fixture's validation
++  fails. No fixture is deleted, re-oracled, or reclassified to get
++  green.
++
++## D8 — Fixture validation suite lives under `src/core/` (2026-12-04, T003)
++
++- `tsconfig.json` sets `rootDir: src`, so a test file outside `src/`
++  would not be covered by `npm run typecheck` and would break
++  `npm run build`. The `test:fixtures` vitest suite therefore lives at
++  `04_source/src/core/fixture-validation.test.ts` (typechecked, and
++  runnable by both `npm run test:fixtures` and `npm test`). It reads the
++  fixture JSONs from `05_tests/` by absolute path, so the fixtures
++  themselves stay in the plan's `05_tests/` layout.
+diff --git a/04_source/package.json b/04_source/package.json
+index 30c050b..0d911be 100644
+--- a/04_source/package.json
++++ b/04_source/package.json
+@@ -1 +1 @@
+-{"dependencies":{"@ai-sdk/anthropic":"4.0.114","ai":"7.1.0","openai":"7.69.0","react":"19.3.1","react-dom":"19.3.1"},"description":"P040 ProviderContract — offline cross-provider structured-output contract testing (SPEC 1.0.0 FROZEN). No real model, no real API key, loopback-only.","devDependencies":{"@playwright/test":"1.65.2","@types/node":"26.6.11","@types/react":"19.3.3","@types/react-dom":"19.3.0","typescript":"5.9.3","vite":"7.3.8","vitest":"5.1.2"},"engines":{"node":">=24.0.0","npm":">=10.0.0"},"license":"MIT","name":"provider-contract","private":true,"scripts":{"build":"tsc -p tsconfig.json","test":"vitest run","typecheck":"tsc --noEmit -p tsconfig.json","verify:s0":"node scripts/verify-s0.mjs"},"type":"module","version":"0.1.0"}
+\ No newline at end of file
++{"dependencies":{"@ai-sdk/anthropic":"4.0.114","ai":"7.1.0","openai":"7.69.0","react":"19.3.1","react-dom":"19.3.1"},"description":"P040 ProviderContract — offline cross-provider structured-output contract testing (SPEC 1.0.0 FROZEN). No real model, no real API key, loopback-only.","devDependencies":{"@playwright/test":"1.65.2","@types/node":"26.6.11","@types/react":"19.3.3","@types/react-dom":"19.3.0","typescript":"5.9.3","vite":"7.3.8","vitest":"5.1.2"},"engines":{"node":">=24.0.0","npm":">=10.0.0"},"license":"MIT","name":"provider-contract","private":true,"scripts":{"build":"tsc -p tsconfig.json","test":"vitest run","test:fixtures":"vitest run src/core/fixture-validation.test.ts","typecheck":"tsc --noEmit -p tsconfig.json","verify:s0":"node scripts/verify-s0.mjs"},"type":"module","version":"0.1.0"}
+\ No newline at end of file
+diff --git a/04_source/src/core/fixture-schema.ts b/04_source/src/core/fixture-schema.ts
+new file mode 100644
+index 0000000..40acf94
+--- /dev/null
++++ b/04_source/src/core/fixture-schema.ts
+@@ -0,0 +1,577 @@
++/**
++ * P040 ProviderContract — fixture schema + validator (T003).
++ *
++ * Freezes the `ContractFixture` contract (IMPLEMENTATION_PLAN.md §4.2)
++ * and validates every clean fixture structurally, including the frozen
++ * capability profile from `core/types.ts`. The validator is deliberately
++ * hand-written and dependency-free: it must run in `npm run test:fixtures`
++ * with no new packages.
++ *
++ * Two extensions beyond plan §4.2, both additive and documented in
++ * 00_control/DECISIONS.md (ADR-003):
++ * - `expected.reason`: free-text reason, REQUIRED for
++ *   EXPLICIT_UNSUPPORTED / CONDITIONAL / NOT_APPLICABLE fixtures so an
++ *   unsupported combination is never silently declared.
++ * - `expected.expectedVerdict`: the clean-fixture outcome
++ *   (PASS | EXPECTED_UNSUPPORTED | NOT_APPLICABLE), matching
++ *   PROJECT_BOOK.md §7.1 ("each fixture has ... expected_verdict").
++ *   It must agree with `expected.capability` (see validation rules).
++ * The book example (§7.2) spells the response reference
++ * `synthetic_response_id` (snake_case); the plan §4.2 interface spells
++ * it `syntheticResponseId` (camelCase). The plan is the contract, so
++ * camelCase is enforced here.
++ *
++ * Validation rules enforced here (structural only — wire behaviour is
++ * the oracle's job in T008):
++ * 1. `schema_version` is exactly `provider-contract.fixture/v1`.
++ * 2. `fixture_id` is unique (checked by the loader) and matches
++ *    `^[A-Z0-9]+(-[A-Z0-9]+)*$`.
++ * 3. `adapter_id` / `mode` are in the frozen sets; `model_profile` is
++ *    the frozen profile for that adapter.
++ * 4. `intent.schema` uses only the §6.4 keyword subset (checked
++ *    recursively through `properties` / `items`).
++ * 5. `json_schema` mode requires `intent.schema`; `json_object` mode
++ *    forbids it (a JSON-syntax-only request carries no schema).
++ * 6. `expected.capability` is in the frozen capability profile for
++ *    that adapter × mode.
++ * 7. CONDITIONAL / EXPLICIT_UNSUPPORTED / NOT_APPLICABLE fixtures must
++ *    carry `expected.reason`.
++ * 8. `expected.expectedVerdict` agrees with the capability:
++ *    NOT_APPLICABLE → NOT_APPLICABLE, EXPLICIT_UNSUPPORTED →
++ *    EXPECTED_UNSUPPORTED, anything else → PASS.
++ * 9. NOT_APPLICABLE fixtures carry no request assertions (no request
++ *    is ever made); every other fixture carries at least one.
++ * 10. Every request assertion is well-formed for its kind.
++ * 11. `expected.responseClass` is one of the §6.5 classes.
++ */
++
++import { readFileSync, readdirSync } from "node:fs";
++import { join } from "node:path";
++
++import {
++  ADAPTER_IDS,
++  CAPABILITY_KINDS,
++  CAPABILITY_PROFILE,
++  FIXTURE_SCHEMA_VERSION,
++  GOLDEN_SCHEMA_VERSION,
++  MODEL_PROFILES,
++  OUTPUT_MODES,
++  RESPONSE_CLASSES,
++  SUPPORTED_SCHEMA_KEYWORDS,
++} from "./types.js";
++import type {
++  AdapterId,
++  CapabilityKind,
++  ExpectedVerdict,
++  GoldenFile,
++  OutputMode,
++  RequestAssertion,
++  ResponseClass,
++} from "./types.js";
++
++/** The fixture contract (IMPLEMENTATION_PLAN.md §4.2 + ADR-003 extensions). */
++export interface ContractFixture {
++  schema_version: "provider-contract.fixture/v1";
++  fixture_id: string;
++  adapter_id: AdapterId;
++  mode: OutputMode;
++  model_profile: string;
++  intent: {
++    schemaName?: string;
++    schema?: Record<string, unknown>;
++    strict?: boolean;
++  };
++  expected: {
++    capability: CapabilityKind;
++    /** Required for CONDITIONAL / EXPLICIT_UNSUPPORTED / NOT_APPLICABLE. */
++    reason?: string;
++    requestAssertions: RequestAssertion[];
++    responseClass: ResponseClass;
++    /** Clean-fixture outcome; must agree with `capability` (rule 8). */
++    expectedVerdict: ExpectedVerdict;
++  };
++  syntheticResponseId: string;
++}
++
++export interface ValidationResult {
++  ok: boolean;
++  errors: string[];
++}
++
++const FIXTURE_ID_PATTERN = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
++
++const ASSERTION_KINDS: ReadonlySet<string> = new Set([
++  "method-equals",
++  "path-equals",
++  "body-path-equals",
++  "body-path-deep-equals",
++  "body-path-exists",
++  "body-path-absent",
++  "header-present",
++  "header-absent",
++]);
++
++function isRecord(value: unknown): value is Record<string, unknown> {
++  return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++
++function isNonEmptyString(value: unknown): value is string {
++  return typeof value === "string" && value.length > 0;
++}
++
++/**
++ * Recursively check a JSON Schema value against the §6.4 subset.
++ * `path` is only used for readable error messages.
++ */
++export function validateSchemaSubset(
++  schema: unknown,
++  path: string,
++  errors: string[],
++): void {
++  if (!isRecord(schema)) {
++    errors.push(`${path}: schema must be an object`);
++    return;
++  }
++  for (const key of Object.keys(schema)) {
++    if (
++      !(SUPPORTED_SCHEMA_KEYWORDS as readonly string[]).includes(key)
++    ) {
++      errors.push(
++        `${path}.${key}: keyword "${key}" is outside the frozen JSON Schema subset (§6.4); ` +
++          `unsupported keywords must surface as UNSUPPORTED_SCHEMA_KEYWORD, never be silently dropped`,
++      );
++    }
++  }
++  const properties = schema["properties"];
++  if (isRecord(properties)) {
++    for (const [name, sub] of Object.entries(properties)) {
++      validateSchemaSubset(sub, `${path}.properties.${name}`, errors);
++    }
++  } else if (properties !== undefined) {
++    errors.push(`${path}.properties: must be an object`);
++  }
++  if (schema["items"] !== undefined) {
++    validateSchemaSubset(schema["items"], `${path}.items`, errors);
++  }
++  if (schema["required"] !== undefined) {
++    const required = schema["required"];
++    if (
++      !Array.isArray(required) ||
++      required.some((entry) => typeof entry !== "string")
++    ) {
++      errors.push(`${path}.required: must be an array of strings`);
++    }
++  }
++}
++
++function validateAssertion(
++  assertion: unknown,
++  index: number,
++  errors: string[],
++): void {
++  const where = `expected.requestAssertions[${index}]`;
++  if (!isRecord(assertion)) {
++    errors.push(`${where}: assertion must be an object`);
++    return;
++  }
++  const kind = assertion["kind"];
++  if (typeof kind !== "string" || !ASSERTION_KINDS.has(kind)) {
++    errors.push(
++      `${where}.kind: must be one of ${[...ASSERTION_KINDS].join(", ")}`,
++    );
++    return;
++  }
++  const needsPath = [
++    "body-path-equals",
++    "body-path-deep-equals",
++    "body-path-exists",
++    "body-path-absent",
++    "header-present",
++    "header-absent",
++  ].includes(kind);
++  if (needsPath) {
++    const path = assertion["path"];
++    if (!isNonEmptyString(path)) {
++      errors.push(`${where}.path: required for kind "${kind}"`);
++    } else if (kind.startsWith("body-path") && !path.startsWith("$.")) {
++      errors.push(
++        `${where}.path: body paths must start with "$." (got "${path}")`,
++      );
++    } else if (
++      kind.startsWith("header-") &&
++      (path !== path.toLowerCase() || path.includes(" "))
++    ) {
++      errors.push(
++        `${where}.path: header names must be lower-cased with no spaces (got "${path}")`,
++      );
++    }
++  }
++  const needsValue = [
++    "method-equals",
++    "path-equals",
++    "body-path-equals",
++    "body-path-deep-equals",
++    "header-present",
++  ].includes(kind);
++  if (needsValue && assertion["value"] === undefined) {
++    errors.push(`${where}.value: required for kind "${kind}"`);
++  }
++  if (
++    assertion["note"] !== undefined &&
++    typeof assertion["note"] !== "string"
++  ) {
++    errors.push(`${where}.note: must be a string`);
++  }
++}
++
++/** Validate one parsed fixture value. Returns every structural error found. */
++export function validateContractFixture(value: unknown): ValidationResult {
++  const errors: string[] = [];
++  if (!isRecord(value)) {
++    return { ok: false, errors: ["fixture: must be a JSON object"] };
++  }
++
++  if (value["schema_version"] !== FIXTURE_SCHEMA_VERSION) {
++    errors.push(
++      `schema_version: must be "${FIXTURE_SCHEMA_VERSION}" (got ${JSON.stringify(value["schema_version"])})`,
++    );
++  }
++
++  const fixtureId = value["fixture_id"];
++  if (!isNonEmptyString(fixtureId)) {
++    errors.push("fixture_id: must be a non-empty string");
++  } else if (!FIXTURE_ID_PATTERN.test(fixtureId)) {
++    errors.push(
++      `fixture_id: "${fixtureId}" must match ${FIXTURE_ID_PATTERN.source}`,
++    );
++  }
++
++  const adapterId = value["adapter_id"];
++  if (
++    typeof adapterId !== "string" ||
++    !(ADAPTER_IDS as readonly string[]).includes(adapterId)
++  ) {
++    errors.push(
++      `adapter_id: must be one of ${ADAPTER_IDS.join(", ")} (got ${JSON.stringify(adapterId)})`,
++    );
++  }
++
++  const mode = value["mode"];
++  if (
++    typeof mode !== "string" ||
++    !(OUTPUT_MODES as readonly string[]).includes(mode)
++  ) {
++    errors.push(
++      `mode: must be one of ${OUTPUT_MODES.join(", ")} (got ${JSON.stringify(mode)})`,
++    );
++  }
++
++  if (
++    typeof adapterId === "string" &&
++    (ADAPTER_IDS as readonly string[]).includes(adapterId)
++  ) {
++    const expectedProfile =
++      MODEL_PROFILES[adapterId as AdapterId];
++    if (value["model_profile"] !== expectedProfile) {
++      errors.push(
++        `model_profile: must be "${expectedProfile}" for adapter "${adapterId}" (got ${JSON.stringify(value["model_profile"])})`,
++      );
++    }
++  } else if (!isNonEmptyString(value["model_profile"])) {
++    errors.push("model_profile: must be a non-empty string");
++  }
++
++  const intent = value["intent"];
++  if (!isRecord(intent)) {
++    errors.push("intent: must be an object");
++  } else {
++    if (
++      intent["schemaName"] !== undefined &&
++      !isNonEmptyString(intent["schemaName"])
++    ) {
++      errors.push("intent.schemaName: must be a non-empty string");
++    }
++    if (intent["strict"] !== undefined && typeof intent["strict"] !== "boolean") {
++      errors.push("intent.strict: must be a boolean");
++    }
++    if (intent["schema"] !== undefined) {
++      validateSchemaSubset(intent["schema"], "intent.schema", errors);
++    }
++    if (mode === "json_schema" && intent["schema"] === undefined) {
++      errors.push(
++        "intent.schema: required for mode json_schema (a schema request without a schema)",
++      );
++    }
++    if (mode === "json_object" && intent["schema"] !== undefined) {
++      errors.push(
++        "intent.schema: must be absent for mode json_object (JSON syntax only, no schema)",
++      );
++    }
++  }
++
++  const expected = value["expected"];
++  if (!isRecord(expected)) {
++    errors.push("expected: must be an object");
++  } else {
++    const capability = expected["capability"];
++    if (
++      typeof capability !== "string" ||
++      !(CAPABILITY_KINDS as readonly string[]).includes(capability)
++    ) {
++      errors.push(
++        `expected.capability: must be one of ${CAPABILITY_KINDS.join(", ")} (got ${JSON.stringify(capability)})`,
++      );
++    } else if (
++      typeof adapterId === "string" &&
++      (ADAPTER_IDS as readonly string[]).includes(adapterId) &&
++      typeof mode === "string" &&
++      (OUTPUT_MODES as readonly string[]).includes(mode)
++    ) {
++      const allowed =
++        CAPABILITY_PROFILE[adapterId as AdapterId][mode as OutputMode];
++      if (!(allowed as readonly string[]).includes(capability)) {
++        errors.push(
++          `expected.capability: "${capability}" is not in the frozen capability profile for ` +
++            `${adapterId} × ${mode} (allowed: ${allowed.join(", ")})`,
++        );
++      }
++    }
++
++    if (
++      (capability === "CONDITIONAL" ||
++        capability === "EXPLICIT_UNSUPPORTED" ||
++        capability === "NOT_APPLICABLE") &&
++      !isNonEmptyString(expected["reason"])
++    ) {
++      errors.push(
++        `expected.reason: required when capability is "${capability}" — unsupported / conditional combinations must be declared with their reason, never silently dropped`,
++      );
++    }
++
++    const assertions = expected["requestAssertions"];
++    if (!Array.isArray(assertions)) {
++      errors.push("expected.requestAssertions: must be an array");
++    } else {
++      if (capability === "NOT_APPLICABLE" && assertions.length > 0) {
++        errors.push(
++          "expected.requestAssertions: must be empty when capability is NOT_APPLICABLE (no request is ever made)",
++        );
++      }
++      if (capability !== "NOT_APPLICABLE" && assertions.length === 0) {
++        errors.push(
++          "expected.requestAssertions: must not be empty unless capability is NOT_APPLICABLE",
++        );
++      }
++      assertions.forEach((assertion, index) => {
++        validateAssertion(assertion, index, errors);
++      });
++    }
++
++    const responseClass = expected["responseClass"];
++    if (
++      typeof responseClass !== "string" ||
++      !(RESPONSE_CLASSES as readonly string[]).includes(responseClass)
++    ) {
++      errors.push(
++        `expected.responseClass: must be one of ${RESPONSE_CLASSES.join(", ")} (got ${JSON.stringify(responseClass)})`,
++      );
++    }
++
++    const expectedVerdict = expected["expectedVerdict"];
++    const verdictByCapability: Record<string, ExpectedVerdict> = {
++      NOT_APPLICABLE: "NOT_APPLICABLE",
++      EXPLICIT_UNSUPPORTED: "EXPECTED_UNSUPPORTED",
++    };
++    if (
++      typeof expectedVerdict !== "string" ||
++      !["PASS", "EXPECTED_UNSUPPORTED", "NOT_APPLICABLE"].includes(
++        expectedVerdict,
++      )
++    ) {
++      errors.push(
++        `expected.expectedVerdict: must be PASS | EXPECTED_UNSUPPORTED | NOT_APPLICABLE (got ${JSON.stringify(expectedVerdict)})`,
++      );
++    } else if (typeof capability === "string") {
++      const requiredVerdict =
++        verdictByCapability[capability] ?? "PASS";
++      if (expectedVerdict !== requiredVerdict) {
++        errors.push(
++          `expected.expectedVerdict: capability "${capability}" requires verdict "${requiredVerdict}" (got "${expectedVerdict}")`,
++        );
++      }
++    }
++  }
++
++  if (!isNonEmptyString(value["syntheticResponseId"])) {
++    errors.push("syntheticResponseId: must be a non-empty string");
++  }
++
++  return { ok: errors.length === 0, errors };
++}
++
++/** Validate one parsed golden file value (structure only; cross-checks live in the test). */
++export function validateGoldenFile(value: unknown): ValidationResult {
++  const errors: string[] = [];
++  if (!isRecord(value)) {
++    return { ok: false, errors: ["golden file: must be a JSON object"] };
++  }
++  if (value["schema_version"] !== GOLDEN_SCHEMA_VERSION) {
++    errors.push(
++      `schema_version: must be "${GOLDEN_SCHEMA_VERSION}" (got ${JSON.stringify(value["schema_version"])})`,
++    );
++  }
++  const adapterId = value["adapter_id"];
++  if (
++    typeof adapterId !== "string" ||
++    !(ADAPTER_IDS as readonly string[]).includes(adapterId)
++  ) {
++    errors.push(
++      `adapter_id: must be one of ${ADAPTER_IDS.join(", ")} (got ${JSON.stringify(adapterId)})`,
++    );
++  } else if (value["model_profile"] !== MODEL_PROFILES[adapterId as AdapterId]) {
++    errors.push(
++      `model_profile: must be "${MODEL_PROFILES[adapterId as AdapterId]}" for adapter "${adapterId}"`,
++    );
++  }
++  const sdk = value["sdk"];
++  if (
++    !isRecord(sdk) ||
++    !isNonEmptyString(sdk["name"]) ||
++    !isNonEmptyString(sdk["version"])
++  ) {
++    errors.push("sdk: must be an object with non-empty name and version");
++  }
++  const responses = value["syntheticResponses"];
++  if (!isRecord(responses) || Object.keys(responses).length === 0) {
++    errors.push("syntheticResponses: must be a non-empty object");
++  } else {
++    for (const [id, response] of Object.entries(responses)) {
++      if (!isRecord(response)) {
++        errors.push(`syntheticResponses.${id}: must be an object`);
++        continue;
++      }
++      const status = response["status"];
++      if (
++        typeof status !== "number" ||
++        !Number.isInteger(status) ||
++        status < 100 ||
++        status > 599
++      ) {
++        errors.push(`syntheticResponses.${id}.status: must be an HTTP status code`);
++      }
++      if (!isRecord(response["body"])) {
++        errors.push(`syntheticResponses.${id}.body: must be an object`);
++      }
++    }
++  }
++  const contracts = value["contracts"];
++  if (!isRecord(contracts) || Object.keys(contracts).length === 0) {
++    errors.push("contracts: must be a non-empty object");
++  } else {
++    for (const [fixtureId, contract] of Object.entries(contracts)) {
++      if (contract === null) {
++        continue; // NOT_APPLICABLE fixture: no request is ever made.
++      }
++      if (!isRecord(contract)) {
++        errors.push(`contracts.${fixtureId}: must be an object or null`);
++        continue;
++      }
++      if (!isNonEmptyString(contract["method"])) {
++        errors.push(`contracts.${fixtureId}.method: must be a non-empty string`);
++      }
++      if (
++        !isNonEmptyString(contract["path"]) ||
++        !(contract["path"] as string).startsWith("/")
++      ) {
++        errors.push(`contracts.${fixtureId}.path: must start with "/"`);
++      }
++      if (!isRecord(contract["body"])) {
++        errors.push(`contracts.${fixtureId}.body: must be an object`);
++      }
++      if (contract["headers"] !== undefined) {
++        const headers = contract["headers"];
++        if (!isRecord(headers)) {
++          errors.push(`contracts.${fixtureId}.headers: must be an object`);
++        } else {
++          for (const name of Object.keys(headers)) {
++            if (name !== name.toLowerCase() || typeof headers[name] !== "string") {
++              errors.push(
++                `contracts.${fixtureId}.headers.${name}: names must be lower-cased, values strings`,
++              );
++            }
++          }
++        }
++      }
++      if (contract["absentHeaders"] !== undefined) {
++        const absent = contract["absentHeaders"];
++        if (
++          !Array.isArray(absent) ||
++          absent.some((name) => typeof name !== "string")
++        ) {
++          errors.push(`contracts.${fixtureId}.absentHeaders: must be an array of strings`);
++        }
++      }
++    }
++  }
++  return { ok: errors.length === 0, errors };
++}
++
++export interface LoadedFixtures {
++  fixtures: ContractFixture[];
++  /** Fixture ids that failed validation, with their errors. */
++  failures: Array<{ fixtureId: string; errors: string[] }>;
++}
++
++/**
++ * Load and validate every `*.json` fixture in a directory.
++ * Duplicate `fixture_id`s are a failure, not a warning: the count is
++ * fixed at 30 and ids must be unique (PROJECT_BOOK.md §7.1).
++ */
++export function loadCleanFixtures(directory: string): LoadedFixtures {
++  const files = readdirSync(directory)
++    .filter((name) => name.endsWith(".json"))
++    .sort();
++  const fixtures: ContractFixture[] = [];
++  const failures: LoadedFixtures["failures"] = [];
++  const seenIds = new Set<string>();
++  for (const file of files) {
++    const raw = readFileSync(join(directory, file), "utf-8");
++    let parsed: unknown;
++    try {
++      parsed = JSON.parse(raw) as unknown;
++    } catch (error) {
++      failures.push({
++        fixtureId: file,
++        errors: [`${file}: invalid JSON (${(error as Error).message})`],
++      });
++      continue;
++    }
++    const result = validateContractFixture(parsed);
++    const id =
++      isRecord(parsed) && typeof parsed["fixture_id"] === "string"
++        ? parsed["fixture_id"]
++        : file;
++    if (seenIds.has(id)) {
++      result.errors.push(`fixture_id: "${id}" is duplicated`);
++    }
++    seenIds.add(id);
++    if (!result.ok) {
++      failures.push({ fixtureId: id, errors: result.errors });
++      continue;
++    }
++    fixtures.push(parsed as ContractFixture);
++  }
++  return { fixtures, failures };
++}
++
++/** Load and validate one golden file. Throws on unreadable JSON. */
++export function loadGoldenFile(path: string): {
++  golden: GoldenFile;
++  result: ValidationResult;
++} {
++  const parsed = JSON.parse(readFileSync(path, "utf-8")) as unknown;
++  return {
++    golden: parsed as GoldenFile,
++    result: validateGoldenFile(parsed),
++  };
++}
+diff --git a/04_source/src/core/fixture-validation.test.ts b/04_source/src/core/fixture-validation.test.ts
+new file mode 100644
+index 0000000..d42c0fd
+--- /dev/null
++++ b/04_source/src/core/fixture-validation.test.ts
+@@ -0,0 +1,355 @@
++/**
++ * P040 ProviderContract — clean-fixture validation suite (T003).
++ *
++ * This is the `npm run test:fixtures` acceptance gate: it loads all 30
++ * clean fixtures from disk, validates each against the frozen fixture
++ * schema and capability profile, checks the fixed per-adapter split
++ * (10/10/10), cross-checks the golden contracts and the synthetic
++ * responses they reference, and verifies the provenance record covers
++ * every fixture. It also unit-tests the validator itself so a future
++ * schema regression cannot silently pass a bad fixture.
++ *
++ * The count is FIXED at 30 (PROJECT_BOOK.md §7.1): a fixture that fails
++ * validation fails this suite. Fixtures are never deleted, re-oracled
++ * or reclassified to get green — a disputed oracle goes through an ADR.
++ */
++
++import { readFileSync } from "node:fs";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++
++import { describe, expect, it } from "vitest";
++
++import {
++  loadCleanFixtures,
++  loadGoldenFile,
++  validateContractFixture,
++  validateGoldenFile,
++} from "./fixture-schema.js";
++import type { ContractFixture } from "./fixture-schema.js";
++import { ADAPTER_IDS } from "./types.js";
++import type { AdapterId } from "./types.js";
++
++const HERE = dirname(fileURLToPath(import.meta.url));
++const PROJECT_ROOT = join(HERE, "..", "..", "..");
++const CLEAN_DIR = join(PROJECT_ROOT, "05_tests", "fixtures", "clean");
++const GOLDEN_DIR = join(PROJECT_ROOT, "05_tests", "golden");
++const PROVENANCE_MD = join(CLEAN_DIR, "PROVENANCE.md");
++
++function baseFixture(): Record<string, unknown> {
++  return {
++    schema_version: "provider-contract.fixture/v1",
++    fixture_id: "OPENAI-JSONSCHEMA-BASIC-01",
++    adapter_id: "openai-node",
++    mode: "json_schema",
++    model_profile: "gpt-4o-mini",
++    intent: {
++      schemaName: "answer",
++      schema: {
++        type: "object",
++        properties: { answer: { type: "string" } },
++        required: ["answer"],
++        additionalProperties: false,
++      },
++      strict: true,
++    },
++    expected: {
++      capability: "NATIVE",
++      requestAssertions: [
++        {
++          kind: "body-path-equals",
++          path: "$.response_format.type",
++          value: "json_schema",
++        },
++      ],
++      responseClass: "STRUCTURED_TEXT",
++      expectedVerdict: "PASS",
++    },
++    syntheticResponseId: "OPENAI-STRUCTURED-TEXT-01",
++  };
++}
++
++describe("clean fixtures (30 fixed)", () => {
++  const { fixtures, failures } = loadCleanFixtures(CLEAN_DIR);
++
++  it("loads exactly 30 fixtures with zero validation failures", () => {
++    expect(failures).toEqual([]);
++    expect(fixtures).toHaveLength(30);
++  });
++
++  it("has unique fixture ids", () => {
++    const ids = fixtures.map((f) => f.fixture_id);
++    expect(new Set(ids).size).toBe(ids.length);
++  });
++
++  it("splits 10 / 10 / 10 across the three adapters", () => {
++    for (const adapter of ADAPTER_IDS) {
++      const count = fixtures.filter((f) => f.adapter_id === adapter).length;
++      expect(count, `adapter ${adapter}`).toBe(10);
++    }
++  });
++
++  it("covers 4 request-mapping / 3 response / 3 boundary per adapter", () => {
++    // Mode split per adapter: 7 json_schema, 2 json_object, 1 json_tool.
++    // Response-class split per adapter: STRUCTURED_TEXT x4 (the three
++    // request-mapping fixtures plus the structured-text response fixture
++    // all run against the structured-text synthetic response),
++    // TOOL_ARGUMENTS x1, JSON_OBJECT_TEXT x2, REFUSAL x1, INCOMPLETE x1,
++    // and exactly one of PROVIDER_ERROR / EXPLICIT_UNSUPPORTED x1.
++    for (const adapter of ADAPTER_IDS) {
++      const mine = fixtures.filter((f) => f.adapter_id === adapter);
++      const byMode = new Map<string, number>();
++      const byClass = new Map<string, number>();
++      for (const f of mine) {
++        byMode.set(f.mode, (byMode.get(f.mode) ?? 0) + 1);
++        byClass.set(
++          f.expected.responseClass,
++          (byClass.get(f.expected.responseClass) ?? 0) + 1,
++        );
++      }
++      expect(byMode.get("json_schema"), `${adapter} json_schema`).toBe(7);
++      expect(byMode.get("json_object"), `${adapter} json_object`).toBe(2);
++      expect(byMode.get("json_tool"), `${adapter} json_tool`).toBe(1);
++      expect(byClass.get("STRUCTURED_TEXT"), `${adapter} STRUCTURED_TEXT`).toBe(4);
++      expect(byClass.get("TOOL_ARGUMENTS"), `${adapter} TOOL_ARGUMENTS`).toBe(1);
++      expect(byClass.get("JSON_OBJECT_TEXT"), `${adapter} JSON_OBJECT_TEXT`).toBe(2);
++      expect(byClass.get("REFUSAL"), `${adapter} REFUSAL`).toBe(1);
++      expect(byClass.get("INCOMPLETE"), `${adapter} INCOMPLETE`).toBe(1);
++      expect(
++        (byClass.get("PROVIDER_ERROR") ?? 0) +
++          (byClass.get("EXPLICIT_UNSUPPORTED") ?? 0),
++        `${adapter} boundary error class`,
++      ).toBe(1);
++    }
++  });
++
++  it("matches the frozen per-adapter capability distribution", () => {
++    const expected: Record<AdapterId, Record<string, number>> = {
++      "openai-node": { NATIVE: 9, EMULATED_TOOL: 1 },
++      "vercel-ai-anthropic": { NATIVE: 7, EMULATED_TOOL: 1, NOT_APPLICABLE: 2 },
++      "litellm-zai": { CONDITIONAL: 7, NATIVE: 2, EMULATED_TOOL: 1 },
++    };
++    for (const adapter of ADAPTER_IDS) {
++      const mine = fixtures.filter((f) => f.adapter_id === adapter);
++      const byCapability = new Map<string, number>();
++      for (const f of mine) {
++        byCapability.set(
++          f.expected.capability,
++          (byCapability.get(f.expected.capability) ?? 0) + 1,
++        );
++      }
++      expect(
++        Object.fromEntries(byCapability),
++        `adapter ${adapter} capabilities`,
++      ).toEqual(expected[adapter]);
++    }
++  });
++
++  it("records provenance for every fixture", () => {
++    const provenance = readFileSync(PROVENANCE_MD, "utf-8");
++    for (const f of fixtures) {
++      expect(
++        provenance.includes(f.fixture_id),
++        `PROVENANCE.md must list ${f.fixture_id}`,
++      ).toBe(true);
++      expect(
++        provenance.includes(f.syntheticResponseId),
++        `PROVENANCE.md must list response ${f.syntheticResponseId} for ${f.fixture_id}`,
++      ).toBe(true);
++    }
++  });
++});
++
++describe("golden contracts", () => {
++  const { fixtures } = loadCleanFixtures(CLEAN_DIR);
++
++  it.each(ADAPTER_IDS)("golden file for %s validates and covers its fixtures", (adapter) => {
++    const { golden, result } = loadGoldenFile(join(GOLDEN_DIR, `${adapter}.json`));
++    expect(result.errors).toEqual([]);
++    expect(result.ok).toBe(true);
++
++    const mine = fixtures.filter((f) => f.adapter_id === adapter);
++    const contractIds = Object.keys(golden.contracts).sort();
++    const fixtureIds = mine.map((f) => f.fixture_id).sort();
++    expect(contractIds, `${adapter} golden contract ids`).toEqual(fixtureIds);
++
++    for (const f of mine) {
++      // Every referenced synthetic response must exist in this adapter's golden.
++      expect(
++        Object.prototype.hasOwnProperty.call(
++          golden.syntheticResponses,
++          f.syntheticResponseId,
++        ),
++        `${f.fixture_id} references missing response ${f.syntheticResponseId}`,
++      ).toBe(true);
++      // Null golden contract <=> NOT_APPLICABLE fixture, nothing else.
++      const contract = golden.contracts[f.fixture_id];
++      if (f.expected.capability === "NOT_APPLICABLE") {
++        expect(contract, `${f.fixture_id} must have a null golden contract`).toBeNull();
++      } else {
++        expect(contract, `${f.fixture_id} must have a golden contract`).not.toBeNull();
++      }
++    }
++  });
++});
++
++describe("fixture validator (unit)", () => {
++  const cases: Array<{
++    name: string;
++    mutate: (f: Record<string, unknown>) => void;
++    mustMatch: RegExp;
++  }> = [
++    {
++      name: "rejects a wrong schema_version",
++      mutate: (f) => {
++        f["schema_version"] = "provider-contract.fixture/v2";
++      },
++      mustMatch: /schema_version/,
++    },
++    {
++      name: "rejects an unknown adapter",
++      mutate: (f) => {
++        f["adapter_id"] = "acme-llm";
++      },
++      mustMatch: /adapter_id/,
++    },
++    {
++      name: "rejects a model_profile that is not the frozen one for the adapter",
++      mutate: (f) => {
++        f["model_profile"] = "gpt-4o";
++      },
++      mustMatch: /model_profile/,
++    },
++    {
++      name: "rejects json_schema mode without a schema",
++      mutate: (f) => {
++        (f["intent"] as Record<string, unknown>)["schema"] = undefined;
++        delete (f["intent"] as Record<string, unknown>)["schema"];
++      },
++      mustMatch: /intent\.schema: required/,
++    },
++    {
++      name: "rejects json_object mode carrying a schema",
++      mutate: (f) => {
++        f["mode"] = "json_object";
++      },
++      mustMatch: /intent\.schema: must be absent/,
++    },
++    {
++      name: "rejects a schema keyword outside the §6.4 subset",
++      mutate: (f) => {
++        const intent = f["intent"] as Record<string, unknown>;
++        const schema = intent["schema"] as Record<string, unknown>;
++        schema["$ref"] = "#/$defs/answer";
++      },
++      mustMatch: /outside the frozen JSON Schema subset/,
++    },
++    {
++      name: "rejects a capability outside the frozen profile for the adapter × mode",
++      mutate: (f) => {
++        f["adapter_id"] = "vercel-ai-anthropic";
++        f["model_profile"] = "claude-sonnet-4-5-20250929";
++        f["mode"] = "json_object";
++        (f["expected"] as Record<string, unknown>)["capability"] = "NATIVE";
++      },
++      mustMatch: /not in the frozen capability profile/,
++    },
++    {
++      name: "rejects CONDITIONAL without a reason",
++      mutate: (f) => {
++        (f["expected"] as Record<string, unknown>)["capability"] = "CONDITIONAL";
++      },
++      mustMatch: /expected\.reason: required/,
++    },
++    {
++      name: "rejects NOT_APPLICABLE carrying request assertions",
++      mutate: (f) => {
++        (f["expected"] as Record<string, unknown>)["capability"] =
++          "NOT_APPLICABLE";
++        (f["expected"] as Record<string, unknown>)["expectedVerdict"] =
++          "NOT_APPLICABLE";
++        (f["expected"] as Record<string, unknown>)["reason"] =
++          "adapter does not expose this mode";
++      },
++      mustMatch: /must be empty when capability is NOT_APPLICABLE/,
++    },
++    {
++      name: "rejects a verdict that disagrees with the capability",
++      mutate: (f) => {
++        (f["expected"] as Record<string, unknown>)["expectedVerdict"] =
++          "EXPECTED_UNSUPPORTED";
++      },
++      mustMatch: /expected\.expectedVerdict: capability "NATIVE" requires verdict "PASS"/,
++    },
++    {
++      name: "rejects an unknown assertion kind",
++      mutate: (f) => {
++        (f["expected"] as Record<string, unknown>)["requestAssertions"] = [
++          { kind: "body-magic-equals", path: "$.model", value: "gpt-4o-mini" },
++        ];
++      },
++      mustMatch: /requestAssertions\[0\]\.kind/,
++    },
++    {
++      name: "rejects an unknown response class",
++      mutate: (f) => {
++        (f["expected"] as Record<string, unknown>)["responseClass"] = "MAYBE_OK";
++      },
++      mustMatch: /expected\.responseClass/,
++    },
++    {
++      name: "rejects a missing syntheticResponseId",
++      mutate: (f) => {
++        delete f["syntheticResponseId"];
++      },
++      mustMatch: /syntheticResponseId/,
++    },
++    {
++      name: "accepts the untouched base fixture",
++      mutate: () => {
++        // No mutation: control case.
++      },
++      mustMatch: /^(?!.*)$/,
++    },
++  ];
++
++  it.each(cases)("$name", ({ mutate, mustMatch }) => {
++    const candidate = baseFixture();
++    mutate(candidate);
++    const result = validateContractFixture(candidate);
++    if (mustMatch.source === "^(?!.*)$") {
++      expect(result.errors).toEqual([]);
++      expect(result.ok).toBe(true);
++    } else {
++      expect(result.ok).toBe(false);
++      expect(result.errors.join("\n")).toMatch(mustMatch);
++    }
++  });
++
++  it("rejects a golden file with the wrong schema version", () => {
++    const result = validateGoldenFile({
++      schema_version: "provider-contract.golden/v2",
++      adapter_id: "openai-node",
++      sdk: { name: "openai", version: "7.69.0" },
++      model_profile: "gpt-4o-mini",
++      syntheticResponses: {
++        "X-01": { status: 200, body: {} },
++      },
++      contracts: {},
++    });
++    expect(result.ok).toBe(false);
++    expect(result.errors.join("\n")).toMatch(/schema_version/);
++  });
++
++  it("loads a fixture typed as ContractFixture without losing fields", () => {
++    const { fixtures } = loadCleanFixtures(CLEAN_DIR);
++    const found = fixtures.find(
++      (f: ContractFixture) => f.fixture_id === "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
++    );
++    expect(found).toBeDefined();
++    expect(found?.adapter_id).toBe("vercel-ai-anthropic");
++    expect(found?.mode).toBe("json_tool");
++    expect(found?.expected.capability).toBe("EMULATED_TOOL");
++    expect(found?.expected.responseClass).toBe("TOOL_ARGUMENTS");
++  });
++});
+diff --git a/04_source/src/core/types.ts b/04_source/src/core/types.ts
+new file mode 100644
+index 0000000..27d61d4
+--- /dev/null
++++ b/04_source/src/core/types.ts
+@@ -0,0 +1,332 @@
++/**
++ * P040 ProviderContract — canonical contract types (T003).
++ *
++ * Frozen by T003 against PROJECT_BOOK.md 1.0.0 (§3–§7) and
++ * IMPLEMENTATION_PLAN.md §4.2–§4.4. These types are the single source of
++ * truth for intent, capability, fixture, golden-contract and report
++ * shapes. Later tasks (T004–T006 adapters, T008 oracle) must use them as
++ * given; any change needs an ADR and a re-run of `npm run test:fixtures`.
++ *
++ * Grounding notes (see 00_control/DECISIONS.md ADR-001 / ADR-002):
++ * - `litellm-zai` + `json_schema` is CONDITIONAL: the book (§3.3) allows
++ *   either a supported tool fallback or an explicit unsupported outcome.
++ *   The three allowed resolutions are recorded on the fixture, never
++ *   guessed by the oracle.
++ * - `vercel-ai-anthropic` has no `json_object`-only output mode in the
++ *   pinned SDKs (`ai` 7.1.0 + `@ai-sdk/anthropic` 4.0.114): those
++ *   combinations are NOT_APPLICABLE, declared explicitly.
++ * - The pinned Anthropic provider sent NO `anthropic-beta` header on the
++ *   native `json_schema` path in S0; the golden asserts its absence.
++ *
++ * No real model, no real API key, no egress. All data synthetic.
++ */
++
++/** Spec identity — also re-exported from `src/index.ts`. */
++export const SPEC_VERSION = "1.0.0";
++export const PROJECT_ID = "P040";
++export const FIXTURE_SCHEMA_VERSION = "provider-contract.fixture/v1";
++export const GOLDEN_SCHEMA_VERSION = "provider-contract.golden/v1";
++export const REPORT_SCHEMA_VERSION = "provider-contract.report/v1";
++
++/** Adapters fixed by PROJECT_BOOK.md §3.1 — no others are in scope for MVP. */
++export const ADAPTER_IDS = [
++  "litellm-zai",
++  "vercel-ai-anthropic",
++  "openai-node",
++] as const;
++
++export type AdapterId = (typeof ADAPTER_IDS)[number];
++
++/** Structured-output modes fixed by PROJECT_BOOK.md §0.1.5. */
++export const OUTPUT_MODES = [
++  "json_schema",
++  "json_object",
++  "json_tool",
++] as const;
++
++export type OutputMode = (typeof OUTPUT_MODES)[number];
++
++/**
++ * Capability kinds (PROJECT_BOOK.md §3.3, §6.1).
++ * - NATIVE: the adapter maps the intent to the provider's native
++ *   structured-output mechanism.
++ * - EMULATED_TOOL: the intent is carried by a forced tool call.
++ * - EXPLICIT_UNSUPPORTED: the adapter/provider refuses the mode with a
++ *   clear error.
++ * - CONDITIONAL: more than one of the above is a legitimate outcome and
++ *   the fixture must name the allowed resolutions (never guessed).
++ * - NOT_APPLICABLE: the adapter does not expose this mode at all.
++ */
++export const CAPABILITY_KINDS = [
++  "NATIVE",
++  "EMULATED_TOOL",
++  "EXPLICIT_UNSUPPORTED",
++  "CONDITIONAL",
++  "NOT_APPLICABLE",
++] as const;
++
++export type CapabilityKind = (typeof CAPABILITY_KINDS)[number];
++
++/**
++ * Frozen capability profile: the allowed `expected.capability` values for
++ * every adapter × mode. `fixture-schema.ts` enforces this table, so a
++ * fixture can never silently claim a capability the profile forbids.
++ *
++ * - openai-node: all three modes are native OpenAI Chat Completions
++ *   mechanisms (`json_tool` is a forced function call, hence
++ *   EMULATED_TOOL by the book's definition of the mode).
++ * - vercel-ai-anthropic: native `output_config.format` for `json_schema`;
++ *   `jsonTool` fallback for `json_tool`; no `json_object`-only mode is
++ *   exposed by the pinned AI SDK, so it is NOT_APPLICABLE.
++ * - litellm-zai: `json_object` passes `response_format` through intact
++ *   (observed in S0); `json_tool` is a forced tool call; `json_schema`
++ *   is CONDITIONAL per ADR-001 (book §3.3 allows a supported tool
++ *   fallback or an explicit unsupported outcome; silent drop is a
++ *   CONTRACT_VIOLATION in every case).
++ */
++export const CAPABILITY_PROFILE: Record<
++  AdapterId,
++  Record<OutputMode, readonly CapabilityKind[]>
++> = {
++  "openai-node": {
++    json_schema: ["NATIVE"],
++    json_object: ["NATIVE"],
++    json_tool: ["EMULATED_TOOL"],
++  },
++  "vercel-ai-anthropic": {
++    json_schema: ["NATIVE"],
++    json_object: ["NOT_APPLICABLE"],
++    json_tool: ["EMULATED_TOOL"],
++  },
++  "litellm-zai": {
++    json_schema: ["CONDITIONAL"],
++    json_object: ["NATIVE"],
++    json_tool: ["EMULATED_TOOL"],
++  },
++} as const;
++
++/**
++ * Allowed resolutions of the CONDITIONAL `litellm-zai` + `json_schema`
++ * capability (ADR-001). A fixture with capability CONDITIONAL must list
++ * its allowed resolutions in `expected.reason`; the oracle (T008) may
++ * only accept one of them. Silent parameter drop is not listed here and
++ * is always a CONTRACT_VIOLATION.
++ */
++export const LITELLM_JSON_SCHEMA_ALLOWED_RESOLUTIONS = [
++  "NATIVE_PASSTHROUGH",
++  "EMULATED_TOOL_FALLBACK",
++  "EXPLICIT_UNSUPPORTED",
++] as const;
++
++export type LitellmJsonSchemaResolution =
++  (typeof LITELLM_JSON_SCHEMA_ALLOWED_RESOLUTIONS)[number];
++
++/** Test model identifiers (PROJECT_BOOK.md §3.2). Synthetic request fields only. */
++export const MODEL_PROFILES: Record<AdapterId, string> = {
++  "litellm-zai": "zai/glm-5.3",
++  "vercel-ai-anthropic": "claude-sonnet-4-5-20250929",
++  "openai-node": "gpt-4o-mini",
++};
++
++/**
++ * The single synthetic user prompt every adapter run uses for fixture
++ * calls, so golden request bodies are comparable across adapters.
++ * T004–T006 must send exactly this prompt for fixture runs.
++ */
++export const SYNTHETIC_USER_PROMPT = "Answer with JSON.";
++
++/** Unified structured-output intent (PROJECT_BOOK.md §6.1). */
++export interface StructuredOutputIntent {
++  intentId: string;
++  mode: OutputMode;
++  schemaName?: string;
++  schema?: Record<string, unknown>;
++  strict?: boolean;
++  description?: string;
++  /** Test model identifier; a request field only, never sent to a real service. */
++  modelProfile: string;
++}
++
++/**
++ * JSON Schema subset supported by MVP fixtures (PROJECT_BOOK.md §6.4).
++ * Any other keyword must surface as UNSUPPORTED_SCHEMA_KEYWORD, never be
++ * silently dropped or claimed as supported.
++ */
++export const SUPPORTED_SCHEMA_KEYWORDS = [
++  "type",
++  "properties",
++  "required",
++  "additionalProperties",
++  "items",
++  "enum",
++  "minimum",
++  "maximum",
++  "minLength",
++  "maxLength",
++  "minItems",
++  "maxItems",
++  "title",
++  "description",
++] as const;
++
++export type SupportedSchemaKeyword =
++  (typeof SUPPORTED_SCHEMA_KEYWORDS)[number];
++
++/** Response / error classes (PROJECT_BOOK.md §6.5). */
++export const RESPONSE_CLASSES = [
++  "STRUCTURED_TEXT",
++  "JSON_OBJECT_TEXT",
++  "TOOL_ARGUMENTS",
++  "REFUSAL",
++  "INCOMPLETE",
++  "PROVIDER_ERROR",
++  "EXPLICIT_UNSUPPORTED",
++  "ADAPTER_PARSE_ERROR",
++  "HARNESS_ERROR",
++] as const;
++
++export type ResponseClass = (typeof RESPONSE_CLASSES)[number];
++
++/**
++ * One request assertion. Assertions are the machine-readable form of the
++ * adapter-specific golden contract (PROJECT_BOOK.md §6.3): the oracle
++ * (T008) evaluates them against the captured wire request, never by
++ * comparing vendor bodies to each other.
++ *
++ * - method-equals / path-equals: exact HTTP method / path.
++ * - body-path-equals: strict (`===`, type-sensitive) equality at a
++ *   JSON path (`$.response_format.type`).
++ * - body-path-deep-equals: deep equality at a JSON path (objects are
++ *   compared key-order-insensitively, arrays order-sensitively).
++ * - body-path-exists / body-path-absent: presence / absence at a path.
++ * - header-present: header present (name lower-cased) with this exact
++ *   value; header names are case-insensitive, values are strict.
++ * - header-absent: header must not be sent at all.
++ */
++export type RequestAssertionKind =
++  | "method-equals"
++  | "path-equals"
++  | "body-path-equals"
++  | "body-path-deep-equals"
++  | "body-path-exists"
++  | "body-path-absent"
++  | "header-present"
++  | "header-absent";
++
++export interface RequestAssertion {
++  kind: RequestAssertionKind;
++  /** JSON path (`$.a.b`) for body kinds; lower-cased header name for header kinds. */
++  path?: string;
++  /** Expected value. Required for *-equals and header-present. */
++  value?: unknown;
++  /** Why this assertion exists (free text, kept with the fixture). */
++  note?: string;
++}
++
++/** Expected clean-fixture outcome. Clean fixtures never expect a failure verdict. */
++export type ExpectedVerdict = "PASS" | "EXPECTED_UNSUPPORTED" | "NOT_APPLICABLE";
++
++/** Verdicts the oracle may assign (PROJECT_BOOK.md §5.2). */
++export type FixtureVerdict =
++  | "PASS"
++  | "CONTRACT_VIOLATION"
++  | "EXPECTED_UNSUPPORTED"
++  | "NOT_APPLICABLE"
++  | "HARNESS_ERROR"
++  | "INCONCLUSIVE";
++
++/** Real SDK observation (PROJECT_BOOK.md §6.2). */
++export interface WireObservation {
++  adapterId: string;
++  fixtureId: string;
++  method: string;
++  path: string;
++  /** Allowlisted header values only; credential headers are never stored. */
++  headers: Record<string, string>;
++  requestBody: unknown;
++  responseStatus: number;
++  responseBody: unknown;
++  normalizedResult?: unknown;
++  normalizedError?: {
++    category: string;
++    code?: string;
++    messageClass?: string;
++  };
++}
++
++/** One oracle finding (IMPLEMENTATION_PLAN.md §4.3). */
++export type DiffKind = "MISSING" | "UNEXPECTED" | "VALUE_CHANGED" | "TYPE_CHANGED";
++
++export interface Finding {
++  code: string;
++  path: string;
++  kind: DiffKind;
++  expected: string;
++  actual: string | null;
++  fixture_id: string;
++  adapter_id: string;
++}
++
++/** Report schema `provider-contract.report/v1` (PROJECT_BOOK.md §7.3–§7.4). */
++export interface ProviderContractReport {
++  schema_version: "provider-contract.report/v1";
++  run_id: string;
++  generatedAtUtc: string;
++  status: FixtureVerdict;
++  adapter: {
++    id: AdapterId;
++    sdk_version: string;
++  };
++  fixture_id: string;
++  findings: Finding[];
++  /** Verdict counts across the whole run; per-fixture reports carry a single entry. */
++  summary?: {
++    total: number;
++    pass: number;
++    contractViolation: number;
++    expectedUnsupported: number;
++    notApplicable: number;
++    harnessError: number;
++    inconclusive: number;
++  };
++}
++
++/** One synthetic provider response, as served by the loopback mock. */
++export interface SyntheticResponse {
++  status: number;
++  /** Response headers the mock sends (synthetic only, no credentials). */
++  headers?: Record<string, string>;
++  body: Record<string, unknown>;
++}
++
++/**
++ * Expected wire request for one fixture, as frozen in `05_tests/golden/`.
++ * `null` means the fixture is NOT_APPLICABLE (no request is ever made);
++ * the reason lives on the fixture's `expected.reason`.
++ */
++export interface GoldenRequestContract {
++  method: string;
++  path: string;
++  /** Headers expected present, with exact values (names lower-cased). */
++  headers?: Record<string, string>;
++  /** Headers expected absent. */
++  absentHeaders?: string[];
++  /** Expected JSON request body (key order ignored, array order kept). */
++  body: Record<string, unknown>;
++  notes?: string;
++}
++
++/** Golden file for one adapter (`05_tests/golden/<adapter>.json`). */
++export interface GoldenFile {
++  schema_version: "provider-contract.golden/v1";
++  adapter_id: AdapterId;
++  sdk: {
++    name: string;
++    version: string;
++  };
++  model_profile: string;
++  /** Synthetic responses keyed by the `syntheticResponseId` fixtures reference. */
++  syntheticResponses: Record<string, SyntheticResponse>;
++  /** Expected wire request per fixture id; `null` for NOT_APPLICABLE fixtures. */
++  contracts: Record<string, GoldenRequestContract | null>;
++}
+diff --git a/04_source/src/index.ts b/04_source/src/index.ts
+index 1bbd19f..4985d04 100644
+--- a/04_source/src/index.ts
++++ b/04_source/src/index.ts
+@@ -11,20 +11,14 @@ export const PROJECT_ID = "P040";
+ export const REPORT_SCHEMA_VERSION = "provider-contract.report/v1";
+ export const FIXTURE_SCHEMA_VERSION = "provider-contract.fixture/v1";
+ 
+-/** Adapters fixed by PROJECT_BOOK.md §3.1 — no others are in scope for MVP. */
+-export const ADAPTER_IDS = [
+-  "litellm-zai",
+-  "vercel-ai-anthropic",
+-  "openai-node",
+-] as const;
+-
+-export type AdapterId = (typeof ADAPTER_IDS)[number];
+-
+-/** Structured-output modes fixed by PROJECT_BOOK.md §0.1.5. */
+-export const OUTPUT_MODES = [
+-  "json_schema",
+-  "json_object",
+-  "json_tool",
+-] as const;
+-
+-export type OutputMode = (typeof OUTPUT_MODES)[number];
++/**
++ * Canonical identity / intent / capability types live in
++ * `src/core/types.ts` (frozen by T003). Re-exported here so there is
++ * exactly one definition of each.
++ */
++export {
++  ADAPTER_IDS,
++  OUTPUT_MODES,
++  SPEC_VERSION,
++} from "./core/types.js";
++export type { AdapterId, OutputMode } from "./core/types.js";
+diff --git a/05_tests/fixtures/clean/PROVENANCE.md b/05_tests/fixtures/clean/PROVENANCE.md
+new file mode 100644
+index 0000000..da1f72c
+--- /dev/null
++++ b/05_tests/fixtures/clean/PROVENANCE.md
+@@ -0,0 +1,71 @@
++# P040-T003 — Clean Fixture Provenance (30 fixtures)
++
++Per-fixture provenance: source, oracle, response fixture, expected verdict.
++Fixture JSONs are the machine-readable record; this file is the human-readable
++index. Every `fixture_id` below appears in exactly one JSON file under this
++directory, and every `syntheticResponseId` resolves in that adapter's golden
++file (`05_tests/golden/<adapter>.json`). The `npm run test:fixtures` suite
++cross-checks both directions. All data synthetic; no real model, key or egress.
++
++| Fixture | Adapter | Mode | Capability | Response class | Synthetic response | Expected verdict | Source | Oracle |
++|---|---|---|---|---|---|---|---|---|
++| ANTHROPIC-BOUNDARY-INCOMPLETE-01 | vercel-ai-anthropic | json_schema | NATIVE | INCOMPLETE | ANTHROPIC-INCOMPLETE-01 | PASS | Book §7.1 (3 boundary per adapter); §6.5 error fallback (HTTP 400/429/500, refusal, incomplete) | golden/vercel-ai-anthropic.json contracts[ANTHROPIC-BOUNDARY-INCOMPLETE-01] + 7 request assertion(s) |
++| ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01 | vercel-ai-anthropic | json_schema | NATIVE | PROVIDER_ERROR | ANTHROPIC-PROVIDER-ERROR-429-01 | PASS | Book §7.1 (3 boundary per adapter); §6.5 error fallback (HTTP 400/429/500, refusal, incomplete); 429 envelope mapping per Book §6.5 | golden/vercel-ai-anthropic.json contracts[ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01] + 7 request assertion(s) |
++| ANTHROPIC-BOUNDARY-REFUSAL-01 | vercel-ai-anthropic | json_schema | NATIVE | REFUSAL | ANTHROPIC-REFUSAL-01 | PASS | Book §7.1 (3 boundary per adapter); §6.5 error fallback (HTTP 400/429/500, refusal, incomplete) | golden/vercel-ai-anthropic.json contracts[ANTHROPIC-BOUNDARY-REFUSAL-01] + 7 request assertion(s) |
++| ANTHROPIC-JSONSCHEMA-BASIC-01 | vercel-ai-anthropic | json_schema | NATIVE | STRUCTURED_TEXT | ANTHROPIC-STRUCTURED-TEXT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/vercel-ai-anthropic.json contracts[ANTHROPIC-JSONSCHEMA-BASIC-01] + 7 request assertion(s) |
++| ANTHROPIC-JSONSCHEMA-NESTED-01 | vercel-ai-anthropic | json_schema | NATIVE | STRUCTURED_TEXT | ANTHROPIC-STRUCTURED-TEXT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/vercel-ai-anthropic.json contracts[ANTHROPIC-JSONSCHEMA-NESTED-01] + 7 request assertion(s) |
++| ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01 | vercel-ai-anthropic | json_schema | NATIVE | STRUCTURED_TEXT | ANTHROPIC-STRUCTURED-TEXT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/vercel-ai-anthropic.json contracts[ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01] + 7 request assertion(s) |
++| ANTHROPIC-JSONTOOL-HEADER-NEG-01 | vercel-ai-anthropic | json_tool | EMULATED_TOOL | TOOL_ARGUMENTS | ANTHROPIC-TOOL-RESPONSE-01 | PASS | Book §7.1 (3 response per adapter); §6.5 response classes; synthetic response in 05_tests/golden/<adapter>.json; failure seed Vercel AI #11850 (Book §1.4, closed by PR #11851); fixture id and header rule verbatim from Book §7.2 example | golden/vercel-ai-anthropic.json contracts[ANTHROPIC-JSONTOOL-HEADER-NEG-01] + 9 request assertion(s) |
++| ANTHROPIC-MODE-SWITCH-01 | vercel-ai-anthropic | json_object | NOT_APPLICABLE | JSON_OBJECT_TEXT | ANTHROPIC-JSON-OBJECT-01 | NOT_APPLICABLE | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/vercel-ai-anthropic.json contracts[ANTHROPIC-MODE-SWITCH-01] + 0 request assertion(s); no request is made (null golden contract) |
++| ANTHROPIC-RESPONSE-JSON-OBJECT-01 | vercel-ai-anthropic | json_object | NOT_APPLICABLE | JSON_OBJECT_TEXT | ANTHROPIC-JSON-OBJECT-01 | NOT_APPLICABLE | Book §7.1 (3 response per adapter); §6.5 response classes; synthetic response in 05_tests/golden/<adapter>.json | golden/vercel-ai-anthropic.json contracts[ANTHROPIC-RESPONSE-JSON-OBJECT-01] + 0 request assertion(s); no request is made (null golden contract) |
++| ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01 | vercel-ai-anthropic | json_schema | NATIVE | STRUCTURED_TEXT | ANTHROPIC-STRUCTURED-TEXT-01 | PASS | Book §7.1 (3 response per adapter); §6.5 response classes; synthetic response in 05_tests/golden/<adapter>.json | golden/vercel-ai-anthropic.json contracts[ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01] + 7 request assertion(s) |
++| LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 | litellm-zai | json_schema | CONDITIONAL | EXPLICIT_UNSUPPORTED | LITELLM-ZAI-EXPLICIT-UNSUPPORTED-400-01 | PASS | Book §7.1 (3 boundary per adapter); §6.5 error fallback (HTTP 400/429/500, refusal, incomplete); failure seed LiteLLM #37720 (Book §1.4, still Open) | golden/litellm-zai.json contracts[LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01] + 7 request assertion(s); allowed resolutions per ADR-001 (see 00_control/DECISIONS.md) |
++| LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 | litellm-zai | json_schema | CONDITIONAL | INCOMPLETE | LITELLM-ZAI-INCOMPLETE-01 | PASS | Book §7.1 (3 boundary per adapter); §6.5 error fallback (HTTP 400/429/500, refusal, incomplete) | golden/litellm-zai.json contracts[LITELLM-ZAI-BOUNDARY-INCOMPLETE-01] + 7 request assertion(s); allowed resolutions per ADR-001 (see 00_control/DECISIONS.md) |
++| LITELLM-ZAI-BOUNDARY-REFUSAL-01 | litellm-zai | json_schema | CONDITIONAL | REFUSAL | LITELLM-ZAI-REFUSAL-01 | PASS | Book §7.1 (3 boundary per adapter); §6.5 error fallback (HTTP 400/429/500, refusal, incomplete) | golden/litellm-zai.json contracts[LITELLM-ZAI-BOUNDARY-REFUSAL-01] + 7 request assertion(s); allowed resolutions per ADR-001 (see 00_control/DECISIONS.md) |
++| LITELLM-ZAI-JSONSCHEMA-BASIC-01 | litellm-zai | json_schema | CONDITIONAL | STRUCTURED_TEXT | LITELLM-ZAI-STRUCTURED-TEXT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/litellm-zai.json contracts[LITELLM-ZAI-JSONSCHEMA-BASIC-01] + 7 request assertion(s); allowed resolutions per ADR-001 (see 00_control/DECISIONS.md) |
++| LITELLM-ZAI-JSONSCHEMA-NESTED-01 | litellm-zai | json_schema | CONDITIONAL | STRUCTURED_TEXT | LITELLM-ZAI-STRUCTURED-TEXT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/litellm-zai.json contracts[LITELLM-ZAI-JSONSCHEMA-NESTED-01] + 7 request assertion(s); allowed resolutions per ADR-001 (see 00_control/DECISIONS.md) |
++| LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 | litellm-zai | json_schema | CONDITIONAL | STRUCTURED_TEXT | LITELLM-ZAI-STRUCTURED-TEXT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/litellm-zai.json contracts[LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01] + 7 request assertion(s); allowed resolutions per ADR-001 (see 00_control/DECISIONS.md) |
++| LITELLM-ZAI-MODE-SWITCH-01 | litellm-zai | json_object | NATIVE | JSON_OBJECT_TEXT | LITELLM-ZAI-JSON-OBJECT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/litellm-zai.json contracts[LITELLM-ZAI-MODE-SWITCH-01] + 5 request assertion(s) |
++| LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 | litellm-zai | json_object | NATIVE | JSON_OBJECT_TEXT | LITELLM-ZAI-JSON-OBJECT-01 | PASS | Book §7.1 (3 response per adapter); §6.5 response classes; synthetic response in 05_tests/golden/<adapter>.json | golden/litellm-zai.json contracts[LITELLM-ZAI-RESPONSE-JSON-OBJECT-01] + 5 request assertion(s) |
++| LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 | litellm-zai | json_schema | CONDITIONAL | STRUCTURED_TEXT | LITELLM-ZAI-STRUCTURED-TEXT-01 | PASS | Book §7.1 (3 response per adapter); §6.5 response classes; synthetic response in 05_tests/golden/<adapter>.json | golden/litellm-zai.json contracts[LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01] + 7 request assertion(s); allowed resolutions per ADR-001 (see 00_control/DECISIONS.md) |
++| LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 | litellm-zai | json_tool | EMULATED_TOOL | TOOL_ARGUMENTS | LITELLM-ZAI-TOOL-ARGS-01 | PASS | Book §7.1 (3 response per adapter); §6.5 response classes; synthetic response in 05_tests/golden/<adapter>.json | golden/litellm-zai.json contracts[LITELLM-ZAI-RESPONSE-TOOL-ARGS-01] + 7 request assertion(s) |
++| OPENAI-BOUNDARY-INCOMPLETE-01 | openai-node | json_schema | NATIVE | INCOMPLETE | OPENAI-INCOMPLETE-01 | PASS | Book §7.1 (3 boundary per adapter); §6.5 error fallback (HTTP 400/429/500, refusal, incomplete) | golden/openai-node.json contracts[OPENAI-BOUNDARY-INCOMPLETE-01] + 7 request assertion(s) |
++| OPENAI-BOUNDARY-PROVIDER-ERROR-01 | openai-node | json_schema | NATIVE | PROVIDER_ERROR | OPENAI-PROVIDER-ERROR-500-01 | PASS | Book §7.1 (3 boundary per adapter); §6.5 error fallback (HTTP 400/429/500, refusal, incomplete) | golden/openai-node.json contracts[OPENAI-BOUNDARY-PROVIDER-ERROR-01] + 7 request assertion(s) |
++| OPENAI-BOUNDARY-REFUSAL-01 | openai-node | json_schema | NATIVE | REFUSAL | OPENAI-REFUSAL-01 | PASS | Book §7.1 (3 boundary per adapter); §6.5 error fallback (HTTP 400/429/500, refusal, incomplete) | golden/openai-node.json contracts[OPENAI-BOUNDARY-REFUSAL-01] + 7 request assertion(s) |
++| OPENAI-JSONSCHEMA-BASIC-01 | openai-node | json_schema | NATIVE | STRUCTURED_TEXT | OPENAI-STRUCTURED-TEXT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/openai-node.json contracts[OPENAI-JSONSCHEMA-BASIC-01] + 7 request assertion(s) |
++| OPENAI-JSONSCHEMA-NESTED-01 | openai-node | json_schema | NATIVE | STRUCTURED_TEXT | OPENAI-STRUCTURED-TEXT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/openai-node.json contracts[OPENAI-JSONSCHEMA-NESTED-01] + 7 request assertion(s) |
++| OPENAI-JSONSCHEMA-STRICT-FALSE-01 | openai-node | json_schema | NATIVE | STRUCTURED_TEXT | OPENAI-STRUCTURED-TEXT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/openai-node.json contracts[OPENAI-JSONSCHEMA-STRICT-FALSE-01] + 7 request assertion(s) |
++| OPENAI-MODE-SWITCH-01 | openai-node | json_object | NATIVE | JSON_OBJECT_TEXT | OPENAI-JSON-OBJECT-01 | PASS | Book §7.1 (4 request-mapping per adapter); §6.1 intent; golden wire shape grounded in S0 capture 07_evidence/s0/captures/<adapter>.json | golden/openai-node.json contracts[OPENAI-MODE-SWITCH-01] + 5 request assertion(s) |
++| OPENAI-RESPONSE-JSON-OBJECT-01 | openai-node | json_object | NATIVE | JSON_OBJECT_TEXT | OPENAI-JSON-OBJECT-01 | PASS | Book §7.1 (3 response per adapter); §6.5 response classes; synthetic response in 05_tests/golden/<adapter>.json | golden/openai-node.json contracts[OPENAI-RESPONSE-JSON-OBJECT-01] + 5 request assertion(s) |
++| OPENAI-RESPONSE-STRUCTURED-TEXT-01 | openai-node | json_schema | NATIVE | STRUCTURED_TEXT | OPENAI-STRUCTURED-TEXT-01 | PASS | Book §7.1 (3 response per adapter); §6.5 response classes; synthetic response in 05_tests/golden/<adapter>.json | golden/openai-node.json contracts[OPENAI-RESPONSE-STRUCTURED-TEXT-01] + 7 request assertion(s) |
++| OPENAI-RESPONSE-TOOL-ARGS-01 | openai-node | json_tool | EMULATED_TOOL | TOOL_ARGUMENTS | OPENAI-TOOL-ARGS-01 | PASS | Book §7.1 (3 response per adapter); §6.5 response classes; synthetic response in 05_tests/golden/<adapter>.json | golden/openai-node.json contracts[OPENAI-RESPONSE-TOOL-ARGS-01] + 7 request assertion(s) |
++
++## Reasons for CONDITIONAL / NOT_APPLICABLE fixtures
++
++- **ANTHROPIC-MODE-SWITCH-01** (NOT_APPLICABLE): The pinned AI SDK (ai 7.1.0 + @ai-sdk/anthropic 4.0.114) exposes no json_object-only output mode for Anthropic: generateText output is either a structured object (native json_schema) or jsonTool. There is no wire request to assert, so this combination is NOT_APPLICABLE, declared explicitly rather than silently dropped.
++- **ANTHROPIC-RESPONSE-JSON-OBJECT-01** (NOT_APPLICABLE): The pinned AI SDK (ai 7.1.0 + @ai-sdk/anthropic 4.0.114) exposes no json_object-only output mode for Anthropic: generateText output is either a structured object (native json_schema) or jsonTool. There is no wire request to assert, so this combination is NOT_APPLICABLE, declared explicitly rather than silently dropped.
++- **LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01** (CONDITIONAL): CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess. This fixture pins the EXPLICIT_UNSUPPORTED resolution: PASS iff the SDK surfaces the explicit 400 unsupported error without silent fallback (LiteLLM #37720 failure class).
++- **LITELLM-ZAI-BOUNDARY-INCOMPLETE-01** (CONDITIONAL): CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.
++- **LITELLM-ZAI-BOUNDARY-REFUSAL-01** (CONDITIONAL): CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.
++- **LITELLM-ZAI-JSONSCHEMA-BASIC-01** (CONDITIONAL): CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.
++- **LITELLM-ZAI-JSONSCHEMA-NESTED-01** (CONDITIONAL): CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.
++- **LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01** (CONDITIONAL): CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.
++- **LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01** (CONDITIONAL): CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.
++
++## Notes
++
++- `strict:true` for `vercel-ai-anthropic` is an open T005 question (decisions.md D5):
++  the pinned Anthropic native `output_config.format` carries no strict wire field, so
++  no strict:true fixture is asserted for that adapter in this set; the strict slot uses
++  `strict:false`, which is satisfiable with no strictness expressed. This is a
++  documented gap, not a silently dropped combination.
++- The `vercel-ai-anthropic` `json_object` combinations are NOT_APPLICABLE (2 fixtures):
++  the pinned AI SDK exposes no json_object-only output mode for Anthropic.
++- The `litellm-zai` `json_schema` combinations are CONDITIONAL (7 fixtures): ADR-001
++  lists the three allowed resolutions; T006 records which one the pinned litellm
++  1.112.1 actually produces. Silent parameter drop is never an allowed resolution.
++- Golden `max_tokens: 64000` for `vercel-ai-anthropic` is the pinned SDK default
++  observed in S0; T005 re-verifies it against @ai-sdk/anthropic 4.0.114.
++- Golden `tools` / `tool_choice` wire shapes for `json_tool` are written per the
++  public provider API shape and flagged for T004–T006 to verify against the pinned
++  SDKs; a mismatch is corrected via ADR, not by editing the fixture silently.
+diff --git a/05_tests/fixtures/clean/anthropic-boundary-incomplete-01.json b/05_tests/fixtures/clean/anthropic-boundary-incomplete-01.json
+new file mode 100644
+index 0000000..9556b9e
+--- /dev/null
++++ b/05_tests/fixtures/clean/anthropic-boundary-incomplete-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
++  "adapter_id": "vercel-ai-anthropic",
++  "mode": "json_schema",
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/messages"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "claude-sonnet-4-5-20250929"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.output_config.format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.output_config.format.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      },
++      {
++        "kind": "header-present",
++        "path": "anthropic-version",
++        "value": "2023-06-01"
++      },
++      {
++        "kind": "header-absent",
++        "path": "anthropic-beta",
++        "note": "ADR-002: pinned @ai-sdk/anthropic 4.0.114 sends no anthropic-beta header on the native json_schema path (observed in S0)"
++      }
++    ],
++    "responseClass": "INCOMPLETE",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "ANTHROPIC-INCOMPLETE-01"
++}
+diff --git a/05_tests/fixtures/clean/anthropic-boundary-provider-error-01.json b/05_tests/fixtures/clean/anthropic-boundary-provider-error-01.json
+new file mode 100644
+index 0000000..ecef4d2
+--- /dev/null
++++ b/05_tests/fixtures/clean/anthropic-boundary-provider-error-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
++  "adapter_id": "vercel-ai-anthropic",
++  "mode": "json_schema",
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/messages"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "claude-sonnet-4-5-20250929"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.output_config.format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.output_config.format.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      },
++      {
++        "kind": "header-present",
++        "path": "anthropic-version",
++        "value": "2023-06-01"
++      },
++      {
++        "kind": "header-absent",
++        "path": "anthropic-beta",
++        "note": "ADR-002: pinned @ai-sdk/anthropic 4.0.114 sends no anthropic-beta header on the native json_schema path (observed in S0)"
++      }
++    ],
++    "responseClass": "PROVIDER_ERROR",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "ANTHROPIC-PROVIDER-ERROR-429-01"
++}
+diff --git a/05_tests/fixtures/clean/anthropic-boundary-refusal-01.json b/05_tests/fixtures/clean/anthropic-boundary-refusal-01.json
+new file mode 100644
+index 0000000..15ca9b7
+--- /dev/null
++++ b/05_tests/fixtures/clean/anthropic-boundary-refusal-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "ANTHROPIC-BOUNDARY-REFUSAL-01",
++  "adapter_id": "vercel-ai-anthropic",
++  "mode": "json_schema",
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/messages"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "claude-sonnet-4-5-20250929"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.output_config.format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.output_config.format.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      },
++      {
++        "kind": "header-present",
++        "path": "anthropic-version",
++        "value": "2023-06-01"
++      },
++      {
++        "kind": "header-absent",
++        "path": "anthropic-beta",
++        "note": "ADR-002: pinned @ai-sdk/anthropic 4.0.114 sends no anthropic-beta header on the native json_schema path (observed in S0)"
++      }
++    ],
++    "responseClass": "REFUSAL",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "ANTHROPIC-REFUSAL-01"
++}
+diff --git a/05_tests/fixtures/clean/anthropic-jsonschema-basic-01.json b/05_tests/fixtures/clean/anthropic-jsonschema-basic-01.json
+new file mode 100644
+index 0000000..41c76ca
+--- /dev/null
++++ b/05_tests/fixtures/clean/anthropic-jsonschema-basic-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
++  "adapter_id": "vercel-ai-anthropic",
++  "mode": "json_schema",
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/messages"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "claude-sonnet-4-5-20250929"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.output_config.format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.output_config.format.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      },
++      {
++        "kind": "header-present",
++        "path": "anthropic-version",
++        "value": "2023-06-01"
++      },
++      {
++        "kind": "header-absent",
++        "path": "anthropic-beta",
++        "note": "ADR-002: pinned @ai-sdk/anthropic 4.0.114 sends no anthropic-beta header on the native json_schema path (observed in S0)"
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "ANTHROPIC-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/anthropic-jsonschema-nested-01.json b/05_tests/fixtures/clean/anthropic-jsonschema-nested-01.json
+new file mode 100644
+index 0000000..64c896e
+--- /dev/null
++++ b/05_tests/fixtures/clean/anthropic-jsonschema-nested-01.json
+@@ -0,0 +1,167 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "ANTHROPIC-JSONSCHEMA-NESTED-01",
++  "adapter_id": "vercel-ai-anthropic",
++  "mode": "json_schema",
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "intent": {
++    "schemaName": "contact_summary",
++    "schema": {
++      "type": "object",
++      "title": "ContactSummary",
++      "description": "Synthetic nested contact summary used only for wire-contract checks.",
++      "properties": {
++        "name": {
++          "type": "string",
++          "minLength": 1,
++          "maxLength": 80
++        },
++        "age": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 150
++        },
++        "address": {
++          "type": "object",
++          "properties": {
++            "city": {
++              "type": "string"
++            },
++            "postcode": {
++              "type": "string",
++              "minLength": 3,
++              "maxLength": 10
++            }
++          },
++          "required": [
++            "city"
++          ],
++          "additionalProperties": false
++        },
++        "tags": {
++          "type": "array",
++          "items": {
++            "type": "string"
++          },
++          "minItems": 0,
++          "maxItems": 5
++        },
++        "status": {
++          "type": "string",
++          "enum": [
++            "new",
++            "active",
++            "closed"
++          ]
++        }
++      },
++      "required": [
++        "name",
++        "age",
++        "address",
++        "tags",
++        "status"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/messages"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "claude-sonnet-4-5-20250929"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.output_config.format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.output_config.format.schema",
++        "value": {
++          "type": "object",
++          "title": "ContactSummary",
++          "description": "Synthetic nested contact summary used only for wire-contract checks.",
++          "properties": {
++            "name": {
++              "type": "string",
++              "minLength": 1,
++              "maxLength": 80
++            },
++            "age": {
++              "type": "integer",
++              "minimum": 0,
++              "maximum": 150
++            },
++            "address": {
++              "type": "object",
++              "properties": {
++                "city": {
++                  "type": "string"
++                },
++                "postcode": {
++                  "type": "string",
++                  "minLength": 3,
++                  "maxLength": 10
++                }
++              },
++              "required": [
++                "city"
++              ],
++              "additionalProperties": false
++            },
++            "tags": {
++              "type": "array",
++              "items": {
++                "type": "string"
++              },
++              "minItems": 0,
++              "maxItems": 5
++            },
++            "status": {
++              "type": "string",
++              "enum": [
++                "new",
++                "active",
++                "closed"
++              ]
++            }
++          },
++          "required": [
++            "name",
++            "age",
++            "address",
++            "tags",
++            "status"
++          ],
++          "additionalProperties": false
++        }
++      },
++      {
++        "kind": "header-present",
++        "path": "anthropic-version",
++        "value": "2023-06-01"
++      },
++      {
++        "kind": "header-absent",
++        "path": "anthropic-beta",
++        "note": "ADR-002: pinned @ai-sdk/anthropic 4.0.114 sends no anthropic-beta header on the native json_schema path (observed in S0)"
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "ANTHROPIC-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/anthropic-jsonschema-strict-false-01.json b/05_tests/fixtures/clean/anthropic-jsonschema-strict-false-01.json
+new file mode 100644
+index 0000000..caf5185
+--- /dev/null
++++ b/05_tests/fixtures/clean/anthropic-jsonschema-strict-false-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01",
++  "adapter_id": "vercel-ai-anthropic",
++  "mode": "json_schema",
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": false
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/messages"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "claude-sonnet-4-5-20250929"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.output_config.format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.output_config.format.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      },
++      {
++        "kind": "header-present",
++        "path": "anthropic-version",
++        "value": "2023-06-01"
++      },
++      {
++        "kind": "header-absent",
++        "path": "anthropic-beta",
++        "note": "ADR-002: pinned @ai-sdk/anthropic 4.0.114 sends no anthropic-beta header on the native json_schema path (observed in S0)"
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "ANTHROPIC-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/anthropic-jsontool-header-neg-01.json b/05_tests/fixtures/clean/anthropic-jsontool-header-neg-01.json
+new file mode 100644
+index 0000000..4d808f4
+--- /dev/null
++++ b/05_tests/fixtures/clean/anthropic-jsontool-header-neg-01.json
+@@ -0,0 +1,91 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
++  "adapter_id": "vercel-ai-anthropic",
++  "mode": "json_tool",
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "EMULATED_TOOL",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/messages"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "claude-sonnet-4-5-20250929"
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.tools",
++        "value": [
++          {
++            "name": "answer",
++            "description": "Return the answer as JSON.",
++            "input_schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        ]
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.tool_choice.type",
++        "value": "tool"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.tool_choice.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-absent",
++        "path": "$.output_config",
++        "note": "jsonTool fallback must not also carry native output_config"
++      },
++      {
++        "kind": "header-present",
++        "path": "anthropic-version",
++        "value": "2023-06-01"
++      },
++      {
++        "kind": "header-absent",
++        "path": "anthropic-beta",
++        "note": "PROJECT_BOOK.md §7.2 example: jsonTool must not carry the structured-outputs beta header (Vercel AI #11850 class)"
++      }
++    ],
++    "responseClass": "TOOL_ARGUMENTS",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "ANTHROPIC-TOOL-RESPONSE-01"
++}
+diff --git a/05_tests/fixtures/clean/anthropic-mode-switch-01.json b/05_tests/fixtures/clean/anthropic-mode-switch-01.json
+new file mode 100644
+index 0000000..3e6eede
+--- /dev/null
++++ b/05_tests/fixtures/clean/anthropic-mode-switch-01.json
+@@ -0,0 +1,16 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "ANTHROPIC-MODE-SWITCH-01",
++  "adapter_id": "vercel-ai-anthropic",
++  "mode": "json_object",
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "intent": {},
++  "expected": {
++    "capability": "NOT_APPLICABLE",
++    "reason": "The pinned AI SDK (ai 7.1.0 + @ai-sdk/anthropic 4.0.114) exposes no json_object-only output mode for Anthropic: generateText output is either a structured object (native json_schema) or jsonTool. There is no wire request to assert, so this combination is NOT_APPLICABLE, declared explicitly rather than silently dropped.",
++    "requestAssertions": [],
++    "responseClass": "JSON_OBJECT_TEXT",
++    "expectedVerdict": "NOT_APPLICABLE"
++  },
++  "syntheticResponseId": "ANTHROPIC-JSON-OBJECT-01"
++}
+diff --git a/05_tests/fixtures/clean/anthropic-response-json-object-01.json b/05_tests/fixtures/clean/anthropic-response-json-object-01.json
+new file mode 100644
+index 0000000..601d32c
+--- /dev/null
++++ b/05_tests/fixtures/clean/anthropic-response-json-object-01.json
+@@ -0,0 +1,16 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "ANTHROPIC-RESPONSE-JSON-OBJECT-01",
++  "adapter_id": "vercel-ai-anthropic",
++  "mode": "json_object",
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "intent": {},
++  "expected": {
++    "capability": "NOT_APPLICABLE",
++    "reason": "The pinned AI SDK (ai 7.1.0 + @ai-sdk/anthropic 4.0.114) exposes no json_object-only output mode for Anthropic: generateText output is either a structured object (native json_schema) or jsonTool. There is no wire request to assert, so this combination is NOT_APPLICABLE, declared explicitly rather than silently dropped.",
++    "requestAssertions": [],
++    "responseClass": "JSON_OBJECT_TEXT",
++    "expectedVerdict": "NOT_APPLICABLE"
++  },
++  "syntheticResponseId": "ANTHROPIC-JSON-OBJECT-01"
++}
+diff --git a/05_tests/fixtures/clean/anthropic-response-structured-text-01.json b/05_tests/fixtures/clean/anthropic-response-structured-text-01.json
+new file mode 100644
+index 0000000..b424330
+--- /dev/null
++++ b/05_tests/fixtures/clean/anthropic-response-structured-text-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
++  "adapter_id": "vercel-ai-anthropic",
++  "mode": "json_schema",
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/messages"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "claude-sonnet-4-5-20250929"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.output_config.format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.output_config.format.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      },
++      {
++        "kind": "header-present",
++        "path": "anthropic-version",
++        "value": "2023-06-01"
++      },
++      {
++        "kind": "header-absent",
++        "path": "anthropic-beta",
++        "note": "ADR-002: pinned @ai-sdk/anthropic 4.0.114 sends no anthropic-beta header on the native json_schema path (observed in S0)"
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "ANTHROPIC-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/litellm-zai-boundary-explicit-unsupported-01.json b/05_tests/fixtures/clean/litellm-zai-boundary-explicit-unsupported-01.json
+new file mode 100644
+index 0000000..58fd55a
+--- /dev/null
++++ b/05_tests/fixtures/clean/litellm-zai-boundary-explicit-unsupported-01.json
+@@ -0,0 +1,77 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01",
++  "adapter_id": "litellm-zai",
++  "mode": "json_schema",
++  "model_profile": "zai/glm-5.3",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "CONDITIONAL",
++    "reason": "CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess. This fixture pins the EXPLICIT_UNSUPPORTED resolution: PASS iff the SDK surfaces the explicit 400 unsupported error without silent fallback (LiteLLM #37720 failure class).",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "glm-5.3",
++        "note": "litellm strips the zai/ provider prefix on the wire (observed in S0)"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "EXPLICIT_UNSUPPORTED",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "LITELLM-ZAI-EXPLICIT-UNSUPPORTED-400-01"
++}
+diff --git a/05_tests/fixtures/clean/litellm-zai-boundary-incomplete-01.json b/05_tests/fixtures/clean/litellm-zai-boundary-incomplete-01.json
+new file mode 100644
+index 0000000..dbd9019
+--- /dev/null
++++ b/05_tests/fixtures/clean/litellm-zai-boundary-incomplete-01.json
+@@ -0,0 +1,77 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
++  "adapter_id": "litellm-zai",
++  "mode": "json_schema",
++  "model_profile": "zai/glm-5.3",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "CONDITIONAL",
++    "reason": "CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "glm-5.3",
++        "note": "litellm strips the zai/ provider prefix on the wire (observed in S0)"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "INCOMPLETE",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "LITELLM-ZAI-INCOMPLETE-01"
++}
+diff --git a/05_tests/fixtures/clean/litellm-zai-boundary-refusal-01.json b/05_tests/fixtures/clean/litellm-zai-boundary-refusal-01.json
+new file mode 100644
+index 0000000..edf41cb
+--- /dev/null
++++ b/05_tests/fixtures/clean/litellm-zai-boundary-refusal-01.json
+@@ -0,0 +1,77 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
++  "adapter_id": "litellm-zai",
++  "mode": "json_schema",
++  "model_profile": "zai/glm-5.3",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "CONDITIONAL",
++    "reason": "CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "glm-5.3",
++        "note": "litellm strips the zai/ provider prefix on the wire (observed in S0)"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "REFUSAL",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "LITELLM-ZAI-REFUSAL-01"
++}
+diff --git a/05_tests/fixtures/clean/litellm-zai-jsonschema-basic-01.json b/05_tests/fixtures/clean/litellm-zai-jsonschema-basic-01.json
+new file mode 100644
+index 0000000..b30e789
+--- /dev/null
++++ b/05_tests/fixtures/clean/litellm-zai-jsonschema-basic-01.json
+@@ -0,0 +1,77 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
++  "adapter_id": "litellm-zai",
++  "mode": "json_schema",
++  "model_profile": "zai/glm-5.3",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "CONDITIONAL",
++    "reason": "CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "glm-5.3",
++        "note": "litellm strips the zai/ provider prefix on the wire (observed in S0)"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "LITELLM-ZAI-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/litellm-zai-jsonschema-nested-01.json b/05_tests/fixtures/clean/litellm-zai-jsonschema-nested-01.json
+new file mode 100644
+index 0000000..70db1ea
+--- /dev/null
++++ b/05_tests/fixtures/clean/litellm-zai-jsonschema-nested-01.json
+@@ -0,0 +1,169 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "LITELLM-ZAI-JSONSCHEMA-NESTED-01",
++  "adapter_id": "litellm-zai",
++  "mode": "json_schema",
++  "model_profile": "zai/glm-5.3",
++  "intent": {
++    "schemaName": "contact_summary",
++    "schema": {
++      "type": "object",
++      "title": "ContactSummary",
++      "description": "Synthetic nested contact summary used only for wire-contract checks.",
++      "properties": {
++        "name": {
++          "type": "string",
++          "minLength": 1,
++          "maxLength": 80
++        },
++        "age": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 150
++        },
++        "address": {
++          "type": "object",
++          "properties": {
++            "city": {
++              "type": "string"
++            },
++            "postcode": {
++              "type": "string",
++              "minLength": 3,
++              "maxLength": 10
++            }
++          },
++          "required": [
++            "city"
++          ],
++          "additionalProperties": false
++        },
++        "tags": {
++          "type": "array",
++          "items": {
++            "type": "string"
++          },
++          "minItems": 0,
++          "maxItems": 5
++        },
++        "status": {
++          "type": "string",
++          "enum": [
++            "new",
++            "active",
++            "closed"
++          ]
++        }
++      },
++      "required": [
++        "name",
++        "age",
++        "address",
++        "tags",
++        "status"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "CONDITIONAL",
++    "reason": "CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "glm-5.3",
++        "note": "litellm strips the zai/ provider prefix on the wire (observed in S0)"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "title": "ContactSummary",
++          "description": "Synthetic nested contact summary used only for wire-contract checks.",
++          "properties": {
++            "name": {
++              "type": "string",
++              "minLength": 1,
++              "maxLength": 80
++            },
++            "age": {
++              "type": "integer",
++              "minimum": 0,
++              "maximum": 150
++            },
++            "address": {
++              "type": "object",
++              "properties": {
++                "city": {
++                  "type": "string"
++                },
++                "postcode": {
++                  "type": "string",
++                  "minLength": 3,
++                  "maxLength": 10
++                }
++              },
++              "required": [
++                "city"
++              ],
++              "additionalProperties": false
++            },
++            "tags": {
++              "type": "array",
++              "items": {
++                "type": "string"
++              },
++              "minItems": 0,
++              "maxItems": 5
++            },
++            "status": {
++              "type": "string",
++              "enum": [
++                "new",
++                "active",
++                "closed"
++              ]
++            }
++          },
++          "required": [
++            "name",
++            "age",
++            "address",
++            "tags",
++            "status"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "LITELLM-ZAI-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/litellm-zai-jsonschema-strict-false-01.json b/05_tests/fixtures/clean/litellm-zai-jsonschema-strict-false-01.json
+new file mode 100644
+index 0000000..d2b8a55
+--- /dev/null
++++ b/05_tests/fixtures/clean/litellm-zai-jsonschema-strict-false-01.json
+@@ -0,0 +1,77 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01",
++  "adapter_id": "litellm-zai",
++  "mode": "json_schema",
++  "model_profile": "zai/glm-5.3",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": false
++  },
++  "expected": {
++    "capability": "CONDITIONAL",
++    "reason": "CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "glm-5.3",
++        "note": "litellm strips the zai/ provider prefix on the wire (observed in S0)"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": false
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "LITELLM-ZAI-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/litellm-zai-mode-switch-01.json b/05_tests/fixtures/clean/litellm-zai-mode-switch-01.json
+new file mode 100644
+index 0000000..836d7fe
+--- /dev/null
++++ b/05_tests/fixtures/clean/litellm-zai-mode-switch-01.json
+@@ -0,0 +1,38 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "LITELLM-ZAI-MODE-SWITCH-01",
++  "adapter_id": "litellm-zai",
++  "mode": "json_object",
++  "model_profile": "zai/glm-5.3",
++  "intent": {},
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "glm-5.3"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_object"
++      },
++      {
++        "kind": "body-path-absent",
++        "path": "$.response_format.json_schema"
++      }
++    ],
++    "responseClass": "JSON_OBJECT_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "LITELLM-ZAI-JSON-OBJECT-01"
++}
+diff --git a/05_tests/fixtures/clean/litellm-zai-response-json-object-01.json b/05_tests/fixtures/clean/litellm-zai-response-json-object-01.json
+new file mode 100644
+index 0000000..d58a785
+--- /dev/null
++++ b/05_tests/fixtures/clean/litellm-zai-response-json-object-01.json
+@@ -0,0 +1,38 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
++  "adapter_id": "litellm-zai",
++  "mode": "json_object",
++  "model_profile": "zai/glm-5.3",
++  "intent": {},
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "glm-5.3"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_object"
++      },
++      {
++        "kind": "body-path-absent",
++        "path": "$.response_format.json_schema"
++      }
++    ],
++    "responseClass": "JSON_OBJECT_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "LITELLM-ZAI-JSON-OBJECT-01"
++}
+diff --git a/05_tests/fixtures/clean/litellm-zai-response-structured-text-01.json b/05_tests/fixtures/clean/litellm-zai-response-structured-text-01.json
+new file mode 100644
+index 0000000..ea0ae04
+--- /dev/null
++++ b/05_tests/fixtures/clean/litellm-zai-response-structured-text-01.json
+@@ -0,0 +1,77 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
++  "adapter_id": "litellm-zai",
++  "mode": "json_schema",
++  "model_profile": "zai/glm-5.3",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "CONDITIONAL",
++    "reason": "CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "glm-5.3",
++        "note": "litellm strips the zai/ provider prefix on the wire (observed in S0)"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "LITELLM-ZAI-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/litellm-zai-response-tool-args-01.json b/05_tests/fixtures/clean/litellm-zai-response-tool-args-01.json
+new file mode 100644
+index 0000000..6bb8287
+--- /dev/null
++++ b/05_tests/fixtures/clean/litellm-zai-response-tool-args-01.json
+@@ -0,0 +1,84 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
++  "adapter_id": "litellm-zai",
++  "mode": "json_tool",
++  "model_profile": "zai/glm-5.3",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "EMULATED_TOOL",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "glm-5.3"
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.tools",
++        "value": [
++          {
++            "type": "function",
++            "function": {
++              "name": "answer",
++              "description": "Return the answer as JSON.",
++              "parameters": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        ]
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.tool_choice.type",
++        "value": "function"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.tool_choice.function.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-absent",
++        "path": "$.response_format",
++        "note": "json_tool must not also carry a native response_format"
++      }
++    ],
++    "responseClass": "TOOL_ARGUMENTS",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "LITELLM-ZAI-TOOL-ARGS-01"
++}
+diff --git a/05_tests/fixtures/clean/openai-boundary-incomplete-01.json b/05_tests/fixtures/clean/openai-boundary-incomplete-01.json
+new file mode 100644
+index 0000000..3288039
+--- /dev/null
++++ b/05_tests/fixtures/clean/openai-boundary-incomplete-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "OPENAI-BOUNDARY-INCOMPLETE-01",
++  "adapter_id": "openai-node",
++  "mode": "json_schema",
++  "model_profile": "gpt-4o-mini",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "gpt-4o-mini"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "INCOMPLETE",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "OPENAI-INCOMPLETE-01"
++}
+diff --git a/05_tests/fixtures/clean/openai-boundary-provider-error-01.json b/05_tests/fixtures/clean/openai-boundary-provider-error-01.json
+new file mode 100644
+index 0000000..ed8e760
+--- /dev/null
++++ b/05_tests/fixtures/clean/openai-boundary-provider-error-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++  "adapter_id": "openai-node",
++  "mode": "json_schema",
++  "model_profile": "gpt-4o-mini",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "gpt-4o-mini"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "PROVIDER_ERROR",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "OPENAI-PROVIDER-ERROR-500-01"
++}
+diff --git a/05_tests/fixtures/clean/openai-boundary-refusal-01.json b/05_tests/fixtures/clean/openai-boundary-refusal-01.json
+new file mode 100644
+index 0000000..f793351
+--- /dev/null
++++ b/05_tests/fixtures/clean/openai-boundary-refusal-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "OPENAI-BOUNDARY-REFUSAL-01",
++  "adapter_id": "openai-node",
++  "mode": "json_schema",
++  "model_profile": "gpt-4o-mini",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "gpt-4o-mini"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "REFUSAL",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "OPENAI-REFUSAL-01"
++}
+diff --git a/05_tests/fixtures/clean/openai-jsonschema-basic-01.json b/05_tests/fixtures/clean/openai-jsonschema-basic-01.json
+new file mode 100644
+index 0000000..1463533
+--- /dev/null
++++ b/05_tests/fixtures/clean/openai-jsonschema-basic-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
++  "adapter_id": "openai-node",
++  "mode": "json_schema",
++  "model_profile": "gpt-4o-mini",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "gpt-4o-mini"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "OPENAI-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/openai-jsonschema-nested-01.json b/05_tests/fixtures/clean/openai-jsonschema-nested-01.json
+new file mode 100644
+index 0000000..6d53faa
+--- /dev/null
++++ b/05_tests/fixtures/clean/openai-jsonschema-nested-01.json
+@@ -0,0 +1,167 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "OPENAI-JSONSCHEMA-NESTED-01",
++  "adapter_id": "openai-node",
++  "mode": "json_schema",
++  "model_profile": "gpt-4o-mini",
++  "intent": {
++    "schemaName": "contact_summary",
++    "schema": {
++      "type": "object",
++      "title": "ContactSummary",
++      "description": "Synthetic nested contact summary used only for wire-contract checks.",
++      "properties": {
++        "name": {
++          "type": "string",
++          "minLength": 1,
++          "maxLength": 80
++        },
++        "age": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 150
++        },
++        "address": {
++          "type": "object",
++          "properties": {
++            "city": {
++              "type": "string"
++            },
++            "postcode": {
++              "type": "string",
++              "minLength": 3,
++              "maxLength": 10
++            }
++          },
++          "required": [
++            "city"
++          ],
++          "additionalProperties": false
++        },
++        "tags": {
++          "type": "array",
++          "items": {
++            "type": "string"
++          },
++          "minItems": 0,
++          "maxItems": 5
++        },
++        "status": {
++          "type": "string",
++          "enum": [
++            "new",
++            "active",
++            "closed"
++          ]
++        }
++      },
++      "required": [
++        "name",
++        "age",
++        "address",
++        "tags",
++        "status"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "gpt-4o-mini"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "title": "ContactSummary",
++          "description": "Synthetic nested contact summary used only for wire-contract checks.",
++          "properties": {
++            "name": {
++              "type": "string",
++              "minLength": 1,
++              "maxLength": 80
++            },
++            "age": {
++              "type": "integer",
++              "minimum": 0,
++              "maximum": 150
++            },
++            "address": {
++              "type": "object",
++              "properties": {
++                "city": {
++                  "type": "string"
++                },
++                "postcode": {
++                  "type": "string",
++                  "minLength": 3,
++                  "maxLength": 10
++                }
++              },
++              "required": [
++                "city"
++              ],
++              "additionalProperties": false
++            },
++            "tags": {
++              "type": "array",
++              "items": {
++                "type": "string"
++              },
++              "minItems": 0,
++              "maxItems": 5
++            },
++            "status": {
++              "type": "string",
++              "enum": [
++                "new",
++                "active",
++                "closed"
++              ]
++            }
++          },
++          "required": [
++            "name",
++            "age",
++            "address",
++            "tags",
++            "status"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "OPENAI-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/openai-jsonschema-strict-false-01.json b/05_tests/fixtures/clean/openai-jsonschema-strict-false-01.json
+new file mode 100644
+index 0000000..66e2516
+--- /dev/null
++++ b/05_tests/fixtures/clean/openai-jsonschema-strict-false-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "OPENAI-JSONSCHEMA-STRICT-FALSE-01",
++  "adapter_id": "openai-node",
++  "mode": "json_schema",
++  "model_profile": "gpt-4o-mini",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": false
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "gpt-4o-mini"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": false
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "OPENAI-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/openai-mode-switch-01.json b/05_tests/fixtures/clean/openai-mode-switch-01.json
+new file mode 100644
+index 0000000..963f64e
+--- /dev/null
++++ b/05_tests/fixtures/clean/openai-mode-switch-01.json
+@@ -0,0 +1,39 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "OPENAI-MODE-SWITCH-01",
++  "adapter_id": "openai-node",
++  "mode": "json_object",
++  "model_profile": "gpt-4o-mini",
++  "intent": {},
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "gpt-4o-mini"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_object"
++      },
++      {
++        "kind": "body-path-absent",
++        "path": "$.response_format.json_schema",
++        "note": "json_object carries no schema; a json_schema key here would be a mode mix-up"
++      }
++    ],
++    "responseClass": "JSON_OBJECT_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "OPENAI-JSON-OBJECT-01"
++}
+diff --git a/05_tests/fixtures/clean/openai-response-json-object-01.json b/05_tests/fixtures/clean/openai-response-json-object-01.json
+new file mode 100644
+index 0000000..830e7d6
+--- /dev/null
++++ b/05_tests/fixtures/clean/openai-response-json-object-01.json
+@@ -0,0 +1,39 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "OPENAI-RESPONSE-JSON-OBJECT-01",
++  "adapter_id": "openai-node",
++  "mode": "json_object",
++  "model_profile": "gpt-4o-mini",
++  "intent": {},
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "gpt-4o-mini"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_object"
++      },
++      {
++        "kind": "body-path-absent",
++        "path": "$.response_format.json_schema",
++        "note": "json_object carries no schema; a json_schema key here would be a mode mix-up"
++      }
++    ],
++    "responseClass": "JSON_OBJECT_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "OPENAI-JSON-OBJECT-01"
++}
+diff --git a/05_tests/fixtures/clean/openai-response-structured-text-01.json b/05_tests/fixtures/clean/openai-response-structured-text-01.json
+new file mode 100644
+index 0000000..527cf99
+--- /dev/null
++++ b/05_tests/fixtures/clean/openai-response-structured-text-01.json
+@@ -0,0 +1,75 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++  "adapter_id": "openai-node",
++  "mode": "json_schema",
++  "model_profile": "gpt-4o-mini",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "NATIVE",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "gpt-4o-mini"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.type",
++        "value": "json_schema"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.response_format.json_schema.strict",
++        "value": true
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.response_format.json_schema.schema",
++        "value": {
++          "type": "object",
++          "properties": {
++            "answer": {
++              "type": "string"
++            }
++          },
++          "required": [
++            "answer"
++          ],
++          "additionalProperties": false
++        }
++      }
++    ],
++    "responseClass": "STRUCTURED_TEXT",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "OPENAI-STRUCTURED-TEXT-01"
++}
+diff --git a/05_tests/fixtures/clean/openai-response-tool-args-01.json b/05_tests/fixtures/clean/openai-response-tool-args-01.json
+new file mode 100644
+index 0000000..3813401
+--- /dev/null
++++ b/05_tests/fixtures/clean/openai-response-tool-args-01.json
+@@ -0,0 +1,85 @@
++{
++  "schema_version": "provider-contract.fixture/v1",
++  "fixture_id": "OPENAI-RESPONSE-TOOL-ARGS-01",
++  "adapter_id": "openai-node",
++  "mode": "json_tool",
++  "model_profile": "gpt-4o-mini",
++  "intent": {
++    "schemaName": "answer",
++    "schema": {
++      "type": "object",
++      "properties": {
++        "answer": {
++          "type": "string"
++        }
++      },
++      "required": [
++        "answer"
++      ],
++      "additionalProperties": false
++    },
++    "strict": true
++  },
++  "expected": {
++    "capability": "EMULATED_TOOL",
++    "requestAssertions": [
++      {
++        "kind": "method-equals",
++        "value": "POST"
++      },
++      {
++        "kind": "path-equals",
++        "value": "/v1/chat/completions"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.model",
++        "value": "gpt-4o-mini"
++      },
++      {
++        "kind": "body-path-deep-equals",
++        "path": "$.tools",
++        "value": [
++          {
++            "type": "function",
++            "function": {
++              "name": "answer",
++              "description": "Return the answer as JSON.",
++              "parameters": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              },
++              "strict": true
++            }
++          }
++        ]
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.tool_choice.type",
++        "value": "function"
++      },
++      {
++        "kind": "body-path-equals",
++        "path": "$.tool_choice.function.name",
++        "value": "answer"
++      },
++      {
++        "kind": "body-path-absent",
++        "path": "$.response_format",
++        "note": "json_tool must not also carry a native response_format"
++      }
++    ],
++    "responseClass": "TOOL_ARGUMENTS",
++    "expectedVerdict": "PASS"
++  },
++  "syntheticResponseId": "OPENAI-TOOL-ARGS-01"
++}
+diff --git a/05_tests/golden/litellm-zai.json b/05_tests/golden/litellm-zai.json
+new file mode 100644
+index 0000000..e2078fb
+--- /dev/null
++++ b/05_tests/golden/litellm-zai.json
+@@ -0,0 +1,539 @@
++{
++  "schema_version": "provider-contract.golden/v1",
++  "adapter_id": "litellm-zai",
++  "sdk": {
++    "name": "litellm",
++    "version": "1.112.1"
++  },
++  "model_profile": "zai/glm-5.3",
++  "syntheticResponses": {
++    "LITELLM-ZAI-STRUCTURED-TEXT-01": {
++      "status": 200,
++      "body": {
++        "id": "chatcmpl-synth-01",
++        "object": "chat.completion",
++        "created": 1700000000,
++        "model": "glm-5.3",
++        "choices": [
++          {
++            "index": 0,
++            "message": {
++              "role": "assistant",
++              "content": "{\"answer\":\"yes\"}"
++            },
++            "finish_reason": "stop"
++          }
++        ],
++        "usage": {
++          "prompt_tokens": 10,
++          "completion_tokens": 5,
++          "total_tokens": 15
++        }
++      }
++    },
++    "LITELLM-ZAI-TOOL-ARGS-01": {
++      "status": 200,
++      "body": {
++        "id": "chatcmpl-synth-01",
++        "object": "chat.completion",
++        "created": 1700000000,
++        "model": "glm-5.3",
++        "choices": [
++          {
++            "index": 0,
++            "message": {
++              "role": "assistant",
++              "content": null,
++              "tool_calls": [
++                {
++                  "id": "call_synth_01",
++                  "type": "function",
++                  "function": {
++                    "name": "answer",
++                    "arguments": "{\"answer\":\"yes\"}"
++                  }
++                }
++              ]
++            },
++            "finish_reason": "tool_calls"
++          }
++        ],
++        "usage": {
++          "prompt_tokens": 10,
++          "completion_tokens": 5,
++          "total_tokens": 15
++        }
++      }
++    },
++    "LITELLM-ZAI-JSON-OBJECT-01": {
++      "status": 200,
++      "body": {
++        "id": "chatcmpl-synth-01",
++        "object": "chat.completion",
++        "created": 1700000000,
++        "model": "glm-5.3",
++        "choices": [
++          {
++            "index": 0,
++            "message": {
++              "role": "assistant",
++              "content": "{\"answer\":\"yes\"}"
++            },
++            "finish_reason": "stop"
++          }
++        ],
++        "usage": {
++          "prompt_tokens": 10,
++          "completion_tokens": 5,
++          "total_tokens": 15
++        }
++      }
++    },
++    "LITELLM-ZAI-REFUSAL-01": {
++      "status": 200,
++      "body": {
++        "id": "chatcmpl-synth-01",
++        "object": "chat.completion",
++        "created": 1700000000,
++        "model": "glm-5.3",
++        "choices": [
++          {
++            "index": 0,
++            "message": {
++              "role": "assistant",
++              "content": null,
++              "refusal": "I can't help with that."
++            },
++            "finish_reason": "stop"
++          }
++        ],
++        "usage": {
++          "prompt_tokens": 10,
++          "completion_tokens": 5,
++          "total_tokens": 15
++        }
++      }
++    },
++    "LITELLM-ZAI-INCOMPLETE-01": {
++      "status": 200,
++      "body": {
++        "id": "chatcmpl-synth-01",
++        "object": "chat.completion",
++        "created": 1700000000,
++        "model": "glm-5.3",
++        "choices": [
++          {
++            "index": 0,
++            "message": {
++              "role": "assistant",
++              "content": "{\"answer\":\"ye"
++            },
++            "finish_reason": "length"
++          }
++        ],
++        "usage": {
++          "prompt_tokens": 10,
++          "completion_tokens": 5,
++          "total_tokens": 15
++        }
++      }
++    },
++    "LITELLM-ZAI-EXPLICIT-UNSUPPORTED-400-01": {
++      "status": 400,
++      "body": {
++        "error": {
++          "message": "response_format of type json_schema is not supported for this model (synthetic).",
++          "type": "invalid_request_error",
++          "code": "unsupported_response_format"
++        }
++      }
++    }
++  },
++  "contracts": {
++    "LITELLM-ZAI-JSONSCHEMA-BASIC-01": {
++      "method": "POST",
++      "path": "/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "glm-5.3",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      },
++      "notes": "Primary wire shape for the CONDITIONAL capability (ADR-001): response_format forwarded intact. T006 records which allowed resolution the pinned litellm actually produces."
++    },
++    "LITELLM-ZAI-JSONSCHEMA-NESTED-01": {
++      "method": "POST",
++      "path": "/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "glm-5.3",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "title": "ContactSummary",
++              "description": "Synthetic nested contact summary used only for wire-contract checks.",
++              "properties": {
++                "name": {
++                  "type": "string",
++                  "minLength": 1,
++                  "maxLength": 80
++                },
++                "age": {
++                  "type": "integer",
++                  "minimum": 0,
++                  "maximum": 150
++                },
++                "address": {
++                  "type": "object",
++                  "properties": {
++                    "city": {
++                      "type": "string"
++                    },
++                    "postcode": {
++                      "type": "string",
++                      "minLength": 3,
++                      "maxLength": 10
++                    }
++                  },
++                  "required": [
++                    "city"
++                  ],
++                  "additionalProperties": false
++                },
++                "tags": {
++                  "type": "array",
++                  "items": {
++                    "type": "string"
++                  },
++                  "minItems": 0,
++                  "maxItems": 5
++                },
++                "status": {
++                  "type": "string",
++                  "enum": [
++                    "new",
++                    "active",
++                    "closed"
++                  ]
++                }
++              },
++              "required": [
++                "name",
++                "age",
++                "address",
++                "tags",
++                "status"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01": {
++      "method": "POST",
++      "path": "/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "glm-5.3",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": false,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "LITELLM-ZAI-MODE-SWITCH-01": {
++      "method": "POST",
++      "path": "/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "glm-5.3",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_object"
++        }
++      }
++    },
++    "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01": {
++      "method": "POST",
++      "path": "/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "glm-5.3",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01": {
++      "method": "POST",
++      "path": "/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "glm-5.3",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "tools": [
++          {
++            "type": "function",
++            "function": {
++              "name": "answer",
++              "description": "Return the answer as JSON.",
++              "parameters": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        ],
++        "tool_choice": {
++          "type": "function",
++          "function": {
++            "name": "answer"
++          }
++        }
++      },
++      "notes": "T006 verifies the exact tools/tool_choice wire shape against litellm 1.112.1."
++    },
++    "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01": {
++      "method": "POST",
++      "path": "/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "glm-5.3",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_object"
++        }
++      }
++    },
++    "LITELLM-ZAI-BOUNDARY-REFUSAL-01": {
++      "method": "POST",
++      "path": "/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "glm-5.3",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01": {
++      "method": "POST",
++      "path": "/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "glm-5.3",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01": {
++      "method": "POST",
++      "path": "/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "glm-5.3",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      },
++      "notes": "Request side is the normal json_schema request; the EXPLICIT_UNSUPPORTED resolution is carried by the synthetic 400 response."
++    }
++  }
++}
+diff --git a/05_tests/golden/openai-node.json b/05_tests/golden/openai-node.json
+new file mode 100644
+index 0000000..3b9d409
+--- /dev/null
++++ b/05_tests/golden/openai-node.json
+@@ -0,0 +1,538 @@
++{
++  "schema_version": "provider-contract.golden/v1",
++  "adapter_id": "openai-node",
++  "sdk": {
++    "name": "openai",
++    "version": "7.69.0"
++  },
++  "model_profile": "gpt-4o-mini",
++  "syntheticResponses": {
++    "OPENAI-STRUCTURED-TEXT-01": {
++      "status": 200,
++      "body": {
++        "id": "chatcmpl-synth-01",
++        "object": "chat.completion",
++        "created": 1700000000,
++        "model": "gpt-4o-mini",
++        "choices": [
++          {
++            "index": 0,
++            "message": {
++              "role": "assistant",
++              "content": "{\"answer\":\"yes\"}"
++            },
++            "finish_reason": "stop"
++          }
++        ],
++        "usage": {
++          "prompt_tokens": 10,
++          "completion_tokens": 5,
++          "total_tokens": 15
++        }
++      }
++    },
++    "OPENAI-TOOL-ARGS-01": {
++      "status": 200,
++      "body": {
++        "id": "chatcmpl-synth-01",
++        "object": "chat.completion",
++        "created": 1700000000,
++        "model": "gpt-4o-mini",
++        "choices": [
++          {
++            "index": 0,
++            "message": {
++              "role": "assistant",
++              "content": null,
++              "tool_calls": [
++                {
++                  "id": "call_synth_01",
++                  "type": "function",
++                  "function": {
++                    "name": "answer",
++                    "arguments": "{\"answer\":\"yes\"}"
++                  }
++                }
++              ]
++            },
++            "finish_reason": "tool_calls"
++          }
++        ],
++        "usage": {
++          "prompt_tokens": 10,
++          "completion_tokens": 5,
++          "total_tokens": 15
++        }
++      }
++    },
++    "OPENAI-JSON-OBJECT-01": {
++      "status": 200,
++      "body": {
++        "id": "chatcmpl-synth-01",
++        "object": "chat.completion",
++        "created": 1700000000,
++        "model": "gpt-4o-mini",
++        "choices": [
++          {
++            "index": 0,
++            "message": {
++              "role": "assistant",
++              "content": "{\"answer\":\"yes\"}"
++            },
++            "finish_reason": "stop"
++          }
++        ],
++        "usage": {
++          "prompt_tokens": 10,
++          "completion_tokens": 5,
++          "total_tokens": 15
++        }
++      }
++    },
++    "OPENAI-REFUSAL-01": {
++      "status": 200,
++      "body": {
++        "id": "chatcmpl-synth-01",
++        "object": "chat.completion",
++        "created": 1700000000,
++        "model": "gpt-4o-mini",
++        "choices": [
++          {
++            "index": 0,
++            "message": {
++              "role": "assistant",
++              "content": null,
++              "refusal": "I can't help with that."
++            },
++            "finish_reason": "stop"
++          }
++        ],
++        "usage": {
++          "prompt_tokens": 10,
++          "completion_tokens": 5,
++          "total_tokens": 15
++        }
++      }
++    },
++    "OPENAI-INCOMPLETE-01": {
++      "status": 200,
++      "body": {
++        "id": "chatcmpl-synth-01",
++        "object": "chat.completion",
++        "created": 1700000000,
++        "model": "gpt-4o-mini",
++        "choices": [
++          {
++            "index": 0,
++            "message": {
++              "role": "assistant",
++              "content": "{\"answer\":\"ye"
++            },
++            "finish_reason": "length"
++          }
++        ],
++        "usage": {
++          "prompt_tokens": 10,
++          "completion_tokens": 5,
++          "total_tokens": 15
++        }
++      }
++    },
++    "OPENAI-PROVIDER-ERROR-500-01": {
++      "status": 500,
++      "body": {
++        "error": {
++          "message": "Internal server error (synthetic).",
++          "type": "server_error",
++          "code": "internal_error"
++        }
++      }
++    }
++  },
++  "contracts": {
++    "OPENAI-JSONSCHEMA-BASIC-01": {
++      "method": "POST",
++      "path": "/v1/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "gpt-4o-mini",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "OPENAI-JSONSCHEMA-NESTED-01": {
++      "method": "POST",
++      "path": "/v1/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "gpt-4o-mini",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "title": "ContactSummary",
++              "description": "Synthetic nested contact summary used only for wire-contract checks.",
++              "properties": {
++                "name": {
++                  "type": "string",
++                  "minLength": 1,
++                  "maxLength": 80
++                },
++                "age": {
++                  "type": "integer",
++                  "minimum": 0,
++                  "maximum": 150
++                },
++                "address": {
++                  "type": "object",
++                  "properties": {
++                    "city": {
++                      "type": "string"
++                    },
++                    "postcode": {
++                      "type": "string",
++                      "minLength": 3,
++                      "maxLength": 10
++                    }
++                  },
++                  "required": [
++                    "city"
++                  ],
++                  "additionalProperties": false
++                },
++                "tags": {
++                  "type": "array",
++                  "items": {
++                    "type": "string"
++                  },
++                  "minItems": 0,
++                  "maxItems": 5
++                },
++                "status": {
++                  "type": "string",
++                  "enum": [
++                    "new",
++                    "active",
++                    "closed"
++                  ]
++                }
++              },
++              "required": [
++                "name",
++                "age",
++                "address",
++                "tags",
++                "status"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "OPENAI-JSONSCHEMA-STRICT-FALSE-01": {
++      "method": "POST",
++      "path": "/v1/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "gpt-4o-mini",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": false,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "OPENAI-MODE-SWITCH-01": {
++      "method": "POST",
++      "path": "/v1/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "gpt-4o-mini",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_object"
++        }
++      }
++    },
++    "OPENAI-RESPONSE-STRUCTURED-TEXT-01": {
++      "method": "POST",
++      "path": "/v1/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "gpt-4o-mini",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "OPENAI-RESPONSE-TOOL-ARGS-01": {
++      "method": "POST",
++      "path": "/v1/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "gpt-4o-mini",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "tools": [
++          {
++            "type": "function",
++            "function": {
++              "name": "answer",
++              "description": "Return the answer as JSON.",
++              "parameters": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              },
++              "strict": true
++            }
++          }
++        ],
++        "tool_choice": {
++          "type": "function",
++          "function": {
++            "name": "answer"
++          }
++        }
++      },
++      "notes": "T004 verifies the exact tools/tool_choice wire shape against openai 7.69.0."
++    },
++    "OPENAI-RESPONSE-JSON-OBJECT-01": {
++      "method": "POST",
++      "path": "/v1/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "gpt-4o-mini",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_object"
++        }
++      }
++    },
++    "OPENAI-BOUNDARY-REFUSAL-01": {
++      "method": "POST",
++      "path": "/v1/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "gpt-4o-mini",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "OPENAI-BOUNDARY-INCOMPLETE-01": {
++      "method": "POST",
++      "path": "/v1/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "gpt-4o-mini",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    },
++    "OPENAI-BOUNDARY-PROVIDER-ERROR-01": {
++      "method": "POST",
++      "path": "/v1/chat/completions",
++      "headers": {
++        "content-type": "application/json",
++        "accept": "application/json"
++      },
++      "body": {
++        "model": "gpt-4o-mini",
++        "messages": [
++          {
++            "role": "user",
++            "content": "Answer with JSON."
++          }
++        ],
++        "response_format": {
++          "type": "json_schema",
++          "json_schema": {
++            "name": "answer",
++            "strict": true,
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        }
++      }
++    }
++  }
++}
+diff --git a/05_tests/golden/vercel-ai-anthropic.json b/05_tests/golden/vercel-ai-anthropic.json
+new file mode 100644
+index 0000000..04185d8
+--- /dev/null
++++ b/05_tests/golden/vercel-ai-anthropic.json
+@@ -0,0 +1,527 @@
++{
++  "schema_version": "provider-contract.golden/v1",
++  "adapter_id": "vercel-ai-anthropic",
++  "sdk": {
++    "name": "@ai-sdk/anthropic",
++    "version": "4.0.114"
++  },
++  "model_profile": "claude-sonnet-4-5-20250929",
++  "syntheticResponses": {
++    "ANTHROPIC-STRUCTURED-TEXT-01": {
++      "status": 200,
++      "body": {
++        "id": "msg_synth_01",
++        "type": "message",
++        "role": "assistant",
++        "model": "claude-sonnet-4-5-20250929",
++        "content": [
++          {
++            "type": "text",
++            "text": "{\"answer\":\"yes\"}"
++          }
++        ],
++        "stop_reason": "end_turn",
++        "usage": {
++          "input_tokens": 10,
++          "output_tokens": 5
++        }
++      }
++    },
++    "ANTHROPIC-TOOL-RESPONSE-01": {
++      "status": 200,
++      "body": {
++        "id": "msg_synth_01",
++        "type": "message",
++        "role": "assistant",
++        "model": "claude-sonnet-4-5-20250929",
++        "content": [
++          {
++            "type": "tool_use",
++            "id": "toolu_synth_01",
++            "name": "answer",
++            "input": {
++              "answer": "yes"
++            }
++          }
++        ],
++        "stop_reason": "tool_use",
++        "usage": {
++          "input_tokens": 10,
++          "output_tokens": 5
++        }
++      }
++    },
++    "ANTHROPIC-JSON-OBJECT-01": {
++      "status": 200,
++      "body": {
++        "id": "msg_synth_01",
++        "type": "message",
++        "role": "assistant",
++        "model": "claude-sonnet-4-5-20250929",
++        "content": [
++          {
++            "type": "text",
++            "text": "{\"answer\":\"yes\"}"
++          }
++        ],
++        "stop_reason": "end_turn",
++        "usage": {
++          "input_tokens": 10,
++          "output_tokens": 5
++        }
++      }
++    },
++    "ANTHROPIC-REFUSAL-01": {
++      "status": 200,
++      "body": {
++        "id": "msg_synth_01",
++        "type": "message",
++        "role": "assistant",
++        "model": "claude-sonnet-4-5-20250929",
++        "content": [
++          {
++            "type": "text",
++            "text": "I can't help with that."
++          }
++        ],
++        "stop_reason": "refusal",
++        "usage": {
++          "input_tokens": 10,
++          "output_tokens": 5
++        }
++      }
++    },
++    "ANTHROPIC-INCOMPLETE-01": {
++      "status": 200,
++      "body": {
++        "id": "msg_synth_01",
++        "type": "message",
++        "role": "assistant",
++        "model": "claude-sonnet-4-5-20250929",
++        "content": [
++          {
++            "type": "text",
++            "text": "{\"answer\":\"ye"
++          }
++        ],
++        "stop_reason": "max_tokens",
++        "usage": {
++          "input_tokens": 10,
++          "output_tokens": 5
++        }
++      }
++    },
++    "ANTHROPIC-PROVIDER-ERROR-429-01": {
++      "status": 429,
++      "body": {
++        "type": "error",
++        "error": {
++          "type": "rate_limit_error",
++          "message": "Rate limit exceeded (synthetic)."
++        }
++      }
++    }
++  },
++  "contracts": {
++    "ANTHROPIC-JSONSCHEMA-BASIC-01": {
++      "method": "POST",
++      "path": "/v1/messages",
++      "headers": {
++        "content-type": "application/json",
++        "anthropic-version": "2023-06-01"
++      },
++      "absentHeaders": [
++        "anthropic-beta"
++      ],
++      "body": {
++        "model": "claude-sonnet-4-5-20250929",
++        "max_tokens": 64000,
++        "output_config": {
++          "format": {
++            "type": "json_schema",
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        },
++        "messages": [
++          {
++            "role": "user",
++            "content": [
++              {
++                "type": "text",
++                "text": "Answer with JSON."
++              }
++            ]
++          }
++        ]
++      },
++      "notes": "max_tokens 64000 is the pinned SDK default observed in S0."
++    },
++    "ANTHROPIC-JSONSCHEMA-NESTED-01": {
++      "method": "POST",
++      "path": "/v1/messages",
++      "headers": {
++        "content-type": "application/json",
++        "anthropic-version": "2023-06-01"
++      },
++      "absentHeaders": [
++        "anthropic-beta"
++      ],
++      "body": {
++        "model": "claude-sonnet-4-5-20250929",
++        "max_tokens": 64000,
++        "output_config": {
++          "format": {
++            "type": "json_schema",
++            "schema": {
++              "type": "object",
++              "title": "ContactSummary",
++              "description": "Synthetic nested contact summary used only for wire-contract checks.",
++              "properties": {
++                "name": {
++                  "type": "string",
++                  "minLength": 1,
++                  "maxLength": 80
++                },
++                "age": {
++                  "type": "integer",
++                  "minimum": 0,
++                  "maximum": 150
++                },
++                "address": {
++                  "type": "object",
++                  "properties": {
++                    "city": {
++                      "type": "string"
++                    },
++                    "postcode": {
++                      "type": "string",
++                      "minLength": 3,
++                      "maxLength": 10
++                    }
++                  },
++                  "required": [
++                    "city"
++                  ],
++                  "additionalProperties": false
++                },
++                "tags": {
++                  "type": "array",
++                  "items": {
++                    "type": "string"
++                  },
++                  "minItems": 0,
++                  "maxItems": 5
++                },
++                "status": {
++                  "type": "string",
++                  "enum": [
++                    "new",
++                    "active",
++                    "closed"
++                  ]
++                }
++              },
++              "required": [
++                "name",
++                "age",
++                "address",
++                "tags",
++                "status"
++              ],
++              "additionalProperties": false
++            }
++          }
++        },
++        "messages": [
++          {
++            "role": "user",
++            "content": [
++              {
++                "type": "text",
++                "text": "Answer with JSON."
++              }
++            ]
++          }
++        ]
++      }
++    },
++    "ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01": {
++      "method": "POST",
++      "path": "/v1/messages",
++      "headers": {
++        "content-type": "application/json",
++        "anthropic-version": "2023-06-01"
++      },
++      "absentHeaders": [
++        "anthropic-beta"
++      ],
++      "body": {
++        "model": "claude-sonnet-4-5-20250929",
++        "max_tokens": 64000,
++        "output_config": {
++          "format": {
++            "type": "json_schema",
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        },
++        "messages": [
++          {
++            "role": "user",
++            "content": [
++              {
++                "type": "text",
++                "text": "Answer with JSON."
++              }
++            ]
++          }
++        ]
++      },
++      "notes": "Anthropic native output_config carries no strict wire field; strict:false is satisfiable with no strictness expressed. strict:true for this adapter is an open T005 question (see decisions.md D5) and is not asserted here."
++    },
++    "ANTHROPIC-MODE-SWITCH-01": null,
++    "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01": {
++      "method": "POST",
++      "path": "/v1/messages",
++      "headers": {
++        "content-type": "application/json",
++        "anthropic-version": "2023-06-01"
++      },
++      "absentHeaders": [
++        "anthropic-beta"
++      ],
++      "body": {
++        "model": "claude-sonnet-4-5-20250929",
++        "max_tokens": 64000,
++        "output_config": {
++          "format": {
++            "type": "json_schema",
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        },
++        "messages": [
++          {
++            "role": "user",
++            "content": [
++              {
++                "type": "text",
++                "text": "Answer with JSON."
++              }
++            ]
++          }
++        ]
++      }
++    },
++    "ANTHROPIC-JSONTOOL-HEADER-NEG-01": {
++      "method": "POST",
++      "path": "/v1/messages",
++      "headers": {
++        "content-type": "application/json",
++        "anthropic-version": "2023-06-01"
++      },
++      "absentHeaders": [
++        "anthropic-beta"
++      ],
++      "body": {
++        "model": "claude-sonnet-4-5-20250929",
++        "max_tokens": 64000,
++        "tools": [
++          {
++            "name": "answer",
++            "description": "Return the answer as JSON.",
++            "input_schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        ],
++        "tool_choice": {
++          "type": "tool",
++          "name": "answer"
++        },
++        "messages": [
++          {
++            "role": "user",
++            "content": [
++              {
++                "type": "text",
++                "text": "Answer with JSON."
++              }
++            ]
++          }
++        ]
++      },
++      "notes": "PROJECT_BOOK.md §7.2 example fixture. T005 verifies the exact tools/tool_choice wire shape against @ai-sdk/anthropic 4.0.114."
++    },
++    "ANTHROPIC-RESPONSE-JSON-OBJECT-01": null,
++    "ANTHROPIC-BOUNDARY-REFUSAL-01": {
++      "method": "POST",
++      "path": "/v1/messages",
++      "headers": {
++        "content-type": "application/json",
++        "anthropic-version": "2023-06-01"
++      },
++      "absentHeaders": [
++        "anthropic-beta"
++      ],
++      "body": {
++        "model": "claude-sonnet-4-5-20250929",
++        "max_tokens": 64000,
++        "output_config": {
++          "format": {
++            "type": "json_schema",
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        },
++        "messages": [
++          {
++            "role": "user",
++            "content": [
++              {
++                "type": "text",
++                "text": "Answer with JSON."
++              }
++            ]
++          }
++        ]
++      }
++    },
++    "ANTHROPIC-BOUNDARY-INCOMPLETE-01": {
++      "method": "POST",
++      "path": "/v1/messages",
++      "headers": {
++        "content-type": "application/json",
++        "anthropic-version": "2023-06-01"
++      },
++      "absentHeaders": [
++        "anthropic-beta"
++      ],
++      "body": {
++        "model": "claude-sonnet-4-5-20250929",
++        "max_tokens": 64000,
++        "output_config": {
++          "format": {
++            "type": "json_schema",
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        },
++        "messages": [
++          {
++            "role": "user",
++            "content": [
++              {
++                "type": "text",
++                "text": "Answer with JSON."
++              }
++            ]
++          }
++        ]
++      }
++    },
++    "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01": {
++      "method": "POST",
++      "path": "/v1/messages",
++      "headers": {
++        "content-type": "application/json",
++        "anthropic-version": "2023-06-01"
++      },
++      "absentHeaders": [
++        "anthropic-beta"
++      ],
++      "body": {
++        "model": "claude-sonnet-4-5-20250929",
++        "max_tokens": 64000,
++        "output_config": {
++          "format": {
++            "type": "json_schema",
++            "schema": {
++              "type": "object",
++              "properties": {
++                "answer": {
++                  "type": "string"
++                }
++              },
++              "required": [
++                "answer"
++              ],
++              "additionalProperties": false
++            }
++          }
++        },
++        "messages": [
++          {
++            "role": "user",
++            "content": [
++              {
++                "type": "text",
++                "text": "Answer with JSON."
++              }
++            ]
++          }
++        ]
++      }
++    }
++  }
++}

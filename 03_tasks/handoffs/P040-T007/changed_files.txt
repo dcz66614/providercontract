@@ -1,0 +1,15 @@
+00_control/DECISIONS.md
+04_source/package.json
+04_source/src/core/error-taxonomy.test.ts
+04_source/src/core/error-taxonomy.ts
+04_source/src/core/response-normalizer.test.ts
+04_source/src/core/response-normalizer.ts
+07_evidence/t007/T007_REPORT.md
+07_evidence/t007/normalizer-classification-log.json
+03_tasks/handoffs/P040-T007/TASK.md
+03_tasks/handoffs/P040-T007/BASE_COMMIT.txt
+03_tasks/handoffs/P040-T007/changed_files.txt
+03_tasks/handoffs/P040-T007/commands.txt
+03_tasks/handoffs/P040-T007/exit_codes.txt
+03_tasks/handoffs/P040-T007/stdout.log
+03_tasks/handoffs/P040-T007/stderr.log

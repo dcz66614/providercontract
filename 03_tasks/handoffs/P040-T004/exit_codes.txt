@@ -1,0 +1,6 @@
+npm run test:adapter:openai: 0
+npm run test:fixtures: 0
+npm run typecheck: 0
+npm run build: 0
+npm test (full suite, src + dist copies): 0 — 76/76
+npm run verify:s0 (mock regression check): 0 — S0 PASS 3/3, 0 external requests

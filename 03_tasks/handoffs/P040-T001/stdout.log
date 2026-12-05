@@ -1,0 +1,26 @@
+$ node -v
+v24.22.1
+$ npm -v
+10.9.4
+$ python --version
+$ python -m pip --version
+$ python3 --version
+Python 3.12.3
+$ python3 -m pip --version
+pip 24.0 from /usr/lib/python3/dist-packages/pip (python 3.12)
+$ adapters/litellm-python/.venv/bin/python --version
+Python 3.12.3
+$ adapters/litellm-python/.venv/bin/python -m pip --version
+pip 24.0 from /home/hatch/workspace/projects/P040-providercontract/04_source/adapters/litellm-python/.venv/lib/python3.12/site-packages/pip (python 3.12)
+$ git --version
+git version 2.43.0
+$ npm run typecheck
+
+> provider-contract@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+$ npm run build
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+

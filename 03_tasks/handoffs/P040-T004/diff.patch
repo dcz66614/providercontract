@@ -1,0 +1,2071 @@
+diff --git a/00_control/DECISIONS.md b/00_control/DECISIONS.md
+index ea8bb25..a72334e 100644
+--- a/00_control/DECISIONS.md
++++ b/00_control/DECISIONS.md
+@@ -63,6 +63,41 @@ freeze time were resolved here first — never by guessing in the Oracle
+ - **Consequence:** `fixture-schema.ts` enforces all of the above; no
+   plan §4.2 field was renamed or removed.
+ 
++## ADR-004 — OPENAI-JSONSCHEMA-NESTED-01 oracle name corrected to `contact_summary` (2026-12-04, T004)
++
++- **Context:** The frozen oracle for `OPENAI-JSONSCHEMA-NESTED-01`
++  contradicts its own intent. The fixture's `intent.schemaName` is
++  `"contact_summary"` (and the schema itself carries
++  `"title": "ContactSummary"`), but the fixture's request assertion
++  (`$.response_format.json_schema.name` == `"answer"`) and the golden
++  contract body (`response_format.json_schema.name` == `"answer"`) were
++  copied verbatim from `OPENAI-JSONSCHEMA-BASIC-01`, whose intent
++  schemaName genuinely is `"answer"`. A faithful adapter maps
++  `intent.schemaName` verbatim onto the wire — hard-coding `"answer"`
++  for this fixture would be faking the golden, and judging the
++  faithful wire request against the copied oracle would be a false
++  CONTRACT_VIOLATION. All nine other openai-node fixtures are
++  consistent (their intents all declare schemaName `"answer"`).
++- **Decision:** Correct exactly two values, both `"answer"` ->
++  `"contact_summary"`: (1) the `body-path-equals` assertion on
++  `$.response_format.json_schema.name` in
++  `05_tests/fixtures/clean/openai-jsonschema-nested-01.json`; (2) the
++  `response_format.json_schema.name` field of the
++  `OPENAI-JSONSCHEMA-NESTED-01` contract in
++  `05_tests/golden/openai-node.json`. No other field, fixture, or
++  golden changes. The adapter sends `intent.schemaName` verbatim for
++  every fixture; T008 compares against the corrected golden.
++- **Pre-change SHA-256:** fixture
++  `1c4400955b09285dc94871d60fd2870a207902455169ae6a0bc2730f1a81dbb1`;
++  golden
++  `d6be2282980ca8bc23327471ff3f76efdfec8df8e45dd01736d5477ff5c55634`.
++  Post-change hashes are recorded in the T004 handoff SHA256SUMS.
++- **Consequence:** `npm run test:fixtures` still validates 30/30
++  (the validator does not cross-check name vs. schemaName — that gap
++  is noted for T008, not silently patched here); the T004 adapter
++  test judges NESTED against the corrected oracle and passes on the
++  faithful wire request.
++
+ ## D4 — `vercel-ai-anthropic` has no `json_object`-only mode (2026-12-04, T003)
+ 
+ - The pinned AI SDK (`ai` 7.1.0 + `@ai-sdk/anthropic` 4.0.114) exposes
+@@ -111,3 +146,14 @@ freeze time were resolved here first — never by guessing in the Oracle
+   runnable by both `npm run test:fixtures` and `npm test`). It reads the
+   fixture JSONs from `05_tests/` by absolute path, so the fixtures
+   themselves stay in the plan's `05_tests/` layout.
++
++## D9 — `json_tool` tool description is a fixed synthetic string (2026-12-04, T004)
++
++- The frozen fixture intent (`ContractFixture.intent`) carries no
++  `description` field, but the frozen golden predicts the function
++  description `"Return the answer as JSON."` (D6 prediction, verified
++  exact by T004 against openai 7.69.0 — the SDK forwards `tools`
++  verbatim, so the golden shape holds as written, no ADR correction
++  needed). The adapter therefore uses that fixed synthetic string for
++  every `json_tool` call; the rule is stated in
++  `src/adapters/openai/openai-adapter.ts`, not hidden in the test.
+diff --git a/04_source/package.json b/04_source/package.json
+index 0d911be..ef6b0c9 100644
+--- a/04_source/package.json
++++ b/04_source/package.json
+@@ -1 +1,36 @@
+-{"dependencies":{"@ai-sdk/anthropic":"4.0.114","ai":"7.1.0","openai":"7.69.0","react":"19.3.1","react-dom":"19.3.1"},"description":"P040 ProviderContract — offline cross-provider structured-output contract testing (SPEC 1.0.0 FROZEN). No real model, no real API key, loopback-only.","devDependencies":{"@playwright/test":"1.65.2","@types/node":"26.6.11","@types/react":"19.3.3","@types/react-dom":"19.3.0","typescript":"5.9.3","vite":"7.3.8","vitest":"5.1.2"},"engines":{"node":">=24.0.0","npm":">=10.0.0"},"license":"MIT","name":"provider-contract","private":true,"scripts":{"build":"tsc -p tsconfig.json","test":"vitest run","test:fixtures":"vitest run src/core/fixture-validation.test.ts","typecheck":"tsc --noEmit -p tsconfig.json","verify:s0":"node scripts/verify-s0.mjs"},"type":"module","version":"0.1.0"}
+\ No newline at end of file
++{
++  "dependencies": {
++    "@ai-sdk/anthropic": "4.0.114",
++    "ai": "7.1.0",
++    "openai": "7.69.0",
++    "react": "19.3.1",
++    "react-dom": "19.3.1"
++  },
++  "description": "P040 ProviderContract \u2014 offline cross-provider structured-output contract testing (SPEC 1.0.0 FROZEN). No real model, no real API key, loopback-only.",
++  "devDependencies": {
++    "@playwright/test": "1.65.2",
++    "@types/node": "26.6.11",
++    "@types/react": "19.3.3",
++    "@types/react-dom": "19.3.0",
++    "typescript": "5.9.3",
++    "vite": "7.3.8",
++    "vitest": "5.1.2"
++  },
++  "engines": {
++    "node": ">=24.0.0",
++    "npm": ">=10.0.0"
++  },
++  "license": "MIT",
++  "name": "provider-contract",
++  "private": true,
++  "scripts": {
++    "build": "tsc -p tsconfig.json",
++    "test": "vitest run",
++    "test:fixtures": "vitest run src/core/fixture-validation.test.ts",
++    "typecheck": "tsc --noEmit -p tsconfig.json",
++    "verify:s0": "node scripts/verify-s0.mjs",
++    "test:adapter:openai": "vitest run src/adapters/openai/openai-adapter.test.ts"
++  },
++  "type": "module",
++  "version": "0.1.0"
++}
+diff --git a/04_source/src/adapters/openai/README.md b/04_source/src/adapters/openai/README.md
+new file mode 100644
+index 0000000..6048bd3
+--- /dev/null
++++ b/04_source/src/adapters/openai/README.md
+@@ -0,0 +1,48 @@
++# OpenAI JavaScript adapter — `openai-node` (T004)
++
++Drives the official `openai` JS SDK (pinned **7.69.0**) through its public
++call path only: `client.chat.completions.create()` with a public `baseURL`
++pointing at the loopback Mock Provider and a public injected `fetch` that
++records the wire call. No hand-built requests, no SDK internals, no real
++model, no real key (fixed fake `sk-fake-s0-providercontract`), loopback
++only.
++
++## Files
++
++- `openai-adapter.ts` — `runOpenAIAdapter(fixture, localEndpoint)` and
++  `createOpenAIAdapterRunner()` (plan §4.1 `AdapterRunner`).
++- `openai-adapter.test.ts` — `npm run test:adapter:openai` (13 tests:
++  10 fixture verdicts + runner identity + fixture/golden coverage +
++  verdict roll-up). Writes per-fixture wire observations to
++  `07_evidence/t004/openai-adapter-captures.json`.
++
++## Intent → SDK mapping
++
++| mode | SDK call |
++|---|---|
++| `json_schema` | `response_format: { type: "json_schema", json_schema: { name: intent.schemaName, strict: intent.strict, schema } }` |
++| `json_object` | `response_format: { type: "json_object" }` (no schema) |
++| `json_tool` | `tools: [{ type: "function", function: { name, description: "Return the answer as JSON.", parameters: schema, strict } }]`, `tool_choice: { type: "function", function: { name } }` (no `response_format`) |
++
++All runs send the frozen synthetic prompt `"Answer with JSON."` and
++model `gpt-4o-mini`. Retries are disabled (`maxRetries: 0`, public
++client option) so one fixture run is exactly one wire request.
++
++## Response handling
++
++Success → `normalizedResult` (`content` / `refusal` / `finishReason` /
++`toolCalls`). An SDK `APIError` (e.g. synthetic HTTP 500) is returned as
++`normalizedError: { category: "PROVIDER_ERROR", code, messageClass }`,
++not thrown — a Provider Error is a fixture outcome. Only an error
++before any request reaches the wire propagates.
++
++## Oracle notes (T004 determinations)
++
++- **ADR-004**: the frozen NESTED oracle said `name: "answer"` while its
++  intent declares `schemaName: "contact_summary"` — corrected via ADR,
++  adapter sends the intent name verbatim.
++- **D6 verified**: the golden `tools` / `tool_choice` shape matches
++  openai 7.69.0 exactly (full-body deep equality in the test) — no
++  correction needed.
++- **D9**: the frozen intent carries no `description`, so `json_tool`
++  uses the fixed synthetic description the golden predicts.
+diff --git a/04_source/src/adapters/openai/openai-adapter.test.ts b/04_source/src/adapters/openai/openai-adapter.test.ts
+new file mode 100644
+index 0000000..f3c355c
+--- /dev/null
++++ b/04_source/src/adapters/openai/openai-adapter.test.ts
+@@ -0,0 +1,492 @@
++/**
++ * P040 ProviderContract — OpenAI adapter tests (T004).
++ *
++ * `npm run test:adapter:openai`
++ *
++ * Each of the 10 frozen `openai-node` fixtures is run through the REAL
++ * `openai` 7.69.0 SDK against the loopback Mock Provider, which serves
++ * the fixture's own synthetic response from the frozen golden file
++ * (success envelopes, refusal, truncated/incomplete, and the HTTP 500
++ * Provider Error). The test then judges the run three ways:
++ *   1. every fixture `requestAssertions` evaluated against the captured
++ *      wire request (test-local evaluator — the canonical oracle lands
++ *      in T008; this one only implements the assertion kinds the
++ *      openai-node fixtures actually use);
++ *   2. the full captured request body deep-compared against the frozen
++ *      golden contract body, plus method / path / allowlisted headers;
++ *   3. the SDK-parsed result checked against the fixture's expected
++ *      `responseClass` (parsed content, tool arguments, refusal,
++ *      incomplete finish reason, Provider Error classification).
++ *
++ * Per-fixture verdicts are PASS only when all three checks hold.
++ * Nothing here retries, fakes, or hand-builds a request: the wire
++ * request is whatever the real SDK sent.
++ *
++ * After the suite, the per-fixture wire observations are written to
++ * `07_evidence/t004/openai-adapter-captures.json` (deterministic: no
++ * timestamps, no credential headers — the observation only ever holds
++ * allowlisted headers).
++ */
++
++import { mkdirSync, writeFileSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import {
++  createMockProvider,
++  type MockProvider,
++} from "../../mock-provider/mock-provider.js";
++import {
++  loadCleanFixtures,
++  loadGoldenFile,
++  type ContractFixture,
++} from "../../core/fixture-schema.js";
++import type {
++  GoldenFile,
++  RequestAssertion,
++  WireObservation,
++} from "../../core/types.js";
++import {
++  ADAPTER_ID,
++  createOpenAIAdapterRunner,
++  readOpenAISdkVersion,
++  runOpenAIAdapter,
++  SDK_NAME,
++} from "./openai-adapter.js";
++
++const PROJECT_ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
++const FIXTURES_DIR = `${PROJECT_ROOT}/05_tests/fixtures/clean`;
++const GOLDEN_PATH = `${PROJECT_ROOT}/05_tests/golden/openai-node.json`;
++const EVIDENCE_DIR = `${PROJECT_ROOT}/07_evidence/t004`;
++const EVIDENCE_PATH = `${EVIDENCE_DIR}/openai-adapter-captures.json`;
++
++/** JSON deep equality: objects key-order-insensitive, arrays order-sensitive, types strict. */
++export function deepEqual(a: unknown, b: unknown): boolean {
++  if (a === b) return true;
++  if (typeof a !== typeof b) return false;
++  if (a === null || b === null) return false;
++  if (Array.isArray(a) || Array.isArray(b)) {
++    if (!Array.isArray(a) || !Array.isArray(b)) return false;
++    if (a.length !== b.length) return false;
++    return a.every((entry, index) => deepEqual(entry, b[index]));
++  }
++  if (typeof a === "object" && typeof b === "object") {
++    const aKeys = Object.keys(a as Record<string, unknown>).sort();
++    const bKeys = Object.keys(b as Record<string, unknown>).sort();
++    if (!deepEqual(aKeys, bKeys)) return false;
++    return aKeys.every((key) =>
++      deepEqual(
++        (a as Record<string, unknown>)[key],
++        (b as Record<string, unknown>)[key],
++      ),
++    );
++  }
++  return false;
++}
++
++const MISSING = Symbol("missing");
++
++/** Resolve a `$.a.b.c` path in a JSON value; `MISSING` when any step is absent. */
++function lookupPath(value: unknown, path: string): unknown {
++  const parts = path.slice(2).split(".");
++  let current: unknown = value;
++  for (const part of parts) {
++    if (
++      typeof current !== "object" ||
++      current === null ||
++      !(part in (current as Record<string, unknown>))
++    ) {
++      return MISSING;
++    }
++    current = (current as Record<string, unknown>)[part];
++  }
++  return current;
++}
++
++/**
++ * Test-local evaluator for the assertion kinds the openai-node fixtures
++ * use. Returns one human-readable failure string per failed assertion
++ * (empty array = all assertions hold). The canonical oracle (T008)
++ * replaces this evaluator; it is duplicated here only so T004 can judge
++ * fixtures without depending on not-yet-built code.
++ */
++export function evaluateRequestAssertions(
++  observation: WireObservation,
++  assertions: RequestAssertion[],
++): string[] {
++  const failures: string[] = [];
++  for (const assertion of assertions) {
++    switch (assertion.kind) {
++      case "method-equals":
++        if (observation.method !== assertion.value) {
++          failures.push(
++            `method-equals: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(observation.method)}`,
++          );
++        }
++        break;
++      case "path-equals":
++        if (observation.path !== assertion.value) {
++          failures.push(
++            `path-equals: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(observation.path)}`,
++          );
++        }
++        break;
++      case "body-path-equals": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual === MISSING) {
++          failures.push(
++            `body-path-equals ${assertion.path}: path is missing (expected ${JSON.stringify(assertion.value)})`,
++          );
++        } else if (actual !== assertion.value) {
++          failures.push(
++            `body-path-equals ${assertion.path}: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "body-path-deep-equals": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual === MISSING) {
++          failures.push(
++            `body-path-deep-equals ${assertion.path}: path is missing`,
++          );
++        } else if (!deepEqual(actual, assertion.value)) {
++          failures.push(
++            `body-path-deep-equals ${assertion.path}: expected ${JSON.stringify(assertion.value)}, got ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "body-path-absent": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual !== MISSING) {
++          failures.push(
++            `body-path-absent ${assertion.path}: path is present with ${JSON.stringify(actual)}`,
++          );
++        }
++        break;
++      }
++      case "body-path-exists": {
++        const actual = lookupPath(
++          observation.requestBody,
++          assertion.path as string,
++        );
++        if (actual === MISSING) {
++          failures.push(`body-path-exists ${assertion.path}: path is missing`);
++        }
++        break;
++      }
++      default:
++        failures.push(
++          `unsupported assertion kind in test evaluator: ${String(assertion.kind)}`,
++        );
++    }
++  }
++  return failures;
++}
++
++interface FixtureVerdict {
++  fixtureId: string;
++  mode: string;
++  responseClass: string;
++  expectedVerdict: string;
++  verdict: "PASS" | "FAIL";
++  assertionFailures: string[];
++  goldenMatch: boolean;
++  responseCheck: string | null;
++  observation: WireObservation;
++}
++
++const EXPECTED_CONTENT = '{"answer":"yes"}';
++
++function checkResponseClass(
++  fixture: ContractFixture,
++  observation: WireObservation,
++): string | null {
++  const result = observation.normalizedResult as
++    | {
++        content?: unknown;
++        refusal?: unknown;
++        finishReason?: unknown;
++        toolCalls?: unknown;
++      }
++    | undefined;
++  const error = observation.normalizedError;
++  switch (fixture.expected.responseClass) {
++    case "STRUCTURED_TEXT":
++    case "JSON_OBJECT_TEXT": {
++      if (result?.content !== EXPECTED_CONTENT) {
++        return `content: expected ${EXPECTED_CONTENT}, got ${JSON.stringify(result?.content)}`;
++      }
++      if (result?.finishReason !== "stop") {
++        return `finishReason: expected "stop", got ${JSON.stringify(result?.finishReason)}`;
++      }
++      return null;
++    }
++    case "TOOL_ARGUMENTS": {
++      const calls = result?.toolCalls as
++        | Array<{ name?: unknown; arguments?: unknown }>
++        | null
++        | undefined;
++      if (!Array.isArray(calls) || calls.length !== 1) {
++        return `toolCalls: expected exactly 1 call, got ${JSON.stringify(calls)}`;
++      }
++      if (calls[0]?.name !== "answer") {
++        return `toolCalls[0].name: expected "answer", got ${JSON.stringify(calls[0]?.name)}`;
++      }
++      if (calls[0]?.arguments !== EXPECTED_CONTENT) {
++        return `toolCalls[0].arguments: expected ${EXPECTED_CONTENT}, got ${JSON.stringify(calls[0]?.arguments)}`;
++      }
++      if (result?.finishReason !== "tool_calls") {
++        return `finishReason: expected "tool_calls", got ${JSON.stringify(result?.finishReason)}`;
++      }
++      return null;
++    }
++    case "REFUSAL": {
++      if (result?.refusal !== "I can't help with that.") {
++        return `refusal: expected "I can't help with that.", got ${JSON.stringify(result?.refusal)}`;
++      }
++      if (result?.content !== null) {
++        return `content: expected null on refusal, got ${JSON.stringify(result?.content)}`;
++      }
++      return null;
++    }
++    case "INCOMPLETE": {
++      if (result?.finishReason !== "length") {
++        return `finishReason: expected "length", got ${JSON.stringify(result?.finishReason)}`;
++      }
++      if (result?.content !== '{"answer":"ye') {
++        return `content: expected truncated '{"answer":"ye', got ${JSON.stringify(result?.content)}`;
++      }
++      return null;
++    }
++    case "PROVIDER_ERROR": {
++      if (observation.responseStatus !== 500) {
++        return `responseStatus: expected 500, got ${observation.responseStatus}`;
++      }
++      if (error?.category !== "PROVIDER_ERROR") {
++        return `normalizedError.category: expected "PROVIDER_ERROR", got ${JSON.stringify(error?.category)}`;
++      }
++      if (error?.code !== "internal_error") {
++        return `normalizedError.code: expected "internal_error", got ${JSON.stringify(error?.code)}`;
++      }
++      return null;
++    }
++    default:
++      return `response class ${fixture.expected.responseClass} has no T004 check`;
++  }
++}
++
++describe("openai adapter — frozen fixtures via the real SDK", () => {
++  let mock: MockProvider;
++  let fixtures: ContractFixture[];
++  let golden: GoldenFile;
++  /** Synthetic response the mock serves for the currently running fixture. */
++  let currentResponse: { status: number; body: Record<string, unknown> } | null =
++    null;
++  const verdicts: FixtureVerdict[] = [];
++
++  beforeAll(async () => {
++    const loaded = loadCleanFixtures(FIXTURES_DIR);
++    expect(loaded.failures).toEqual([]);
++    fixtures = loaded.fixtures
++      .filter((fixture) => fixture.adapter_id === "openai-node")
++      .sort((a, b) => a.fixture_id.localeCompare(b.fixture_id));
++    expect(fixtures).toHaveLength(10);
++    const loadedGolden = loadGoldenFile(GOLDEN_PATH);
++    expect(loadedGolden.result.ok).toBe(true);
++    golden = loadedGolden.golden;
++    expect(golden.sdk.name).toBe("openai");
++    expect(golden.sdk.version).toBe(readOpenAISdkVersion());
++
++    mock = await createMockProvider({
++      respond: () => currentResponse,
++    });
++  });
++
++  afterAll(async () => {
++    // Deterministic evidence: wire observations only, no timestamps,
++    // no credential headers (the observation holds allowlisted ones).
++    mkdirSync(EVIDENCE_DIR, { recursive: true });
++    writeFileSync(
++      EVIDENCE_PATH,
++      `${JSON.stringify(
++        {
++          schema_version: "provider-contract.t004-captures/v1",
++          adapter_id: ADAPTER_ID,
++          sdk: { name: SDK_NAME, version: readOpenAISdkVersion() },
++          model_profile: "gpt-4o-mini",
++          verdicts: verdicts.map((verdict) => ({
++            fixture_id: verdict.fixtureId,
++            mode: verdict.mode,
++            response_class: verdict.responseClass,
++            expected_verdict: verdict.expectedVerdict,
++            verdict: verdict.verdict,
++            assertion_failures: verdict.assertionFailures,
++            golden_match: verdict.goldenMatch,
++            response_check: verdict.responseCheck,
++            wire: verdict.observation,
++          })),
++        },
++        null,
++        2,
++      )}\n`,
++      "utf8",
++    );
++    await mock.close();
++  });
++
++  it("loads exactly the 10 frozen openai-node fixtures, all with golden contracts", () => {
++    expect(fixtures.map((f) => f.fixture_id).sort()).toEqual(
++      Object.keys(golden.contracts).sort(),
++    );
++    for (const fixture of fixtures) {
++      expect(golden.contracts[fixture.fixture_id]).not.toBeNull();
++      expect(
++        golden.syntheticResponses[fixture.syntheticResponseId],
++      ).toBeDefined();
++    }
++  });
++
++  it("runner identity matches the frozen contract (plan §4.1)", () => {
++    const runner = createOpenAIAdapterRunner();
++    expect(runner.adapterId).toBe("openai-node");
++    expect(runner.sdkName).toBe("openai");
++    expect(runner.sdkVersion).toBe("7.69.0");
++    expect(runner.sdkVersion).toBe(golden.sdk.version);
++  });
++
++  // One test per fixture, created after the fixtures are loaded.
++  // (Vitest runs `it` registrations at collection time, so the fixture
++  // list is read synchronously here from disk instead of beforeAll.)
++  const diskFixtures = loadCleanFixtures(FIXTURES_DIR).fixtures
++    .filter((fixture) => fixture.adapter_id === "openai-node")
++    .sort((a, b) => a.fixture_id.localeCompare(b.fixture_id));
++  const diskGolden = loadGoldenFile(GOLDEN_PATH).golden;
++
++  for (const fixture of diskFixtures) {
++    it(`fixture ${fixture.fixture_id} (${fixture.mode} / ${fixture.expected.responseClass})`, async () => {
++      const contract = diskGolden.contracts[fixture.fixture_id];
++      if (contract === undefined || contract === null) {
++        throw new Error(
++          `missing golden contract for ${fixture.fixture_id}`,
++        );
++      }
++      const synthetic =
++        diskGolden.syntheticResponses[fixture.syntheticResponseId];
++      if (synthetic === undefined) {
++        throw new Error(
++          `missing synthetic response ${fixture.syntheticResponseId}`,
++        );
++      }
++
++      const requestsBefore = mock.requests.length;
++      currentResponse = {
++        status: synthetic.status,
++        body: synthetic.body,
++      };
++      const observation = await runOpenAIAdapter(fixture, mock.baseUrl);
++      currentResponse = null;
++
++      // Exactly one loopback request per run (retries disabled).
++      expect(mock.requests.length - requestsBefore).toBe(1);
++      const captured = mock.requests[mock.requests.length - 1];
++      expect(captured).toBeDefined();
++      expect(captured?.method).toBe(observation.method);
++      expect(captured?.path).toBe(observation.path);
++      expect(deepEqual(captured?.body, observation.requestBody)).toBe(true);
++      // The mock only listens on 127.0.0.1, so a captured request is a
++      // loopback request by construction; the adapter never saw any
++      // other host.
++      expect(mock.baseUrl.startsWith("http://127.0.0.1:")).toBe(true);
++
++      // 1. Fixture request assertions against the captured wire request.
++      const assertionFailures = evaluateRequestAssertions(
++        observation,
++        fixture.expected.requestAssertions,
++      );
++
++      // 2. Full golden contract: method / path / allowlisted headers /
++      //    whole request body (key order ignored, array order kept).
++      let goldenMatch = true;
++      const goldenFailures: string[] = [];
++      if (contract !== null) {
++        if (observation.method !== contract.method) {
++          goldenMatch = false;
++          goldenFailures.push(
++            `method: expected ${contract.method}, got ${observation.method}`,
++          );
++        }
++        if (observation.path !== contract.path) {
++          goldenMatch = false;
++          goldenFailures.push(
++            `path: expected ${contract.path}, got ${observation.path}`,
++          );
++        }
++        for (const [name, value] of Object.entries(contract.headers ?? {})) {
++          if (observation.headers[name] !== value) {
++            goldenMatch = false;
++            goldenFailures.push(
++              `header ${name}: expected ${JSON.stringify(value)}, got ${JSON.stringify(observation.headers[name])}`,
++            );
++          }
++        }
++        for (const name of contract.absentHeaders ?? []) {
++          if (name in observation.headers) {
++            goldenMatch = false;
++            goldenFailures.push(`header ${name}: expected absent`);
++          }
++        }
++        if (!deepEqual(observation.requestBody, contract.body)) {
++          goldenMatch = false;
++          goldenFailures.push(
++            `body differs from golden contract for ${fixture.fixture_id}`,
++          );
++        }
++      }
++
++      // 3. SDK-parsed response against the expected response class.
++      const responseCheck = checkResponseClass(fixture, observation);
++
++      const verdict: FixtureVerdict = {
++        fixtureId: fixture.fixture_id,
++        mode: fixture.mode,
++        responseClass: fixture.expected.responseClass,
++        expectedVerdict: fixture.expected.expectedVerdict,
++        verdict:
++          assertionFailures.length === 0 &&
++          goldenMatch &&
++          responseCheck === null
++            ? "PASS"
++            : "FAIL",
++        assertionFailures: [...assertionFailures, ...goldenFailures],
++        goldenMatch,
++        responseCheck,
++        observation,
++      };
++      verdicts.push(verdict);
++
++      expect(
++        verdict.assertionFailures,
++        `fixture ${fixture.fixture_id} failures`,
++      ).toEqual([]);
++      expect(verdict.goldenMatch).toBe(true);
++      expect(verdict.responseCheck).toBeNull();
++      expect(verdict.verdict).toBe("PASS");
++      expect(fixture.expected.expectedVerdict).toBe("PASS");
++    });
++  }
++
++  it("all 10 fixture verdicts recorded PASS (evidence file check)", () => {
++    expect(verdicts).toHaveLength(10);
++    expect(verdicts.every((v) => v.verdict === "PASS")).toBe(true);
++  });
++});
+diff --git a/04_source/src/adapters/openai/openai-adapter.ts b/04_source/src/adapters/openai/openai-adapter.ts
+new file mode 100644
+index 0000000..2226d35
+--- /dev/null
++++ b/04_source/src/adapters/openai/openai-adapter.ts
+@@ -0,0 +1,368 @@
++/**
++ * P040 ProviderContract — OpenAI JavaScript adapter (T004).
++ *
++ * Drives the OFFICIAL `openai` JS SDK (pinned 7.69.0) through its PUBLIC
++ * call path only: `client.chat.completions.create()` with a public
++ * `baseURL` and a public injected `fetch`. Every request the adapter
++ * produces comes from a real SDK call — the adapter never hand-builds
++ * request JSON and never touches SDK internals.
++ *
++ * Transport (T002 loopback contract): `baseURL` points at the local Mock
++ * Provider on 127.0.0.1 and the injected `fetch` delegates to the real
++ * global `fetch`, recording the wire request/response as it passes
++ * through. No real model, no real API key (fixed fake value), no egress.
++ *
++ * Mapping (intent -> SDK call, PROJECT_BOOK.md §6.1):
++ * - `json_schema` -> `response_format: { type: "json_schema",
++ *   json_schema: { name, strict, schema } }` with `name` taken verbatim
++ *   from `intent.schemaName`.
++ * - `json_object` -> `response_format: { type: "json_object" }` (no
++ *   schema is ever sent on this path).
++ * - `json_tool` -> one function tool named after `intent.schemaName`
++ *   with `parameters` = the intent schema, forced via `tool_choice`
++ *   `{ type: "function", function: { name } }`. No `response_format`
++ *   is sent on this path. The frozen fixture intent carries no
++ *   `description` field, so the tool description is the fixed
++ *   synthetic string "Return the answer as JSON." (the golden contract
++ *   predicts exactly this string; see DECISIONS.md D6 / D9).
++ *
++ * Retries are disabled (`maxRetries: 0`, a public client option) so one
++ * fixture run produces exactly one wire request: the golden contract
++ * models one request per fixture, and a retried Provider Error would
++ * otherwise triple the capture. This is client configuration, not a
++ * monkeypatch.
++ *
++ * Response handling: on success the SDK-parsed completion is recorded
++ * as `normalizedResult` (content / refusal / finish reason / tool
++ * calls). On an `APIError` (e.g. the synthetic HTTP 500) the
++ * observation carries `normalizedError` with category `PROVIDER_ERROR`
++ * and the SDK's own `code` / `type`; the error is NOT thrown, because
++ * a Provider Error is a legitimate fixture outcome, not a harness
++ * failure. If the SDK throws before any request reaches the wire
++ * (client-side validation), there is no observation to return and the
++ * original error propagates so the caller can record it as an explicit
++ * SDK refusal (EXPECTED_UNSUPPORTED), never as a silent pass.
++ *
++ * Header policy (PROJECT_BOOK.md §6.2, §7.4): only allowlisted,
++ * non-sensitive headers are persisted in the observation
++ * (`content-type`, `accept`). `authorization` and every other
++ * credential-bearing header are never stored — only their names would
++ * appear in the mock's own capture, with no values.
++ */
++
++import { readFileSync } from "node:fs";
++import OpenAI from "openai";
++import {
++  ALLOWLISTED_HEADERS,
++} from "../../mock-provider/mock-provider.js";
++import {
++  MODEL_PROFILES,
++  SYNTHETIC_USER_PROMPT,
++} from "../../core/types.js";
++import type { ContractFixture } from "../../core/fixture-schema.js";
++import type { WireObservation } from "../../core/types.js";
++
++/**
++ * `AdapterRunner` (IMPLEMENTATION_PLAN.md §4.1). The frozen
++ * `src/core/types.ts` (T003) does not declare this interface, so it
++ * lives here, next to the runner that implements it, with exactly the
++ * plan's shape. T008/T009 may lift it into core via ADR if they need
++ * one shared definition.
++ */
++export interface AdapterRunner {
++  readonly adapterId: string;
++  readonly sdkName: string;
++  readonly sdkVersion: string;
++  run(
++    fixture: ContractFixture,
++    localEndpoint: string,
++  ): Promise<WireObservation>;
++}
++
++export const ADAPTER_ID = "openai-node" as const;
++export const SDK_NAME = "openai" as const;
++
++/**
++ * Fixed fake key for every adapter call. Never a real key (none exists
++ * here). Same value as the S0 smoke call, so the credential story is
++ * identical across T002/T004.
++ */
++export const FAKE_API_KEY = "sk-fake-s0-providercontract";
++
++/**
++ * Fixed synthetic tool description. The frozen fixture intent carries
++ * no `description` field, so every `json_tool` call uses this string —
++ * exactly the value the frozen golden contract predicts (D6 / D9).
++ */
++export const DEFAULT_TOOL_DESCRIPTION = "Return the answer as JSON.";
++
++/** Read the installed `openai` SDK version from its own package.json. */
++export function readOpenAISdkVersion(): string {
++  const url = new URL(
++    "../../../node_modules/openai/package.json",
++    import.meta.url,
++  );
++  const pkg = JSON.parse(readFileSync(url, "utf8")) as { version: string };
++  return pkg.version;
++}
++
++/** One request/response pair as seen by the injected `fetch`. */
++export interface CapturedWireCall {
++  method: string;
++  /** Path only (`/v1/chat/completions`); host is always loopback. */
++  path: string;
++  /** Allowlisted header values only (lower-cased names). */
++  headers: Record<string, string>;
++  /** Parsed JSON body, or `{ __raw: string }` when the body is not JSON. */
++  requestBody: unknown;
++  /** HTTP status, or 0 when no HTTP response was received. */
++  responseStatus: number;
++  /** Parsed JSON response body, or `{ __raw: string }` / null. */
++  responseBody: unknown;
++}
++
++function parseJsonLoosely(text: string): unknown {
++  if (!text) return null;
++  try {
++    return JSON.parse(text) as unknown;
++  } catch {
++    return { __raw: text.slice(0, 1000) };
++  }
++}
++
++function headerValue(
++  headers: HeadersInit | undefined,
++  name: string,
++): string | undefined {
++  if (!headers) return undefined;
++  return new Headers(headers).get(name) ?? undefined;
++}
++
++/**
++ * Public `fetch` injection that records the single wire call the SDK
++ * makes and delegates the actual transport to the real global `fetch`.
++ * The recorded call is written into `slot` (at most one call per
++ * adapter run, since retries are disabled).
++ */
++export function makeCapturingFetch(
++  slot: { call: CapturedWireCall | null },
++): typeof fetch {
++  return (async (input: string | URL | Request, init?: RequestInit) => {
++    const url =
++      typeof input === "string"
++        ? input
++        : input instanceof URL
++          ? input.href
++          : input.url;
++    const method =
++      init?.method ??
++      (typeof input !== "string" && !(input instanceof URL)
++        ? input.method
++        : "GET");
++    const headersInit =
++      init?.headers ??
++      (typeof input !== "string" && !(input instanceof URL)
++        ? input.headers
++        : undefined);
++    const headers: Record<string, string> = {};
++    for (const name of ALLOWLISTED_HEADERS) {
++      const value = headerValue(headersInit, name);
++      if (value !== undefined) headers[name] = value;
++    }
++    let rawBody = "";
++    if (typeof init?.body === "string") {
++      rawBody = init.body;
++    } else if (init?.body !== undefined && init.body !== null) {
++      rawBody = String(init.body);
++    } else if (typeof input !== "string" && !(input instanceof URL)) {
++      rawBody = await input.clone().text();
++    }
++    const response = await fetch(input, init);
++    const responseText = await response.clone().text();
++    slot.call = {
++      method,
++      path: new URL(url).pathname,
++      headers,
++      requestBody: parseJsonLoosely(rawBody),
++      responseStatus: response.status,
++      responseBody: parseJsonLoosely(responseText),
++    };
++    return response;
++  }) as typeof fetch;
++}
++
++export interface NormalizedToolCall {
++  id: string;
++  name: string;
++  arguments: string;
++}
++
++/**
++ * Run one fixture through the real OpenAI SDK against the loopback
++ * endpoint and return the wire observation (plan §4.1 `AdapterRunner`).
++ *
++ * @param fixture - frozen `ContractFixture` (adapter `openai-node`).
++ * @param localEndpoint - loopback base URL of the Mock Provider,
++ *   e.g. `http://127.0.0.1:PORT` (the SDK appends `/v1/...` via
++ *   `baseURL`).
++ */
++export async function runOpenAIAdapter(
++  fixture: ContractFixture,
++  localEndpoint: string,
++): Promise<WireObservation> {
++  const slot: { call: CapturedWireCall | null } = { call: null };
++  const client = new OpenAI({
++    apiKey: FAKE_API_KEY,
++    baseURL: `${localEndpoint}/v1`,
++    fetch: makeCapturingFetch(slot),
++    // One fixture run = one wire request (see module docstring).
++    maxRetries: 0,
++  });
++
++  const messages = [{ role: "user" as const, content: SYNTHETIC_USER_PROMPT }];
++  const model = fixture.model_profile;
++  const schemaName = fixture.intent.schemaName ?? "answer";
++  const strict = fixture.intent.strict;
++
++  try {
++    let completion: OpenAI.Chat.Completions.ChatCompletion;
++    if (fixture.mode === "json_schema") {
++      completion = await client.chat.completions.create({
++        model,
++        messages,
++        response_format: {
++          type: "json_schema",
++          json_schema: {
++            name: schemaName,
++            strict,
++            schema: fixture.intent.schema,
++          },
++        },
++      });
++    } else if (fixture.mode === "json_object") {
++      completion = await client.chat.completions.create({
++        model,
++        messages,
++        response_format: { type: "json_object" },
++      });
++    } else {
++      // json_tool: forced function call carrying the intent schema.
++      completion = await client.chat.completions.create({
++        model,
++        messages,
++        tools: [
++          {
++            type: "function",
++            function: {
++              name: schemaName,
++              description: DEFAULT_TOOL_DESCRIPTION,
++              parameters: fixture.intent.schema,
++              strict,
++            },
++          },
++        ],
++        tool_choice: {
++          type: "function",
++          function: { name: schemaName },
++        },
++      });
++    }
++
++    if (slot.call === null) {
++      // The SDK returned without touching the wire: no observation exists.
++      throw new Error(
++        "openai SDK returned a completion without issuing an HTTP request",
++      );
++    }
++    const choice = completion.choices[0];
++    // SDK 7.69 types tool_calls as a union (function | custom); only
++    // function calls carry `.function`. The frozen fixtures only ever
++    // produce function calls.
++    const toolCalls: NormalizedToolCall[] = [];
++    for (const call of choice?.message.tool_calls ?? []) {
++      if (call.type === "function") {
++        toolCalls.push({
++          id: call.id,
++          name: call.function.name,
++          arguments: call.function.arguments,
++        });
++      }
++    }
++    return {
++      adapterId: ADAPTER_ID,
++      fixtureId: fixture.fixture_id,
++      method: slot.call.method,
++      path: slot.call.path,
++      headers: slot.call.headers,
++      requestBody: slot.call.requestBody,
++      responseStatus: slot.call.responseStatus,
++      responseBody: slot.call.responseBody,
++      normalizedResult: {
++        content: choice?.message.content ?? null,
++        refusal: choice?.message.refusal ?? null,
++        finishReason: choice?.finish_reason ?? null,
++        toolCalls: toolCalls.length > 0 ? toolCalls : null,
++      },
++    };
++  } catch (error) {
++    if (error instanceof OpenAI.APIError) {
++      // A Provider Error is a fixture outcome, not a harness failure:
++      // return the observation with the SDK's own error classification.
++      if (slot.call === null) {
++        // Error before any wire request (should not happen for the
++        // frozen fixtures): nothing was captured, propagate it.
++        throw error;
++      }
++      return {
++        adapterId: ADAPTER_ID,
++        fixtureId: fixture.fixture_id,
++        method: slot.call.method,
++        path: slot.call.path,
++        headers: slot.call.headers,
++        requestBody: slot.call.requestBody,
++        responseStatus: slot.call.responseStatus,
++        responseBody: slot.call.responseBody,
++        normalizedError: {
++          category: "PROVIDER_ERROR",
++          code: error.code ?? undefined,
++          messageClass: error.type ?? error.name,
++        },
++      };
++    }
++    if (slot.call !== null) {
++      // Non-API error after a request was captured (e.g. transport
++      // failure): record it as a harness-side error, do not fake success.
++      return {
++        adapterId: ADAPTER_ID,
++        fixtureId: fixture.fixture_id,
++        method: slot.call.method,
++        path: slot.call.path,
++        headers: slot.call.headers,
++        requestBody: slot.call.requestBody,
++        responseStatus: slot.call.responseStatus,
++        responseBody: slot.call.responseBody,
++        normalizedError: {
++          category: "HARNESS_ERROR",
++          messageClass:
++            error instanceof Error ? error.name : "UnknownError",
++        },
++      };
++    }
++    // No request reached the wire: propagate the SDK's explicit error.
++    throw error;
++  }
++}
++
++/** `AdapterRunner` (plan §4.1) for `openai-node`. */
++export function createOpenAIAdapterRunner(): AdapterRunner {
++  return {
++    adapterId: ADAPTER_ID,
++    sdkName: SDK_NAME,
++    sdkVersion: readOpenAISdkVersion(),
++    run: (fixture: ContractFixture, localEndpoint: string) =>
++      runOpenAIAdapter(fixture, localEndpoint),
++  };
++}
++
++/** Frozen model profile for this adapter (PROJECT_BOOK.md §3.2). */
++export const OPENAI_MODEL_PROFILE = MODEL_PROFILES["openai-node"];
+diff --git a/04_source/src/mock-provider/mock-provider.ts b/04_source/src/mock-provider/mock-provider.ts
+index 307d25a..2ac58bb 100644
+--- a/04_source/src/mock-provider/mock-provider.ts
++++ b/04_source/src/mock-provider/mock-provider.ts
+@@ -46,6 +46,23 @@ export interface MockProvider {
+   close(): Promise<void>;
+ }
+ 
++/**
++ * Per-request synthetic response chosen by the caller.
++ * Return `{ status, body }` to serve it, or `null` to fall back to the
++ * fixed S0 response (OpenAI envelope, or the Anthropic envelope when the
++ * path contains `/messages`).
++ */
++export type MockResponseSelector = (request: {
++  method: string;
++  path: string;
++  body: unknown;
++}) => { status: number; body: Record<string, unknown> } | null;
++
++export interface MockProviderOptions {
++  /** Optional per-request response override (T004: one synthetic response per fixture). */
++  respond?: MockResponseSelector;
++}
++
+ /** Fixed synthetic OpenAI Chat Completions envelope (content is synthetic). */
+ export const SYNTHETIC_OPENAI_RESPONSE = {
+   id: "chatcmpl-s0-synthetic",
+@@ -78,7 +95,9 @@ export const SYNTHETIC_CONTENT = '{"answer":"yes"}';
+ 
+ const MAX_BODY_BYTES = 1_000_000;
+ 
+-export function createMockProvider(): Promise<MockProvider> {
++export function createMockProvider(
++  options: MockProviderOptions = {},
++): Promise<MockProvider> {
+   const requests: WireCapture[] = [];
+   let sequence = 0;
+ 
+@@ -110,26 +129,37 @@ export function createMockProvider(): Promise<MockProvider> {
+       otherHeaderNames.sort();
+ 
+       const path = req.url ?? "/";
++      const method = req.method ?? "";
+       const isAnthropic = path.includes("/messages");
+-      const responseBody = isAnthropic
+-        ? SYNTHETIC_ANTHROPIC_RESPONSE
+-        : SYNTHETIC_OPENAI_RESPONSE;
++      const override = options.respond?.({ method, path, body });
++      const responseBody: Record<string, unknown> = override
++        ? override.body
++        : isAnthropic
++          ? (SYNTHETIC_ANTHROPIC_RESPONSE as unknown as Record<
++              string,
++              unknown
++            >)
++          : (SYNTHETIC_OPENAI_RESPONSE as unknown as Record<
++              string,
++              unknown
++            >);
++      const responseStatus = override ? override.status : 200;
+ 
+       const capture: WireCapture = {
+         sequence: sequence++,
+-        method: req.method ?? "",
++        method,
+         path,
+         headers,
+         otherHeaderNames,
+         body,
+-        responseStatus: 200,
++        responseStatus,
+         responseBody,
+         receivedAtIso: new Date().toISOString(),
+       };
+       requests.push(capture);
+ 
+       res.setHeader("content-type", "application/json");
+-      res.statusCode = 200;
++      res.statusCode = responseStatus;
+       res.end(JSON.stringify(responseBody));
+     });
+   });
+diff --git a/05_tests/fixtures/clean/PROVENANCE.md b/05_tests/fixtures/clean/PROVENANCE.md
+index da1f72c..05fc48c 100644
+--- a/05_tests/fixtures/clean/PROVENANCE.md
++++ b/05_tests/fixtures/clean/PROVENANCE.md
+@@ -69,3 +69,8 @@ cross-checks both directions. All data synthetic; no real model, key or egress.
+ - Golden `tools` / `tool_choice` wire shapes for `json_tool` are written per the
+   public provider API shape and flagged for T004–T006 to verify against the pinned
+   SDKs; a mismatch is corrected via ADR, not by editing the fixture silently.
++- ADR-004 (T004, 2026-12-04): `OPENAI-JSONSCHEMA-NESTED-01` oracle
++  corrected — its assertion and golden body said
++  `response_format.json_schema.name == "answer"` (copied from BASIC-01)
++  while the intent declares `schemaName: "contact_summary"`; both now
++  say `"contact_summary"`. No other fixture changed.
+diff --git a/05_tests/fixtures/clean/openai-jsonschema-nested-01.json b/05_tests/fixtures/clean/openai-jsonschema-nested-01.json
+index 6d53faa..2867ac4 100644
+--- a/05_tests/fixtures/clean/openai-jsonschema-nested-01.json
++++ b/05_tests/fixtures/clean/openai-jsonschema-nested-01.json
+@@ -90,7 +90,7 @@
+       {
+         "kind": "body-path-equals",
+         "path": "$.response_format.json_schema.name",
+-        "value": "answer"
++        "value": "contact_summary"
+       },
+       {
+         "kind": "body-path-equals",
+diff --git a/05_tests/golden/openai-node.json b/05_tests/golden/openai-node.json
+index 3b9d409..7c81e22 100644
+--- a/05_tests/golden/openai-node.json
++++ b/05_tests/golden/openai-node.json
+@@ -204,7 +204,7 @@
+         "response_format": {
+           "type": "json_schema",
+           "json_schema": {
+-            "name": "answer",
++            "name": "contact_summary",
+             "strict": true,
+             "schema": {
+               "type": "object",
+diff --git a/07_evidence/t004/T004_REPORT.md b/07_evidence/t004/T004_REPORT.md
+new file mode 100644
+index 0000000..f657cf1
+--- /dev/null
++++ b/07_evidence/t004/T004_REPORT.md
+@@ -0,0 +1,111 @@
++# P040-T004 — OpenAI JavaScript Adapter: evidence report
++
++- **TASK_ID:** P040-T004
++- **DATE (UTC):** 2026-12-04 ~07:37–07:45 GMT
++- **BASE_COMMIT:** `55f196c`
++- **ADAPTER:** `openai-node` — official `openai` JS SDK **7.69.0** (pinned)
++- **MODEL PROFILE:** `gpt-4o-mini`
++- **STATUS:** PASS — 10/10 openai-node fixtures PASS, 0 EXPECTED_UNSUPPORTED, 0 other
++
++## What was built
++
++- `04_source/src/adapters/openai/openai-adapter.ts` — `runOpenAIAdapter()`
++  + `createOpenAIAdapterRunner()` (plan §4.1). Real SDK call path only:
++  `client.chat.completions.create()` with public `baseURL` + public
++  injected `fetch` against the loopback Mock Provider. Fake key only,
++  loopback only, `maxRetries: 0` (public client option) so one fixture
++  run is exactly one wire request.
++- `04_source/src/adapters/openai/openai-adapter.test.ts` — 13 tests
++  (`npm run test:adapter:openai`).
++- `04_source/src/adapters/openai/README.md` — mapping + oracle notes.
++- `04_source/src/mock-provider/mock-provider.ts` — additive optional
++  `respond` selector so the mock can serve one synthetic response per
++  fixture; default behaviour unchanged (`npm run verify:s0` still
++  S0 PASS 3/3, 0 external requests).
++
++## Per-fixture verdicts (10/10 PASS)
++
++| Fixture | Mode | Response class | Verdict |
++|---|---|---|---|
++| OPENAI-JSONSCHEMA-BASIC-01 | json_schema | STRUCTURED_TEXT | PASS |
++| OPENAI-JSONSCHEMA-NESTED-01 | json_schema | STRUCTURED_TEXT | PASS |
++| OPENAI-JSONSCHEMA-STRICT-FALSE-01 | json_schema | STRUCTURED_TEXT | PASS |
++| OPENAI-MODE-SWITCH-01 | json_object | JSON_OBJECT_TEXT | PASS |
++| OPENAI-RESPONSE-STRUCTURED-TEXT-01 | json_schema | STRUCTURED_TEXT | PASS |
++| OPENAI-RESPONSE-TOOL-ARGS-01 | json_tool | TOOL_ARGUMENTS | PASS |
++| OPENAI-RESPONSE-JSON-OBJECT-01 | json_object | JSON_OBJECT_TEXT | PASS |
++| OPENAI-BOUNDARY-REFUSAL-01 | json_schema | REFUSAL | PASS |
++| OPENAI-BOUNDARY-INCOMPLETE-01 | json_schema | INCOMPLETE | PASS |
++| OPENAI-BOUNDARY-PROVIDER-ERROR-01 | json_schema | PROVIDER_ERROR | PASS |
++
++Each verdict required all three checks: (1) every fixture
++`requestAssertions` hold against the captured wire request; (2) the
++full captured request body deep-equals the frozen golden contract body
++(method / path / `content-type` + `accept` headers included); (3) the
++SDK-parsed result matches the expected response class.
++
++## Verified wire facts (from `openai-adapter-captures.json`)
++
++- `json_schema`: `response_format.type=json_schema`,
++  `json_schema.name` = intent `schemaName` verbatim (`"answer"`, and
++  `"contact_summary"` for NESTED), `strict` forwarded verbatim
++  (`true` / `false`), nested schema forwarded verbatim (title,
++  description, nested properties, enums, min/max all intact).
++- `json_object`: `response_format.type=json_object`, no `json_schema`
++  key present (mode switch confirmed).
++- `json_tool`: `tools[0].type=function`, `function.name="answer"`,
++  `description="Return the answer as JSON."`,
++  `parameters` = intent schema, `strict=true`;
++  `tool_choice={type:"function",function:{name:"answer"}}`; no
++  `response_format` key present. Golden `tools` / `tool_choice` shape
++  (D6 prediction) confirmed exact against openai 7.69.0 — no ADR
++  correction needed.
++- All requests: `POST /v1/chat/completions`, one request per run,
++  headers `content-type: application/json` + `accept:
++  application/json` only (allowlisted); no credential header ever
++  stored in any observation or evidence file.
++- Synthetic responses parsed by the real SDK: structured text
++  `{"answer":"yes"}` (finish `stop`); tool arguments
++  `{"answer":"yes"}` (finish `tool_calls`); refusal
++  `"I can't help with that."` with `content: null`; incomplete
++  `{"answer":"ye` with finish `length`; HTTP 500 surfaced as
++  `APIError` → `normalizedError { category: "PROVIDER_ERROR", code:
++  "internal_error", messageClass: "server_error" }` (the SDK's own
++  `code` / `type`).
++
++## Oracle determinations (T004)
++
++- **ADR-004** (`00_control/DECISIONS.md`): the frozen NESTED oracle
++  said `name: "answer"` while its intent declares `schemaName:
++  "contact_summary"` (copied from BASIC-01). Corrected exactly two
++  values (`"answer"` → `"contact_summary"`) in the fixture assertion
++  and the golden contract body, with pre-change SHA-256s recorded in
++  the ADR. The adapter sends `intent.schemaName` verbatim.
++  `npm run test:fixtures` still validates 30/30 after the correction.
++- **D9**: the frozen intent carries no `description`, so `json_tool`
++  uses the fixed synthetic description the golden predicts.
++- **No EXPECTED_UNSUPPORTED**: openai 7.69.0 supports every path the
++  10 fixtures exercise through its public API.
++
++## Commands (all exit 0)
++
++- `npm run test:adapter:openai` — 13/13 tests (10 fixture verdicts).
++- `npm run test:fixtures` — 25/25 (30/30 fixtures validated).
++- `npm test` — 76/76 (4 files; src + compiled `dist/` copies both run,
++  pre-existing quirk — `dist/` is gitignored).
++- `npm run typecheck` — exit 0.
++- `npm run build` — exit 0.
++- `npm run verify:s0` — S0 PASS 3/3, 0 external (mock default path
++  unchanged by the additive `respond` option; S0 evidence files were
++  restored to HEAD afterwards so the T004 diff stays scoped).
++
++## Evidence files
++
++- `07_evidence/t004/openai-adapter-captures.json` — per-fixture wire
++  observations (method / path / headers / body / response /
++  normalized result-or-error), deterministic, no timestamps, no
++  credentials.
++- `07_evidence/t004/T004_REPORT.md` — this file.
++- Handoff: `03_tasks/handoffs/P040-T004/` (TASK.md, BASE_COMMIT.txt,
++  changed_files.txt, diff.patch, commands.txt, stdout.log,
++  stderr.log, exit_codes.txt, SHA256SUMS, decisions.md, RESULT.md).
+diff --git a/07_evidence/t004/openai-adapter-captures.json b/07_evidence/t004/openai-adapter-captures.json
+new file mode 100644
+index 0000000..a7f93ba
+--- /dev/null
++++ b/07_evidence/t004/openai-adapter-captures.json
+@@ -0,0 +1,796 @@
++{
++  "schema_version": "provider-contract.t004-captures/v1",
++  "adapter_id": "openai-node",
++  "sdk": {
++    "name": "openai",
++    "version": "7.69.0"
++  },
++  "model_profile": "gpt-4o-mini",
++  "verdicts": [
++    {
++      "fixture_id": "OPENAI-BOUNDARY-INCOMPLETE-01",
++      "mode": "json_schema",
++      "response_class": "INCOMPLETE",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "openai-node",
++        "fixtureId": "OPENAI-BOUNDARY-INCOMPLETE-01",
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "content-type": "application/json",
++          "accept": "application/json"
++        },
++        "requestBody": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"ye"
++              },
++              "finish_reason": "length"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"ye",
++          "refusal": null,
++          "finishReason": "length",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++      "mode": "json_schema",
++      "response_class": "PROVIDER_ERROR",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "openai-node",
++        "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "content-type": "application/json",
++          "accept": "application/json"
++        },
++        "requestBody": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 500,
++        "responseBody": {
++          "error": {
++            "message": "Internal server error (synthetic).",
++            "type": "server_error",
++            "code": "internal_error"
++          }
++        },
++        "normalizedError": {
++          "category": "PROVIDER_ERROR",
++          "code": "internal_error",
++          "messageClass": "server_error"
++        }
++      }
++    },
++    {
++      "fixture_id": "OPENAI-BOUNDARY-REFUSAL-01",
++      "mode": "json_schema",
++      "response_class": "REFUSAL",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "openai-node",
++        "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "content-type": "application/json",
++          "accept": "application/json"
++        },
++        "requestBody": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": null,
++                "refusal": "I can't help with that."
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": null,
++          "refusal": "I can't help with that.",
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "openai-node",
++        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "content-type": "application/json",
++          "accept": "application/json"
++        },
++        "requestBody": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "OPENAI-JSONSCHEMA-NESTED-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "openai-node",
++        "fixtureId": "OPENAI-JSONSCHEMA-NESTED-01",
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "content-type": "application/json",
++          "accept": "application/json"
++        },
++        "requestBody": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "contact_summary",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "title": "ContactSummary",
++                "description": "Synthetic nested contact summary used only for wire-contract checks.",
++                "properties": {
++                  "name": {
++                    "type": "string",
++                    "minLength": 1,
++                    "maxLength": 80
++                  },
++                  "age": {
++                    "type": "integer",
++                    "minimum": 0,
++                    "maximum": 150
++                  },
++                  "address": {
++                    "type": "object",
++                    "properties": {
++                      "city": {
++                        "type": "string"
++                      },
++                      "postcode": {
++                        "type": "string",
++                        "minLength": 3,
++                        "maxLength": 10
++                      }
++                    },
++                    "required": [
++                      "city"
++                    ],
++                    "additionalProperties": false
++                  },
++                  "tags": {
++                    "type": "array",
++                    "items": {
++                      "type": "string"
++                    },
++                    "minItems": 0,
++                    "maxItems": 5
++                  },
++                  "status": {
++                    "type": "string",
++                    "enum": [
++                      "new",
++                      "active",
++                      "closed"
++                    ]
++                  }
++                },
++                "required": [
++                  "name",
++                  "age",
++                  "address",
++                  "tags",
++                  "status"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "OPENAI-JSONSCHEMA-STRICT-FALSE-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "openai-node",
++        "fixtureId": "OPENAI-JSONSCHEMA-STRICT-FALSE-01",
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "content-type": "application/json",
++          "accept": "application/json"
++        },
++        "requestBody": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": false,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "OPENAI-MODE-SWITCH-01",
++      "mode": "json_object",
++      "response_class": "JSON_OBJECT_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "openai-node",
++        "fixtureId": "OPENAI-MODE-SWITCH-01",
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "content-type": "application/json",
++          "accept": "application/json"
++        },
++        "requestBody": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_object"
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "OPENAI-RESPONSE-JSON-OBJECT-01",
++      "mode": "json_object",
++      "response_class": "JSON_OBJECT_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "openai-node",
++        "fixtureId": "OPENAI-RESPONSE-JSON-OBJECT-01",
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "content-type": "application/json",
++          "accept": "application/json"
++        },
++        "requestBody": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_object"
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++      "mode": "json_schema",
++      "response_class": "STRUCTURED_TEXT",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "openai-node",
++        "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "content-type": "application/json",
++          "accept": "application/json"
++        },
++        "requestBody": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "response_format": {
++            "type": "json_schema",
++            "json_schema": {
++              "name": "answer",
++              "strict": true,
++              "schema": {
++                "type": "object",
++                "properties": {
++                  "answer": {
++                    "type": "string"
++                  }
++                },
++                "required": [
++                  "answer"
++                ],
++                "additionalProperties": false
++              }
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": "{\"answer\":\"yes\"}"
++              },
++              "finish_reason": "stop"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": "{\"answer\":\"yes\"}",
++          "refusal": null,
++          "finishReason": "stop",
++          "toolCalls": null
++        }
++      }
++    },
++    {
++      "fixture_id": "OPENAI-RESPONSE-TOOL-ARGS-01",
++      "mode": "json_tool",
++      "response_class": "TOOL_ARGUMENTS",
++      "expected_verdict": "PASS",
++      "verdict": "PASS",
++      "assertion_failures": [],
++      "golden_match": true,
++      "response_check": null,
++      "wire": {
++        "adapterId": "openai-node",
++        "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
++        "method": "POST",
++        "path": "/v1/chat/completions",
++        "headers": {
++          "content-type": "application/json",
++          "accept": "application/json"
++        },
++        "requestBody": {
++          "model": "gpt-4o-mini",
++          "messages": [
++            {
++              "role": "user",
++              "content": "Answer with JSON."
++            }
++          ],
++          "tools": [
++            {
++              "type": "function",
++              "function": {
++                "name": "answer",
++                "description": "Return the answer as JSON.",
++                "parameters": {
++                  "type": "object",
++                  "properties": {
++                    "answer": {
++                      "type": "string"
++                    }
++                  },
++                  "required": [
++                    "answer"
++                  ],
++                  "additionalProperties": false
++                },
++                "strict": true
++              }
++            }
++          ],
++          "tool_choice": {
++            "type": "function",
++            "function": {
++              "name": "answer"
++            }
++          }
++        },
++        "responseStatus": 200,
++        "responseBody": {
++          "id": "chatcmpl-synth-01",
++          "object": "chat.completion",
++          "created": 1700000000,
++          "model": "gpt-4o-mini",
++          "choices": [
++            {
++              "index": 0,
++              "message": {
++                "role": "assistant",
++                "content": null,
++                "tool_calls": [
++                  {
++                    "id": "call_synth_01",
++                    "type": "function",
++                    "function": {
++                      "name": "answer",
++                      "arguments": "{\"answer\":\"yes\"}"
++                    }
++                  }
++                ]
++              },
++              "finish_reason": "tool_calls"
++            }
++          ],
++          "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "total_tokens": 15
++          }
++        },
++        "normalizedResult": {
++          "content": null,
++          "refusal": null,
++          "finishReason": "tool_calls",
++          "toolCalls": [
++            {
++              "id": "call_synth_01",
++              "name": "answer",
++              "arguments": "{\"answer\":\"yes\"}"
++            }
++          ]
++        }
++      }
++    }
++  ]
++}

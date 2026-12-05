@@ -1,0 +1,64 @@
+=== FIX-R1 Drive update, 2026-12-04T21:58:11Z ===
+{
+  "id": "1kkawthXMwkFv1Oe5H6CvQREaNKddfvOB",
+  "kind": "drive#file",
+  "mimeType": "application/zip",
+  "name": "SUPERSEDED-pre-r2-source-release.zip"
+}
+EXIT=0 :: rename ZIP
+{
+  "id": "1oaVLNAhq7flF_Hq1AZpM_PsX6lf-Cs1S",
+  "kind": "drive#file",
+  "mimeType": "application/json",
+  "name": "SUPERSEDED-pre-r2-RELEASE_MANIFEST.json"
+}
+EXIT=0 :: rename manifest
+{
+  "id": "14ke4sT2n2bWy-LcL6NqVMx_GNHeHdjFL",
+  "kind": "drive#file",
+  "mimeType": "application/octet-stream",
+  "name": "SUPERSEDED-pre-r2-SHA256SUMS"
+}
+EXIT=0 :: rename SHA256SUMS
+{
+  "id": "1LTmoBGwFM0y7VnIXLCDYvBVcUsXVZmPE",
+  "kind": "drive#file",
+  "mimeType": "application/zip",
+  "name": "source-release.zip"
+}
+EXIT=0 :: create ZIP
+{
+  "id": "1IZa4ku551ZcapvfPn1lfl8CvGs6oGVeB",
+  "kind": "drive#file",
+  "mimeType": "application/octet-stream",
+  "name": "p040-freeze-65c06c1.bundle"
+}
+EXIT=0 :: create bundle
+{
+  "id": "1EjtjgBLYUFVXy63y4ENrfl7lcWAl74uE",
+  "kind": "drive#file",
+  "mimeType": "application/json",
+  "name": "RELEASE_MANIFEST.json"
+}
+EXIT=0 :: create manifest
+{
+  "id": "1ArJX8w0UbOZgACiQ2GVU1RczXXFJTFP3",
+  "kind": "drive#file",
+  "mimeType": "application/octet-stream",
+  "name": "SHA256SUMS"
+}
+EXIT=0 :: create SHA256SUMS
+EXIT=0 :: update README.md
+EXIT=0 :: update HOW_TO_REPRODUCE.md
+EXIT=0 :: update RELEASE_NOTES.md
+EXIT=0 :: update THIRD_PARTY_NOTICES.md
+EXIT=0 :: update sbom.json
+EXIT=0 :: update review/REVIEW_INDEX.md
+EXIT=0 :: update review/REVIEW_PACK_01.md
+EXIT=0 :: update review/REVIEW_PACK_02.md
+EXIT=0 :: update logs/LOGS_INDEX.md
+EXIT=0 :: create FIX-R1-RESULT.md   "id": "1tNT3tEgrKL5FXsgUiTqBidEmxtSJSPIf",
+EXIT=0 :: create FIX-R1-verify-index-f2.log   "id": "1mO083NGO6cOGi-Fh9noogmLew5RqXRmf",
+EXIT=0 :: create FIX-R1-cleanroom.log   "id": "12ljjjUNHHeleAyQuODKB5Z8snzOpJpft",
+EXIT=0 :: create FIX-R1-build-release-r2.log   "id": "1iIygNl4YfSbT3oQHTzHMjx42i8PxEdqc",
+EXIT=0 :: create FIX-R1-drive-list-after.json   "id": "1zEa_URfYw2Cve0pWORUgRv836A729gid",

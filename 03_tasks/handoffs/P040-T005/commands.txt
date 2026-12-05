@@ -1,0 +1,8 @@
+# Acceptance + regression run, 2026-12-04 ~07:52 GMT, all from 04_source/ (see stdout.log / stderr.log)
+npm run test:adapter:vercel-anthropic
+npm run test:fixtures
+npm run typecheck
+npm run build
+npm run test:adapter:openai
+npm run verify:s0
+npm test

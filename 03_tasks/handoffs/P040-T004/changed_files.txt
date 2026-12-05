@@ -1,0 +1,11 @@
+00_control/DECISIONS.md
+04_source/package.json
+04_source/src/adapters/openai/README.md
+04_source/src/adapters/openai/openai-adapter.test.ts
+04_source/src/adapters/openai/openai-adapter.ts
+04_source/src/mock-provider/mock-provider.ts
+05_tests/fixtures/clean/PROVENANCE.md
+05_tests/fixtures/clean/openai-jsonschema-nested-01.json
+05_tests/golden/openai-node.json
+07_evidence/t004/T004_REPORT.md
+07_evidence/t004/openai-adapter-captures.json

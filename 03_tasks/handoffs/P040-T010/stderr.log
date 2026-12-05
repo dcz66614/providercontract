@@ -1,0 +1,3 @@
+=== COMMAND: npm run typecheck ===
+=== COMMAND: npm run test:ui ===
+=== COMMAND: npm run build ===

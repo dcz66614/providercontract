@@ -1,0 +1,16 @@
+=== import WITHOUT LITELLM_LOCAL_MODEL_COST_MAP ===
+21:53:48 - LiteLLM:WARNING: get_model_cost_map.py:448 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: error fetching https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: upstream request timed out: deadline has elapsed. Falling back to local backup.
+litellm ok
+
+real	0m17.414s
+user	0m4.610s
+sys	0m0.828s
+EXIT(no-env)=0
+=== import WITH LITELLM_LOCAL_MODEL_COST_MAP=true ===
+litellm ok
+
+real	0m5.678s
+user	0m5.219s
+sys	0m0.419s
+EXIT(with-env)=0
+DONE

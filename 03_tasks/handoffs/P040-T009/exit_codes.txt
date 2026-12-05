@@ -1,0 +1,9 @@
+npm run typecheck => 0
+npm run build => 0
+npm run test:cli => 0
+npm run doctor => 0
+npm run contract:run -- --suite core --out artifacts/run.json => 0
+npm run contract:compare -- --before artifacts/before.json --after artifacts/run.json => 0
+npm run verify:report -- artifacts/run.json => 0
+npm run contract:mutations -- --out artifacts/mutations.json => 0
+npm test => 0

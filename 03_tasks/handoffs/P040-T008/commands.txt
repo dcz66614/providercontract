@@ -1,0 +1,13 @@
+$ git -C /home/hatch/workspace/projects/P040-providercontract log --oneline -1
+$ npm run typecheck
+$ npm run build
+$ npm run test:oracle
+$ npm run contract:mutations
+$ npm run verify:determinism -- --runs 100
+$ npm run test:fixtures
+$ npm run test:normalizer
+$ npm run test:adapter:openai
+$ npm run test:adapter:vercel-anthropic
+$ npm run test:adapter:litellm
+$ npm run verify:s0
+$ npm test

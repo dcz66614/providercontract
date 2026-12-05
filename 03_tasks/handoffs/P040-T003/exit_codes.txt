@@ -1,0 +1,8 @@
+# Exit codes (final logged run, 2026-12-04 ~07:35 GMT; see stdout.log)
+
+| Command | Exit |
+|---|---|
+| `git log --oneline -1` (base check: 80fac7a) | 0 |
+| `npm run test:fixtures` | 0 — 25/25 vitest tests; 30/30 fixtures validated |
+| `npm run typecheck` | 0 |
+| `npm run build` | 0 |

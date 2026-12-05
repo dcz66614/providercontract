@@ -1,0 +1,23 @@
+# P040-T007 — SHA256SUMS (work commit 6924762; base c94440f)
+# Per-file SHA-256 of every changed/added work file (see changed_files.txt).
+# Handoff paperwork hashes are for the files as committed; RESULT.md / SHA256SUMS /
+# diff.patch / decisions.md themselves are committed in the second commit (see git log).
+
+3d8c9a3a9616212ed03c74b40af08e47bcb211e5ff49eb4b783893a65fd9840e  00_control/DECISIONS.md
+0b85a021eef507cfa4938f4b7b617135075114c4da7ae8b213168f773b1ee0cb  04_source/package.json
+6e7e5dd1da52a2d5ef95b808c9245daec3b36c9aae426aae9abc0e22e88e321a  04_source/src/core/error-taxonomy.ts
+a5fb1ae3edacb7d3a25b95b0575df9fe207627acca8d771979e21e13d033d453  04_source/src/core/response-normalizer.ts
+56f6d5f68841430d41e7b469fd69884bc2214accb094c89bc8b3a022c0375f43  04_source/src/core/error-taxonomy.test.ts
+d5f58980cab4398c29c0d9ac1b761a0f62a6ee89555e1affb001039a1218b7ba  04_source/src/core/response-normalizer.test.ts
+fbef25e0e10036f70756edff36f1aab87d0cea657cfb8b40c4d928eed709cab3  07_evidence/t007/T007_REPORT.md
+2e8659d04260b7d66c322768a96b980f0004ea18ebffde9cf5f719a2b0acc17d  07_evidence/t007/normalizer-classification-log.json
+a935580d18104868a6a9f4811b3e3d1311bccf85fdc950b271f0925dc1d58e2a  03_tasks/handoffs/P040-T007/TASK.md
+8cd561ed28722818c849e130397254b5e4df1383471805bd67c9d03a14369637  03_tasks/handoffs/P040-T007/BASE_COMMIT.txt
+e3abc82fdd9628a11aeaf30947e0d490073a292095a4d0805309060bb9caf9a6  03_tasks/handoffs/P040-T007/changed_files.txt
+98736dbbcc5a08c3dae8341fc8277de6b0304626cb237508a5b03fb7b7fec118  03_tasks/handoffs/P040-T007/commands.txt
+3b1f74d2b7a5d585498687cd0c2ab254a326974ebfb3e6dc5783fa28b7c24cc7  03_tasks/handoffs/P040-T007/exit_codes.txt
+e5904f9e62f1b28fdbf9a057d76bdacb25916ac36a8d1b61b273b689fcb576d2  03_tasks/handoffs/P040-T007/stdout.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  03_tasks/handoffs/P040-T007/stderr.log
+
+# diff.patch:
+4df72e4d4bfa1c21df4f991c1c7617974b605b68db02fe73022ca6637d24d8e3  03_tasks/handoffs/P040-T007/diff.patch

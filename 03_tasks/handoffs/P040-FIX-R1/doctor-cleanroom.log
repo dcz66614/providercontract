@@ -1,0 +1,11 @@
+doctor:
+  PASS node >= 24 — node v24.22.1
+  PASS npm available — npm 10.9.4
+  PASS python3 >= 3.12 — Python 3.12.3
+  PASS litellm venv python exists — /home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-FIX-R1/cleanroom-tmp/p040-providercontract/04_source/adapters/litellm-python/.venv/bin/python
+  FAIL litellm importable in venv — import litellm failed (exit null): 20:53:40 - LiteLLM:WARNING: get_model_cost_map.py:448 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json:
+  PASS package-lock.json present — /home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-FIX-R1/cleanroom-tmp/p040-providercontract/04_source/package-lock.json
+  PASS requirements.lock present — /home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-FIX-R1/cleanroom-tmp/p040-providercontract/04_source/adapters/litellm-python/requirements.lock
+  PASS loopback port bindable — mock provider bound http://127.0.0.1:42761
+doctor FAIL — 1 of 8 checks failed
+EXIT=1

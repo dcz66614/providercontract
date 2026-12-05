@@ -1,0 +1,24 @@
+# P040-T011 — commands run (all from 04_source/ unless noted; workdir root = /home/hatch/workspace/projects/P040-providercontract/)
+git -C /home/hatch/workspace/projects/P040-providercontract log --oneline -1
+git -C /home/hatch/workspace/projects/P040-providercontract status --short
+npm run lint
+npm run typecheck
+npm run test:contract
+npm run test
+npm run test:e2e
+npm run verify:offline
+npm run contract:run -- --suite core --out artifacts/t011-timing-run1.json
+npm run contract:run -- --suite core --out artifacts/t011-timing-run2.json
+npm run contract:run -- --suite core --out artifacts/t011-timing-run3.json
+npm run verify:determinism -- --runs 100
+npm run contract:mutations
+npm run verify:report -- artifacts/t011-timing-run1.json
+npm run contract:compare -- --before artifacts/before.json --after artifacts/t011-timing-run1.json
+npm run build
+adapters/litellm-python/.venv/bin/python -m pytest adapters/litellm-python/tests -q
+python3 -m pytest --version
+python3 -m pip install --break-system-packages pytest
+python3 -m pytest adapters/litellm-python/tests -q
+npm run verify:s0
+node /tmp/t011-privacy-scan.mjs
+node t011-screenshots.tmp.mjs (vite dev server on 127.0.0.1:5173, killed afterwards by pid)

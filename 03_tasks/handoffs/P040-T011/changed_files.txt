@@ -1,0 +1,30 @@
+04_source/package.json (modified: 4 new npm scripts)
+04_source/scripts/lint.mjs (new)
+04_source/scripts/verify-offline.mjs (new)
+03_tasks/P040-T011-FIX-01.md (new)
+07_evidence/metrics/t011-metrics.json (new)
+07_evidence/t011/T011_REPORT.md (new)
+07_evidence/runtime_logs/t011-build.log
+07_evidence/runtime_logs/t011-contract-mutations.log
+07_evidence/runtime_logs/t011-environment.txt
+07_evidence/runtime_logs/t011-lint.log
+07_evidence/runtime_logs/t011-privacy-scan.log
+07_evidence/runtime_logs/t011-pytest-litellm.log
+07_evidence/runtime_logs/t011-screenshots.log
+07_evidence/runtime_logs/t011-test-contract.log
+07_evidence/runtime_logs/t011-test-e2e.log
+07_evidence/runtime_logs/t011-test.log
+07_evidence/runtime_logs/t011-timing-run1.log
+07_evidence/runtime_logs/t011-timing-run2.log
+07_evidence/runtime_logs/t011-timing-run3.log
+07_evidence/runtime_logs/t011-typecheck.log
+07_evidence/runtime_logs/t011-verify-determinism.log
+07_evidence/runtime_logs/t011-verify-offline.log
+07_evidence/runtime_logs/t011-verify-report-compare.log
+07_evidence/runtime_logs/t011-verify-s0.log
+07_evidence/runtime_logs/verify-offline-run.log
+07_evidence/runtime_logs/verify-offline-strace.log
+07_evidence/runtime_logs/verify-offline.json
+07_evidence/screenshots/t011-desktop-matrix.png
+07_evidence/screenshots/t011-desktop-mutation-lab.png
+07_evidence/screenshots/t011-narrow-matrix.png

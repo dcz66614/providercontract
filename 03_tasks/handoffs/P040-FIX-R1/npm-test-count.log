@@ -1,0 +1,80 @@
+
+> provider-contract@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-FIX-R1/cleanroom-tmp/p040-providercontract/04_source[39m
+
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 379[2mms[22m[39m
+ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 501[2mms[22m[39m
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 56[2mms[22m[39m
+ [32m✓[39m src/mutations/mutation-runner.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/report/report.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 56[2mms[22m[39m
+ [32m✓[39m src/oracle/oracle.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+ [31m❯[39m src/cli/cli.test.ts [2m([22m[2m15 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 18519[2mms[22m[39m
+   [32m✓[39m usage / version [2m(6)[22m
+     [32m✓[39m --help exits 0 and prints usage[32m 4[2mms[22m[39m
+     [32m✓[39m --version exits 0[32m 2[2mms[22m[39m
+     [32m✓[39m unknown command exits 2[32m 1[2mms[22m[39m
+     [32m✓[39m run without --suite core exits 2[32m 1[2mms[22m[39m
+     [32m✓[39m verify-report without a path exits 2[32m 1[2mms[22m[39m
+     [32m✓[39m compare without --before/--after exits 2[32m 1[2mms[22m[39m
+   [31m❯[39m doctor [2m(3)[22m
+     [32m✓[39m all checks pass with a stubbed healthy environment[32m 17[2mms[22m[39m
+     [32m✓[39m a missing npm fails its check but the others still run[32m 5[2mms[22m[39m
+[31m     [31m×[31m real doctor through the built CLI exits 0 on this VM[39m[33m 16895[2mms[22m[39m
+   [32m✓[39m verify-report / compare via runCli [2m(3)[22m
+     [32m✓[39m verify-report accepts a synthetic run report and rejects a tampered one[32m 11[2mms[22m[39m
+     [32m✓[39m verify-report on a missing file exits 2[32m 1[2mms[22m[39m
+     [32m✓[39m compare of two identical verdict sets exits 0; a verdict change exits 1[32m 3[2mms[22m[39m
+   [32m✓[39m mutations command [2m(1)[22m
+     [33m[2m✓[22m[39m detects 18/18 and exits 0[33m 1052[2mms[22m[39m
+   [32m✓[39m live run [2m(2)[22m
+     [33m[2m✓[22m[39m openai-node subset: 10/10 live fixtures PASS through the real SDK[33m 401[2mms[22m[39m
+     [32m✓[39m run --adapter openai-node via runCli writes a valid report and exits 0[32m 100[2mms[22m[39m
+ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 113569[2mms[22m[39m
+   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 21499[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 7935[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 8068[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 11022[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 9649[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 7207[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 6953[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 6764[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6800[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 7020[2mms[22m[39m
+     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 6510[2mms[22m[39m
+     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6449[2mms[22m[39m
+     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7632[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/cli/cli.test.ts[2m > [22mdoctor[2m > [22mreal doctor through the built CLI exits 0 on this VM
+[31m[1mAssertionError[22m: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m src/cli/cli.test.ts:[2m206:27[22m[39m
+    [90m204|[39m       { cwd[33m:[39m [33mSOURCE_DIR[39m[33m,[39m encoding[33m:[39m [32m"utf-8"[39m }[33m,[39m
+    [90m205|[39m     )[33m;[39m
+    [90m206|[39m     [34mexpect[39m(result[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                           [31m^[39m
+    [90m207|[39m     [34mexpect[39m(result[33m.[39mstdout)[33m.[39m[34mtoContain[39m([32m"doctor PASS"[39m)[33m;[39m
+    [90m208|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m9 passed[39m[22m[90m (10)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m203 passed[39m[22m[90m (204)[39m
+[2m   Start at [22m 20:20:06
+[2m   Duration [22m 114.76s[2m (tests 96%, import 3%, transform 1%)[22m
+
+EXIT=1

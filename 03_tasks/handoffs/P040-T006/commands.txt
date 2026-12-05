@@ -1,0 +1,8 @@
+python3 -m pytest adapters/litellm-python/tests -q
+npm run test:adapter:litellm
+npm run test:fixtures
+npm run typecheck
+npm run build
+npm run test:adapter:openai
+npm run test:adapter:vercel-anthropic
+npm run verify:s0

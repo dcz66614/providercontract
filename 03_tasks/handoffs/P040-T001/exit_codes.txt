@@ -1,0 +1,11 @@
+node -v: 0
+npm -v: 0
+python --version: 127
+python -m pip --version: 127
+python3 --version: 0
+python3 -m pip --version: 0
+adapters/litellm-python/.venv/bin/python --version: 0
+adapters/litellm-python/.venv/bin/python -m pip --version: 0
+git --version: 0
+npm run typecheck: 0
+npm run build: 0

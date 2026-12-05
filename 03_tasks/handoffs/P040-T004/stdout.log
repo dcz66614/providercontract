@@ -1,0 +1,44 @@
+=== npm run test:adapter:openai ===
+
+> provider-contract@0.1.0 test:adapter:openai
+> vitest run src/adapters/openai/openai-adapter.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 116[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+[2m   Start at [22m 07:41:40
+[2m   Duration [22m 898ms[2m (import 76%, tests 18%, transform 5%, worker 1%)[22m
+
+EXIT:0
+=== npm run test:fixtures ===
+
+> provider-contract@0.1.0 test:fixtures
+> vitest run src/core/fixture-validation.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m25 passed[39m[22m[90m (25)[39m
+[2m   Start at [22m 07:41:42
+[2m   Duration [22m 443ms[2m (import 35%, tests 29%, transform 26%, worker 10%)[22m
+
+EXIT:0
+=== npm run typecheck ===
+
+> provider-contract@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+EXIT:0
+=== npm run build ===
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json
+
+EXIT:0

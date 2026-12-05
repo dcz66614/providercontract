@@ -1,0 +1,13 @@
+===== base-check =====
+===== typecheck =====
+===== build =====
+===== test-oracle =====
+===== contract-mutations =====
+===== verify-determinism =====
+===== test-fixtures =====
+===== test-normalizer =====
+===== test-adapter-openai =====
+===== test-adapter-vercel =====
+===== test-adapter-litellm =====
+===== verify-s0 =====
+===== test-all =====
