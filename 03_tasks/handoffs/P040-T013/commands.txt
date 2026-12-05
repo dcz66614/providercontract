@@ -1,0 +1,29 @@
+cd /home/hatch/workspace/projects/P040-providercontract/04_source
+npm run lint
+npm run typecheck
+npm run build
+node /home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-T012/probe.mjs
+npm test
+npm run test:contract
+npm run test:fixtures
+npm run test:e2e
+LITELLM_LOCAL_MODEL_COST_MAP=true python3 -m pytest adapters/litellm-python/tests -q
+npm run contract:mutations
+npm run verify:determinism -- --runs 100
+npm run contract:run -- --suite core --out artifacts/run.json
+npm run verify:report -- artifacts/run.json
+npm run contract:compare -- --before artifacts/before.json --after artifacts/run.json
+npm run doctor
+npm run verify:offline
+npm run verify:release
+npm run test:cli
+npm run verify:s0
+node /tmp/t011-privacy-scan.mjs
+# F-01 planted-file proof (see evidence/f01-planted-lint.log):
+#   printf 'export const PLANTED_URL = "https://api.openai.com/v1";\n' > src/__f01-planted.ts
+#   npm run lint   (exit 1) ; rm src/__f01-planted.ts ; npm run lint (exit 0)
+# F-12 litellm status probe (see evidence/f12-litellm-status-probe.py):
+#   env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy -u ALL_PROXY -u all_proxy \
+#     NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1 \
+#     LITELLM_LOCAL_MODEL_COST_MAP=true adapters/litellm-python/.venv/bin/python \
+#     ../03_tasks/handoffs/P040-T013/evidence/f12-litellm-status-probe.py

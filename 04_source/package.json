@@ -1,0 +1,56 @@
+{
+  "dependencies": {
+    "@ai-sdk/anthropic": "4.0.114",
+    "ai": "7.1.0",
+    "openai": "7.69.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "description": "P040 ProviderContract \u2014 offline cross-provider structured-output contract testing (SPEC 1.0.0 FROZEN). No real model, no real API key, loopback-only.",
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24.0.0",
+    "npm": ">=10.0.0"
+  },
+  "license": "MIT",
+  "name": "provider-contract",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json && vite build",
+    "lint": "node scripts/lint.mjs",
+    "test": "vitest run",
+    "test:contract": "vitest run --root .. 05_tests/contract",
+    "test:e2e": "playwright test",
+    "verify:offline": "node scripts/verify-offline.mjs",
+    "verify:release": "node scripts/verify-release.mjs",
+    "test:fixtures": "vitest run src/core/fixture-validation.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "verify:s0": "node scripts/verify-s0.mjs",
+    "test:adapter:openai": "vitest run src/adapters/openai/openai-adapter.test.ts",
+    "test:adapter:vercel-anthropic": "vitest run src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts",
+    "test:adapter:litellm": "vitest run src/adapters/litellm/litellm-adapter.test.ts",
+    "test:normalizer": "vitest run src/core/error-taxonomy.test.ts src/core/response-normalizer.test.ts",
+    "test:oracle": "vitest run src/oracle src/mutations && vitest run --root .. 05_tests/contract",
+    "contract:mutations": "node scripts/provider-contract.mjs mutations",
+    "verify:determinism": "node scripts/verify-determinism.mjs",
+    "test:cli": "npm run build && vitest run src/cli src/report",
+    "contract:run": "node scripts/provider-contract.mjs run",
+    "contract:compare": "node scripts/provider-contract.mjs compare",
+    "verify:report": "node scripts/provider-contract.mjs verify-report",
+    "doctor": "node scripts/provider-contract.mjs doctor",
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build:ui": "vite build",
+    "test:ui": "playwright test"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

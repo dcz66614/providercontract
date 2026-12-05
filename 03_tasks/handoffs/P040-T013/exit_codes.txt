@@ -1,0 +1,21 @@
+npm run lint: 0
+npm run typecheck: 0
+npm run build: 0
+T012 probe.mjs (post-fix): 0 (Probe A HARNESS_ERROR, Probe B HARNESS_ERROR, deepEqual false)
+npm test: 0 (204/204)
+npm run test:contract: 0 (9/9)
+npm run test:fixtures: 0 (25/25)
+npm run test:e2e: 0 (12/12)
+pytest: 0 (19/19)
+npm run contract:mutations: 0 (18/18, FPR 0/30)
+npm run verify:determinism -- --runs 100: 0 (100/100, cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b)
+npm run contract:run -- --suite core: 0 (30/30, 28 PASS / 2 NOT_APPLICABLE, d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c)
+npm run verify:report: 0 (PASS)
+npm run contract:compare: 0 (IDENTICAL)
+npm run doctor: 0 (8/8)
+npm run verify:offline: 0 (PASS, 0 external)
+npm run verify:release: 1 (8 PASS / 3 FAIL — manifest / SHA256SUMS / SBOM absent, T014; same as T012)
+npm run test:cli: 0 (35/35)
+npm run verify:s0: 0 (S0 PASS)
+T011 privacy scan re-run: 0 exit code; verdict FAIL on 2 bare prefix-name mentions (see RESULT.md §5); fake-key literal hits 0
+F-01 planted lint: 1 (expected — planted external URL); clean lint after removal: 0

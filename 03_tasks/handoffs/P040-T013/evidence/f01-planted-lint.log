@@ -1,0 +1,8 @@
+
+> provider-contract@0.1.0 lint
+> node scripts/lint.mjs
+
+[lint] scanned 65 first-party files (4 Python)
+[lint] FAIL — 1 violation(s):
+  src/__f01-planted.ts:1: [no-external-url] non-loopback http(s) URL literal in code: export const PLANTED_URL = "https://api.openai.com/v1";
+planted lint exit=1

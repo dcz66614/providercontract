@@ -1,0 +1,4 @@
+Probe A (success wire + adapter REFUSAL error, refusal fixture): HARNESS_ERROR [{"code":"RESPONSE_INCONCLUSIVE","path":"$.response","kind":"VALUE_CHANGED","expected":"REFUSAL","actual":"HARNESS_ERROR (inconclusive): adapter reported REFUSAL but the wire carries a clean success envelope with no refusal/incomplete signal; contradiction is inconclusive","fixture_id":"OPENAI-BOUNDARY-REFUSAL-01","adapter_id":"openai-node"}]
+Probe B (same observation, basic fixture): HARNESS_ERROR ["RESPONSE_INCONCLUSIVE"]
+deepEqual(undefined, null) = false
+probe exit=0

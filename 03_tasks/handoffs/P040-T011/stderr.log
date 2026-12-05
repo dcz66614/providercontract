@@ -1,0 +1,14 @@
+# P040-T011 — stderr notes.
+# All gate commands were run with stdout+stderr merged (2>&1 | tee), so
+# stderr lines are interleaved in stdout.log. The distinct stderr lines
+# observed across the run were:
+# - "/bin/bash: line 1: bc: command not found" (x3, timing loop — bc is
+#   absent on this VM; see D-T011-5, decisions.md)
+# - pip warning: "WARNING: Running pip as the 'root' user can result in
+#   broken permissions..." (pytest reinstall; install succeeded)
+# - "WARNING" free-memory note: none. No command wrote an error to stderr
+#   that changed any verdict; every acceptance command exited 0.
+# - Screenshot attempt 1 (D-T011-7): "Error [ERR_MODULE_NOT_FOUND]:
+#   Cannot find package 'playwright-core'" and "tee: .../t011-screenshots.log:
+#   No such file or directory" (wrong cwd after & precedence); session
+#   then SIGTERM'd by its own pkill. Retried successfully (exit 0).

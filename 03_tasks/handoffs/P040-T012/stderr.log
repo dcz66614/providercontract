@@ -1,0 +1,11 @@
+===== verify:release stderr (fresh run) =====
+[verify:release] FAIL release manifest missing: /home/hatch/workspace/projects/P040-providercontract/08_release/RELEASE_MANIFEST.json does not exist (T014 deliverable)
+[verify:release] FAIL SHA256SUMS missing: /home/hatch/workspace/projects/P040-providercontract/08_release/SHA256SUMS does not exist (T014 deliverable)
+[verify:release] FAIL SBOM missing: neither /home/hatch/workspace/projects/P040-providercontract/08_release/sbom.json nor /home/hatch/workspace/projects/P040-providercontract/08_release/SBOM.json exists (T014 deliverable)
+[verify:release] FAIL — 3 check(s) failed, 8 passed
+
+===== note =====
+gates.log sections 7-9 exited 2 because the reviewer's script omitted --suite core.
+The corrected live run (exit 0, 28/2, runHash d975d0d5…b96c) is evidenced by
+t012-live-run.json/.md; its verify:report (exit 0) and contract:compare
+(exit 0, IDENTICAL) outputs are appended at the end of stdout.log.

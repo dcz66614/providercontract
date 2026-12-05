@@ -1,0 +1,4 @@
+[verify:release] FAIL release manifest missing: /home/hatch/workspace/projects/P040-providercontract/08_release/RELEASE_MANIFEST.json does not exist (T014 deliverable)
+[verify:release] FAIL SHA256SUMS missing: /home/hatch/workspace/projects/P040-providercontract/08_release/SHA256SUMS does not exist (T014 deliverable)
+[verify:release] FAIL SBOM missing: neither /home/hatch/workspace/projects/P040-providercontract/08_release/sbom.json nor /home/hatch/workspace/projects/P040-providercontract/08_release/SBOM.json exists (T014 deliverable)
+[verify:release] FAIL — 3 check(s) failed, 8 passed

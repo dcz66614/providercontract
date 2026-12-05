@@ -1,0 +1,56 @@
+=== 11 pytest litellm ===
+...................                                                      [100%]
+19 passed in 103.01s (0:01:43)
+EXIT pytest=0
+=== 12 verify:offline ===
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 2.80s
+run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
+run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 90.4s)
+run: status PASS
+run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
+run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.json
+run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.md
+[verify:offline] live core suite wall time: 104.9s (exit 0)
+[verify:offline] listeners after run: (none)
+[verify:offline] strace connects: 14 total, addrs: 127.0.0.1
+[verify:offline] external hostname hits: 0
+[verify:offline] suite ≤120s: yes (104.9s)
+[verify:offline] audit written to /home/hatch/workspace/projects/P040-providercontract/07_evidence/runtime_logs/verify-offline.json
+[verify:offline] PASS — live run PASS, 0 external requests, loopback only
+EXIT verify-offline=0
+=== 13 npm test (vitest full) ===
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 6384[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6247[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 6498[2mms[22m[39m
+     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 6354[2mms[22m[39m
+     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6287[2mms[22m[39m
+     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7826[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m      Tests [22m [1m[32m204 passed[39m[22m[90m (204)[39m
+[2m   Start at [22m 10:49:10
+[2m   Duration [22m 89.37s[2m (tests 97%, import 3%)[22m
+
+EXIT npm-test=0
+=== 14 test:e2e (playwright) ===
+  ✓   7 tests-e2e/ui.spec.ts:118:1 › import rejects a structurally invalid report (wrong summary) (516ms)
+  ✓   8 tests-e2e/ui.spec.ts:127:1 › export downloads JSON and Markdown of the loaded report (461ms)
+  ✓   9 tests-e2e/ui.spec.ts:150:1 › Mutation Lab injects a fixed mutation and re-runs to DETECTED (719ms)
+  ✓  10 tests-e2e/ui.spec.ts:162:1 › Mutation Lab re-run all reports 18/18 detected (459ms)
+  ✓  11 tests-e2e/ui.spec.ts:168:1 › mutations run loads a failure detail view (654ms)
+  ✓  12 tests-e2e/ui.spec.ts:181:1 › narrow viewport shows adapter cards instead of the table (477ms)
+
+  12 passed (17.3s)
+EXIT e2e=0
+GATES2 DONE

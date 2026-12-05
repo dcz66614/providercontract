@@ -1,0 +1,2568 @@
+diff --git a/03_tasks/P040-T011-FIX-01.md b/03_tasks/P040-T011-FIX-01.md
+new file mode 100644
+index 0000000..f80fe58
+--- /dev/null
++++ b/03_tasks/P040-T011-FIX-01.md
+@@ -0,0 +1,44 @@
++# P040-T011-FIX-01 — Redact the fake-key literal from the T006 report prose
++
++- **Opened by:** P040-T011 (integration verification), 2026-12-04 ~10:35 GMT
++- **Severity:** P3 (documentation hygiene; no real credential involved)
++- **Status:** OPEN — for T013 (do not fix silently inside T011)
++
++## Finding
++
++T011's privacy scan (book §11: scan artifacts/logs/reports for
++credential values, must be 0) covered 69 files under `07_evidence/**`,
++`04_source/artifacts/**`, `03_tasks/handoffs/P040-T011/**` and
++`04_source/test-results/**`, checking for the project's fixed fake-key
++literal and for real-key prefixes (`sk-live`, `sk-proj-`, `sk-ant-`).
++
++- **Real-credential hits: 0.** No real key, token, or secret appears
++  anywhere scanned.
++- **Fake-placeholder literal hits: 1** — `07_evidence/t006/T006_REPORT.md:10`
++  quotes the full fixed fake-key value in prose ("…never persisted in
++  any observation or…"). The value is the project's sanctioned fake
++  placeholder (starts `sk-fake-…`, never a real credential, loopback-only
++  by design, defined in the adapter sources), so nothing is compromised.
++  The hit is against the strict literal count, not a leak: the key never
++  appears in any observation, run report, log, or capture — the adapters
++  assert exactly that, and the scan confirms it everywhere else.
++
++## Required fix (T013)
++
++Replace the literal fake-key value in `07_evidence/t006/T006_REPORT.md:10`
++with a redacted reference (e.g. `FAKE_API_KEY` / `sk-fake-…`), keeping the
++sentence's meaning. No other file changes. Re-run the T011 privacy scan
++after the edit and confirm 0 hits of every kind.
++
++## Why not fixed in T011
++
++T011's brief forbids silent fixes: problems go to fix cards. Editing a
++prior task's committed evidence file inside a verification task would
++also rewrite T006's record without review.
++
++## Evidence
++
++- `07_evidence/runtime_logs/t011-privacy-scan.log` (scan output: 69 files,
++  1 fake-literal hit, 0 real-key hits)
++- `07_evidence/metrics/t011-metrics.json` (`privacyScan` section)
++- `03_tasks/handoffs/P040-T011/RESULT.md` (privacy-scan finding)
+diff --git a/03_tasks/handoffs/P040-T011/BASE_COMMIT.txt b/03_tasks/handoffs/P040-T011/BASE_COMMIT.txt
+new file mode 100644
+index 0000000..30d1d79
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T011/BASE_COMMIT.txt
+@@ -0,0 +1 @@
++20fad59 P040-T010: handoff paperwork (RESULT.md, SHA256SUMS, diff.patch, PROGRESS.md T010 line)
+diff --git a/03_tasks/handoffs/P040-T011/RESULT.md b/03_tasks/handoffs/P040-T011/RESULT.md
+new file mode 100644
+index 0000000..91a839c
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T011/RESULT.md
+@@ -0,0 +1,150 @@
++# P040-T011 — RESULT.md
++
++- **TASK_ID:** P040-T011
++- **STATUS:** PASS
++- **BASE_COMMIT:** 20fad595bcce97617283f5333c90a22d74c10440
++- **RESULT_COMMIT:** __WORK_COMMIT__ (work commit on main; contains the 30 files in
++  changed_files.txt. This file, SHA256SUMS, diff.patch and the PROGRESS.md
++  T011 line were finalised in a second commit on main; see `git log --oneline -3`.
++  RESULT.md cannot contain the hash of the commit that contains it, so
++  RESULT_COMMIT is defined as the work commit.)
++- **DATE (UTC):** 2026-12-04 ~10:18–10:40 GMT
++- **WORKDIR:** `/home/hatch/workspace/projects/P040-providercontract/`
++
++## CHANGED_FILES (30 files in the work commit; see changed_files.txt)
++
++- `04_source/package.json` — 4 new npm scripts only: `lint`, `verify:offline`,
++  `test:contract`, `test:e2e`. No dependency added or changed
++  (`package-lock.json` untouched).
++- `04_source/scripts/lint.mjs` (new) — real static check over 63 first-party
++  files: eval/ts-suppression/wildcard-bind/external-URL/real-key-prefix/
++  TODO-FIXME bans + `py_compile` on first-party Python.
++- `04_source/scripts/verify-offline.mjs` (new) — full live suite under
++  OS-level strace connect audit; checks run verdict + runHash, loopback-only
++  connects, 0 external-hostname hits, no non-loopback listeners, suite ≤120s.
++- `03_tasks/P040-T011-FIX-01.md` (new) — P3 fix card for the one
++  privacy-scan finding (fake-key literal in T006 report prose).
++- `07_evidence/metrics/t011-metrics.json` (new) — machine-readable gate numbers.
++- `07_evidence/t011/T011_REPORT.md` (new) — full verification report.
++- `07_evidence/runtime_logs/` (21 files) — environment, per-gate raw logs,
++  3 timing-run logs, `verify-offline.json` + strace/run logs.
++- `07_evidence/screenshots/` (3 PNGs, visually checked) — desktop matrix,
++  desktop Mutation Lab (DETECTED), narrow adapter cards.
++
++No spec file, frozen golden, fixture, oracle, adapter, or real user file
++was modified. `07_evidence/s0/` was restored to HEAD after the S0
++regression re-run (see decisions.md D-T011-4).
++
++## COMMANDS
++
++See `03_tasks/handoffs/P040-T011/commands.txt` and `stdout.log` /
++`stderr.log`. All from `04_source/` unless noted. Acceptance commands:
++`npm run lint`, `npm run typecheck`, `npm run test`,
++`npm run test:contract`, `npm run test:e2e`, `npm run verify:offline`,
++`npm run verify:determinism -- --runs 100`, `npm run build`.
++Regressions: `npm run verify:s0`, `npm run contract:mutations`,
++`npm run verify:report`, `npm run contract:compare`,
++`python3 -m pytest adapters/litellm-python/tests -q`
++(after `python3 -m pip install --break-system-packages pytest`).
++
++## EXIT_CODES
++
++| Command | Exit |
++|---|---|
++| `git log --oneline -1` (base check: 20fad59) | 0 |
++| `npm run lint` (final) | 0 — 63 files, 0 violations |
++| `npm run lint` (first run, before rule refinements) | 1 — 10 false positives in the new script itself; rules refined, see decisions.md D-T011-2 |
++| `npm run typecheck` | 0 |
++| `npm run test` | 0 — 204/204, 10 files, wall 94s |
++| `npm run test:contract` | 0 — 9/9, 3 files |
++| `npm run test:e2e` | 0 — 12/12 Playwright |
++| `npm run verify:offline` | 0 — live run PASS, 0 external |
++| `npm run contract:run` (timing runs 1–3) | 0, 0, 0 |
++| `npm run verify:determinism -- --runs 100` | 0 — 100/100 identical |
++| `npm run contract:mutations` | 0 — 18/18, FPR 0/30 |
++| `npm run verify:report` | 0 — PASS |
++| `npm run contract:compare` | 0 — IDENTICAL |
++| `npm run build` | 0 — tsc + vite, dist-web JS 385.62 kB |
++| `npm run verify:s0` (regression) | 0 — S0 PASS 3/3 |
++| `python3 -m pytest adapters/litellm-python/tests -q` (venv python, first attempt) | 1 — `No module named pytest` (environment gap, D-T011-6) |
++| `python3 -m pip install --break-system-packages pytest` | 0 — pytest 9.2.0 |
++| `python3 -m pytest adapters/litellm-python/tests -q` (system python) | 0 — 19/19 |
++| privacy-scan helper (`/tmp/t011-privacy-scan.mjs`) | 0 (helper exits 0; printed verdict FAIL on strict literal count — 1 fake-placeholder hit, 0 real credentials; FIX-01) |
++| screenshots helper (attempt 1 / attempt 2) | 1 / 0 (attempt 1: ESM resolve + session SIGTERM, D-T011-7) |
++
++Full table: `03_tasks/handoffs/P040-T011/exit_codes.txt`.
++
++## TEST_COUNTS
++
++- **Full suite `npm test`: 204/204, 10 files** (baseline 204, ADR-016), wall 94s.
++- **`test:contract`: 9/9, 3 files** — oracle 5, mutations 3, determinism 1
++  (100 in-process Oracle runs identical).
++- **`test:e2e`: 12/12 Playwright** (matrix, legend, detail, json_object note,
++  N/A never PASS, import valid/invalid, export JSON+Markdown, Mutation Lab
++  Inject/Re-run DETECTED + Re-run all 18/18, failure detail, narrow cards).
++- **Live 30-fixture suite: 28 PASS / 0 violations / 2 NOT_APPLICABLE** in all
++  4 live runs (offline run + 3 timing runs), runHash
++  `d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c`
++  (matches baseline) every time.
++- **Mutations: 18/18 detected** with expected finding codes; **clean FPR 0/30**.
++- **Determinism (cross-process): 100/100 identical**,
++  `cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b`
++  (matches baseline).
++- **Python LiteLLM adapter tests: 19/19** (97.24s).
++- **S0 regression: 3/3** adapters captured+parsed.
++
++## EVIDENCE_PATHS
++
++- `/home/hatch/workspace/projects/P040-providercontract/07_evidence/t011/T011_REPORT.md`
++- `/home/hatch/workspace/projects/P040-providercontract/07_evidence/metrics/t011-metrics.json`
++- `/home/hatch/workspace/projects/P040-providercontract/07_evidence/runtime_logs/` (21 files incl. `verify-offline.json`, `verify-offline-strace.log`, `verify-offline-run.log`, per-gate `t011-*.log`)
++- `/home/hatch/workspace/projects/P040-providercontract/07_evidence/screenshots/t011-desktop-matrix.png`
++- `/home/hatch/workspace/projects/P040-providercontract/07_evidence/screenshots/t011-desktop-mutation-lab.png`
++- `/home/hatch/workspace/projects/P040-providercontract/07_evidence/screenshots/t011-narrow-matrix.png`
++- `/home/hatch/workspace/projects/P040-providercontract/03_tasks/P040-T011-FIX-01.md`
++- `/home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-T011/` (all 11 files)
++- `/home/hatch/workspace/projects/P040-providercontract/PROGRESS.md` (T011 line)
++
++## SHA256
++
++- `04_source/scripts/lint.mjs`: see `03_tasks/handoffs/P040-T011/SHA256SUMS`
++- `04_source/scripts/verify-offline.mjs`: see SHA256SUMS
++- `04_source/package.json`: see SHA256SUMS
++- `07_evidence/t011/T011_REPORT.md`: see SHA256SUMS
++- `07_evidence/metrics/t011-metrics.json`: see SHA256SUMS
++- `07_evidence/screenshots/t011-desktop-matrix.png`: `c11290e9cf498479d2935c52f3da9ed49b0198aa1df0d40f3cf8bffb8fad3606` (identical bytes to T010's desktop shot — same bundled data, freshly re-screenshotted)
++- `07_evidence/screenshots/t011-desktop-mutation-lab.png`: `82a8d9c7887820f7cd603573245ef38a15e9eea7223186acfa686a9e70e4188e`
++- `07_evidence/screenshots/t011-narrow-matrix.png`: `6ec4c10d6f57ba267af28d12ab1d289f64a16ad1bec53d6e06e7cc0f5bc1bd44`
++- Full per-file hashes: `03_tasks/handoffs/P040-T011/SHA256SUMS` (verify with `sha256sum -c`)
++- `03_tasks/handoffs/P040-T011/diff.patch` SHA-256: see SHA256SUMS
++
++## KNOWN_LIMITATIONS
++
++1. **Lint v1 failed before it passed** (10 false positives, all in the new
++   script itself or legitimate code; rules refined with documented reasons,
++   D-T011-2). Final run 0 violations; no gate threshold was touched.
++2. **Per-run wall-clock times for the 3 timing runs were lost** (`bc`
++   absent on this VM); reported timings are the CLI's own suite durations
++   (62.6 / 67.6 / 64.7s; median 64.7, max 67.6, P95 67.6 nearest-rank).
++3. **Full `npm test` is dominated by the LiteLLM leg** (92.5s of 93.19s
++   vitest time, ~6s per fixture); suite still finished in 94s.
++4. **Screenshots show the bundled T009 sample report** (UI bundles data at
++   build time, ADR-015 / T010 limitation 2); fresh live runs are proven by
++   the identical runHash in the CLI reports.
++5. **Privacy scan: 1 fake-placeholder literal hit** in pre-existing
++   `07_evidence/t006/T006_REPORT.md:10`; 0 real credentials. Fix card
++   P040-T011-FIX-01 (P3, for T013); file not edited in T011.
++6. **pytest had to be reinstalled** (reboot-fragile, briefed): no pytest
++   module on either Python until `pip install --break-system-packages pytest`
++   (9.2.0); then 19/19.
++7. **A loopback listener on 127.0.0.1:8322 (Copilot bridge)** was observed
++   before the offline run; loopback-only, unrelated to P040, recorded in
++   `verify-offline.json`.
++
++## NEXT_TASK_READY
++
++Yes — T012 (independent read-only code review) can start from RESULT_COMMIT.
++One open item for T013, not a T012 blocker: P040-T011-FIX-01 (P3, redact the
++fake-key literal from the T006 report prose and re-run the privacy scan).
++No P0/P1/P2 findings. No gate failed; no fixture, oracle, or golden was
++touched; no gate was weakened.
+diff --git a/03_tasks/handoffs/P040-T011/TASK.md b/03_tasks/handoffs/P040-T011/TASK.md
+new file mode 100644
+index 0000000..9218fe4
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T011/TASK.md
+@@ -0,0 +1,90 @@
++# P040-T011 — TASK.md (task as assigned)
++
++- **TASK_ID:** P040-T011
++- **Title:** 集成、E2E、离线与性能验证 (6h)
++- **Project:** P040 ProviderContract — offline cross-provider structured-output
++  contract testing. SPEC 1.0.0 FROZEN.
++- **Workdir (absolute):** `/home/hatch/workspace/projects/P040-providercontract/`
++- **Base commit:** verify with `git log --oneline -1` before starting
++  (expected T010 handoff `20fad59`; actual HEAD recorded in BASE_COMMIT.txt).
++- **Spec (read in full first):** `01_project_book/PROJECT_BOOK.md`
++  (§11 verification metrics are the gates) and
++  `02_implementation_plan/IMPLEMENTATION_PLAN.md` (plan §5 task card
++  P040-T011 is the authoritative brief; §8 is the test strategy).
++- **Prior handoffs (read):** `03_tasks/handoffs/P040-T001/RESULT.md` through
++  `.../P040-T010/RESULT.md`. Frozen types/fixtures/goldens: `04_source/src/core/`,
++  `05_tests/fixtures/clean/` (30), `05_tests/fixtures/mutations/` (18),
++  `05_tests/golden/`.
++- **Decisions:** `00_control/DECISIONS.md` (ADR-001–016 — read before working).
++- **Progress log:** `PROGRESS.md` — update the T011 line when done.
++
++## Job (T011 only — do NOT start T012 or any other task)
++
++1. On the CLEAN merged tree (T001–T010), run the full automated gate and
++   produce evidence under `07_evidence/runtime_logs/`,
++   `07_evidence/screenshots/`, `07_evidence/metrics/`: raw stdout/stderr,
++   exit codes, run environment, external-connection audit, test counts,
++   P95/max timings, screenshots.
++2. Verify: offline (all runtime requests loopback-only, 0 external), local
++   ports only (127.0.0.1), determinism (Oracle 100/100 identical SHA),
++   performance (the 30-fixture live suite ≤120s — measure the live
++   `contract:run` 3 times, record median + max; also measure and report the
++   full `npm test` wall time honestly even if it exceeds 120s — the ≤120s
++   gate applies to the 30-fixture suite, book §11), and privacy (scan
++   artifacts/logs/reports for credential values — must be 0).
++3. Missing scripts: if `lint`, `verify:offline`, `test:contract`, or
++   `test:e2e` npm scripts do not exist yet, implement them minimally and
++   correctly (lint = static check over the TS/Python source;
++   verify:offline = network audit during a full live run; test:contract =
++   the T008 contract tests; test:e2e = the Playwright UI suite). Do not
++   fake a script that does nothing.
++4. If anything fails, create a separate fix card per failure type in
++   `03_tasks/` (do NOT fix silently inside this task, do NOT weaken a
++   gate, do NOT enter freeze). A failing gate is a finding, not a reason
++   to edit oracles or delete fixtures.
++
++## Baselines (do not re-derive)
++
++- `npm test` baseline is **204 tests** (ADR-016: vitest.config.ts excludes
++  dist/ and tests-e2e/ — the earlier 408 was double-counting).
++- Live `contract:run` baseline: 28 PASS / 0 violations / 2 NOT_APPLICABLE,
++  runHash `d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c`,
++  wall 64–75s.
++- Oracle determinism baseline hash:
++  `cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b` (100/100).
++- Mutation baseline: 18/18 detected, clean FPR 0/30.
++
++## Hard constraints
++
++- Do NOT modify spec files, frozen golden oracles, fixtures, or any real
++  user file. Problems go to fix cards, not silent edits.
++- No real model / real API key / real egress (beyond package-source
++  installs) / private monkeypatch / unpublished internal API / modifying
++  third-party SDK source. Fake key only. Loopback only.
++- VM memory is TIGHT (~150 MB free): run steps serially. Bare `python`
++  does not exist on this VM — use `python3` / venv python if Python is
++  needed. pytest is reboot-fragile: after any VM reboot, re-run
++  `python3 -m pip install --break-system-packages pytest` before pytest
++  commands.
++- ABSOLUTE paths only.
++
++## Acceptance (all must exit 0 for PASS)
++
++- `npm run lint`
++- `npm run typecheck`
++- `npm run test`
++- `npm run test:contract`
++- `npm run test:e2e`
++- `npm run verify:offline`
++- `npm run verify:determinism -- --runs 100`
++- `npm run build`
++
++## Deliverables
++
++Handoff dir `03_tasks/handoffs/P040-T011/` with TASK.md, BASE_COMMIT.txt,
++changed_files.txt, diff.patch, commands.txt, stdout.log, stderr.log,
++exit_codes.txt, SHA256SUMS, decisions.md, RESULT.md (RESULT.md must carry:
++TASK_ID, STATUS, BASE_COMMIT, RESULT_COMMIT, CHANGED_FILES, COMMANDS,
++EXIT_CODES, TEST_COUNTS, EVIDENCE_PATHS, SHA256, KNOWN_LIMITATIONS,
++NEXT_TASK_READY). Commit work in the workdir repo; report the
++RESULT_COMMIT hash. Update PROGRESS.md T011 line.
+diff --git a/03_tasks/handoffs/P040-T011/changed_files.txt b/03_tasks/handoffs/P040-T011/changed_files.txt
+new file mode 100644
+index 0000000..222d5cf
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T011/changed_files.txt
+@@ -0,0 +1,30 @@
++04_source/package.json (modified: 4 new npm scripts)
++04_source/scripts/lint.mjs (new)
++04_source/scripts/verify-offline.mjs (new)
++03_tasks/P040-T011-FIX-01.md (new)
++07_evidence/metrics/t011-metrics.json (new)
++07_evidence/t011/T011_REPORT.md (new)
++07_evidence/runtime_logs/t011-build.log
++07_evidence/runtime_logs/t011-contract-mutations.log
++07_evidence/runtime_logs/t011-environment.txt
++07_evidence/runtime_logs/t011-lint.log
++07_evidence/runtime_logs/t011-privacy-scan.log
++07_evidence/runtime_logs/t011-pytest-litellm.log
++07_evidence/runtime_logs/t011-screenshots.log
++07_evidence/runtime_logs/t011-test-contract.log
++07_evidence/runtime_logs/t011-test-e2e.log
++07_evidence/runtime_logs/t011-test.log
++07_evidence/runtime_logs/t011-timing-run1.log
++07_evidence/runtime_logs/t011-timing-run2.log
++07_evidence/runtime_logs/t011-timing-run3.log
++07_evidence/runtime_logs/t011-typecheck.log
++07_evidence/runtime_logs/t011-verify-determinism.log
++07_evidence/runtime_logs/t011-verify-offline.log
++07_evidence/runtime_logs/t011-verify-report-compare.log
++07_evidence/runtime_logs/t011-verify-s0.log
++07_evidence/runtime_logs/verify-offline-run.log
++07_evidence/runtime_logs/verify-offline-strace.log
++07_evidence/runtime_logs/verify-offline.json
++07_evidence/screenshots/t011-desktop-matrix.png
++07_evidence/screenshots/t011-desktop-mutation-lab.png
++07_evidence/screenshots/t011-narrow-matrix.png
+diff --git a/03_tasks/handoffs/P040-T011/commands.txt b/03_tasks/handoffs/P040-T011/commands.txt
+new file mode 100644
+index 0000000..2e1ea41
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T011/commands.txt
+@@ -0,0 +1,24 @@
++# P040-T011 — commands run (all from 04_source/ unless noted; workdir root = /home/hatch/workspace/projects/P040-providercontract/)
++git -C /home/hatch/workspace/projects/P040-providercontract log --oneline -1
++git -C /home/hatch/workspace/projects/P040-providercontract status --short
++npm run lint
++npm run typecheck
++npm run test:contract
++npm run test
++npm run test:e2e
++npm run verify:offline
++npm run contract:run -- --suite core --out artifacts/t011-timing-run1.json
++npm run contract:run -- --suite core --out artifacts/t011-timing-run2.json
++npm run contract:run -- --suite core --out artifacts/t011-timing-run3.json
++npm run verify:determinism -- --runs 100
++npm run contract:mutations
++npm run verify:report -- artifacts/t011-timing-run1.json
++npm run contract:compare -- --before artifacts/before.json --after artifacts/t011-timing-run1.json
++npm run build
++adapters/litellm-python/.venv/bin/python -m pytest adapters/litellm-python/tests -q
++python3 -m pytest --version
++python3 -m pip install --break-system-packages pytest
++python3 -m pytest adapters/litellm-python/tests -q
++npm run verify:s0
++node /tmp/t011-privacy-scan.mjs
++node t011-screenshots.tmp.mjs (vite dev server on 127.0.0.1:5173, killed afterwards by pid)
+diff --git a/03_tasks/handoffs/P040-T011/decisions.md b/03_tasks/handoffs/P040-T011/decisions.md
+new file mode 100644
+index 0000000..e8b282b
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T011/decisions.md
+@@ -0,0 +1,80 @@
++# P040-T011 — decisions.md (decisions taken inside this task)
++
++## D-T011-1 — The four missing scripts are real checks, not stubs
++
++`lint`, `verify:offline`, `test:contract`, `test:e2e` did not exist.
++All four were implemented (see `07_evidence/t011/T011_REPORT.md` §1 for
++the design). In particular `verify:offline` runs the full live suite
++under OS-level strace and fails loudly if strace is unavailable — no
++fetch-log-only fallback for a T011 gate — and `lint` is a purpose-built
++static checker (no ESLint dependency exists in the locked toolchain).
++
++## D-T011-2 — Lint rule refinements after the first lint run failed
++
++The first `npm run lint` run reported 10 violations. All 10 were
++false positives in the new T011 script itself or in legitimate code:
++
++- The lint script's own rule definitions contain the forbidden patterns
++  as string literals (self-referential). Fix: exclude `scripts/lint.mjs`
++  from the pattern scan, documented in its header — the literals
++  describe the rules, they do not evaluate, bind, or leak anything.
++- `scripts/verify-offline.mjs` compares a host against `"0.0.0.0"` to
++  *detect* wildcard binds. Fix: the wildcard-bind rule now matches only
++  at actual bind sites (`listen(…`, `host: …`, `bind(…`).
++- `adapters/litellm-python/tests/test_runner.py:597` uses
++  `https://api.example.com` as a test input asserting the runner
++  *refuses* a non-loopback endpoint. Fix: RFC 2606 `example.com/org/net`
++  domains are allowed (non-routable documentation domains).
++
++The refinements touch only the new script's own matching, not product
++code and not any gate threshold: every ban (eval, ts-suppression,
++wildcard binds, external URLs in code, real-key prefixes, TODO/FIXME,
++py_compile) still fires on a real violation. Final lint run: 0 violations
++over 63 first-party files.
++
++## D-T011-3 — Privacy-scan finding is a fix card, not a silent edit
++
++The privacy scan found 1 occurrence of the fixed fake-key literal in
++`07_evidence/t006/T006_REPORT.md:10` (pre-existing T006 report prose)
++and 0 real credentials anywhere in 69 scanned files. The value is the
++project's sanctioned fake placeholder, not a credential, so nothing is
++compromised — but the strict literal count is 1, not 0. Per the brief,
++the file was NOT edited in T011; fix card `03_tasks/P040-T011-FIX-01.md`
++(P3, for T013) requires redacting the literal and re-running the scan.
++
++## D-T011-4 — S0 evidence restored after the regression re-run
++
++The `verify:s0` regression re-run rewrote `07_evidence/s0/*` (only
++timestamps and ephemeral mock ports changed; verdicts identical). T011
++restored that directory to HEAD with `git checkout -- 07_evidence/s0/`:
++a verification task must not rewrite a prior task's committed evidence.
++The re-run verdict (S0 PASS 3/3) is preserved in
++`07_evidence/runtime_logs/t011-verify-s0.log`.
++
++## D-T011-5 — Timing measurement method
++
++The 3-run timing loop used `bc` for wall-clock arithmetic; `bc` does
++not exist on this VM, so per-run wall times were lost. The reported
++timings are the CLI's own suite durations (`durationMs` in each run
++report: 62.6 / 67.6 / 64.7s, median 64.7, max 67.6, P95 67.6 nearest-rank).
++The strace'd `verify:offline` run (90.9s internal / 104.0s wall) is
++reported separately and is not part of the 3-run set.
++
++## D-T011-6 — pytest reinstall (briefed reboot-fragility)
++
++No pytest module existed on system Python or the venv Python, so the
++venv `pytest` invocation failed first (`No module named pytest`, exit 1).
++Per the T011 brief, `python3 -m pip install --break-system-packages pytest`
++(pytest 9.2.0, package-source install) was run, then the T006 regression
++passed 19/19. The failed first attempt is recorded in exit_codes.txt;
++it is an environment gap, not a product failure.
++
++## D-T011-7 — Screenshot attempt 1 failed on session mechanics
++
++The first screenshot attempt died: the `setsid … &` backgrounding was
++applied to the whole `cd && …` list (shell `&` precedence), so the main
++shell stayed in `/home/hatch` and the tee paths missed, and a later
++`pkill -f "vite …"` matched the exec session's own command line and
++SIGTERM'd it. Retried with the server started inside a parenthesised
++subshell and killed by pid (`lsof -ti:5173`); all 3 screenshots then
++succeeded and were visually checked.
+diff --git a/03_tasks/handoffs/P040-T011/exit_codes.txt b/03_tasks/handoffs/P040-T011/exit_codes.txt
+new file mode 100644
+index 0000000..7f1c80c
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T011/exit_codes.txt
+@@ -0,0 +1,24 @@
++# P040-T011 — exit codes (0 = pass unless noted)
++git log --oneline -1 (base check 20fad59): 0
++npm run lint (final run): 0
++npm run lint (first run, before D-T011-2 rule refinements): 1 (10 self-referential/allowlist false positives, all in the new script itself)
++npm run typecheck: 0
++npm run test:contract: 0
++npm run test: 0
++npm run test:e2e: 0
++npm run verify:offline: 0
++npm run contract:run (timing run 1): 0
++npm run contract:run (timing run 2): 0
++npm run contract:run (timing run 3): 0
++npm run verify:determinism -- --runs 100: 0
++npm run contract:mutations: 0
++npm run verify:report -- artifacts/t011-timing-run1.json: 0
++npm run contract:compare -- --before artifacts/before.json --after artifacts/t011-timing-run1.json: 0
++npm run build: 0
++npm run verify:s0: 0
++adapters/litellm-python/.venv/bin/python -m pytest adapters/litellm-python/tests -q: 1 (No module named pytest — environment gap, see D-T011-6)
++python3 -m pip install --break-system-packages pytest: 0
++python3 -m pytest adapters/litellm-python/tests -q: 0
++privacy scan helper (/tmp/t011-privacy-scan.mjs): 0 (helper exits 0; its printed verdict is FAIL on the strict literal count: 1 fake-placeholder hit, 0 real credentials — see FIX-01)
++screenshots helper (attempt 1): 1 (ESM could not resolve playwright-core via NODE_PATH; session SIGTERM — see D-T011-7)
++screenshots helper (attempt 2): 0
+diff --git a/03_tasks/handoffs/P040-T011/stderr.log b/03_tasks/handoffs/P040-T011/stderr.log
+new file mode 100644
+index 0000000..e71c6af
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T011/stderr.log
+@@ -0,0 +1,14 @@
++# P040-T011 — stderr notes.
++# All gate commands were run with stdout+stderr merged (2>&1 | tee), so
++# stderr lines are interleaved in stdout.log. The distinct stderr lines
++# observed across the run were:
++# - "/bin/bash: line 1: bc: command not found" (x3, timing loop — bc is
++#   absent on this VM; see D-T011-5, decisions.md)
++# - pip warning: "WARNING: Running pip as the 'root' user can result in
++#   broken permissions..." (pytest reinstall; install succeeded)
++# - "WARNING" free-memory note: none. No command wrote an error to stderr
++#   that changed any verdict; every acceptance command exited 0.
++# - Screenshot attempt 1 (D-T011-7): "Error [ERR_MODULE_NOT_FOUND]:
++#   Cannot find package 'playwright-core'" and "tee: .../t011-screenshots.log:
++#   No such file or directory" (wrong cwd after & precedence); session
++#   then SIGTERM'd by its own pkill. Retried successfully (exit 0).
+diff --git a/03_tasks/handoffs/P040-T011/stdout.log b/03_tasks/handoffs/P040-T011/stdout.log
+new file mode 100644
+index 0000000..50bf945
+--- /dev/null
++++ b/03_tasks/handoffs/P040-T011/stdout.log
+@@ -0,0 +1,411 @@
++===== t011-environment.txt =====
++date (UTC): 2026-12-04T10:18:43Z
++node: v24.22.1
++npm: 10.9.4
++python3: Python 3.12.3
++git: git version 2.43.0
++playwright chromium: chromium-1228 chromium-1248 chromium-1254 chromium-1255 chromium_headless_shell-1228 chromium_headless_shell-1248 chromium_headless_shell-1254 chromium_headless_shell-1255 
++strace: strace -- version 6.8
++os: Linux htch-runtime 7.0.0-44-generic #1 SMP PREEMPT_DYNAMIC Fri Nov  6 01:23:31 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
++               total        used        free      shared  buff/cache   available
++Mem:            7934        6546         156          94        1628        1387
++Swap:           1023         466         557
++/dev/mapper/rv  150G   86G   65G  57% /home/hatch
++
++===== t011-lint.log =====
++
++> provider-contract@0.1.0 lint
++> node scripts/lint.mjs
++
++[lint] scanned 63 first-party files (4 Python)
++[lint] PASS — no violations
++
++===== t011-typecheck.log =====
++
++> provider-contract@0.1.0 typecheck
++> tsc --noEmit -p tsconfig.json
++
++
++===== t011-test-contract.log =====
++
++> provider-contract@0.1.0 test:contract
++> vitest run --root .. 05_tests/contract
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract[39m
++
++ [32m✓[39m 05_tests/contract/mutations.contract.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 155[2mms[22m[39m
++ [32m✓[39m 05_tests/contract/oracle.contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 352[2mms[22m[39m
++ [32m✓[39m 05_tests/contract/determinism.contract.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 785[2mms[22m[39m
++   [32m✓[39m Determinism (100 in-process Oracle runs, fixed captures) [2m(1)[22m
++     [33m[2m✓[22m[39m produces 100/100 identical SHA-256 run hashes[33m 782[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
++[2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
++[2m   Start at [22m 10:19:15
++[2m   Duration [22m 1.62s[2m (tests 66%, transform 18%, import 14%, worker 1%)[22m
++
++
++===== t011-test.log =====
++
++> provider-contract@0.1.0 test
++> vitest run
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 205[2mms[22m[39m
++ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 485[2mms[22m[39m
++ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 35[2mms[22m[39m
++ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 91[2mms[22m[39m
++ [32m✓[39m src/oracle/oracle.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 24[2mms[22m[39m
++ [32m✓[39m src/mutations/mutation-runner.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
++ [32m✓[39m src/report/report.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 20[2mms[22m[39m
++ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 12[2mms[22m[39m
++ [32m✓[39m src/cli/cli.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 11821[2mms[22m[39m
++   [32m✓[39m doctor [2m(3)[22m
++     [33m[2m✓[22m[39m real doctor through the built CLI exits 0 on this VM[33m 11386[2mms[22m[39m
++ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 92458[2mms[22m[39m
++   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 13933[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 7367[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 6477[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 6177[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 6144[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 6413[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 6760[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 6141[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6033[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 6197[2mms[22m[39m
++     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 6245[2mms[22m[39m
++     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6619[2mms[22m[39m
++     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7921[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m10 passed[39m[22m[90m (10)[39m
++[2m      Tests [22m [1m[32m204 passed[39m[22m[90m (204)[39m
++[2m   Start at [22m 10:19:19
++[2m   Duration [22m 93.19s[2m (tests 97%, import 3%)[22m
++
++TEST_EXIT=0 WALL=94s
++
++===== t011-test-e2e.log =====
++
++> provider-contract@0.1.0 test:e2e
++> playwright test
++
++
++Running 12 tests using 1 worker
++
++  ✓   1 tests-e2e/ui.spec.ts:28:1 › matrix renders 3 adapters x 3 modes with status badges (3.8s)
++  ✓   2 tests-e2e/ui.spec.ts:44:1 › status legend lists all six statuses with text labels (2.3s)
++  ✓   3 tests-e2e/ui.spec.ts:59:1 › clicking a cell shows fixture detail with expected and actual request (2.1s)
++  ✓   4 tests-e2e/ui.spec.ts:78:1 › json_object cells carry the schema-constraint note (736ms)
++  ✓   5 tests-e2e/ui.spec.ts:89:1 › NOT_APPLICABLE is never displayed as PASS (593ms)
++  ✓   6 tests-e2e/ui.spec.ts:103:1 › import accepts a valid report and rejects invalid JSON (593ms)
++  ✓   7 tests-e2e/ui.spec.ts:118:1 › import rejects a structurally invalid report (wrong summary) (480ms)
++  ✓   8 tests-e2e/ui.spec.ts:127:1 › export downloads JSON and Markdown of the loaded report (479ms)
++  ✓   9 tests-e2e/ui.spec.ts:150:1 › Mutation Lab injects a fixed mutation and re-runs to DETECTED (578ms)
++  ✓  10 tests-e2e/ui.spec.ts:162:1 › Mutation Lab re-run all reports 18/18 detected (412ms)
++  ✓  11 tests-e2e/ui.spec.ts:168:1 › mutations run loads a failure detail view (574ms)
++  ✓  12 tests-e2e/ui.spec.ts:181:1 › narrow viewport shows adapter cards instead of the table (530ms)
++
++  12 passed (16.4s)
++TEST_E2E_EXIT=0 WALL=18s
++
++===== t011-verify-offline.log =====
++
++> provider-contract@0.1.0 verify:offline
++> node scripts/verify-offline.mjs
++
++[verify:offline] listeners before run: 127.0.0.1:8322
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.76s
++run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
++run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 90.9s)
++run: status PASS
++run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
++run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.json
++run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.md
++[verify:offline] live core suite wall time: 104.0s (exit 0)
++[verify:offline] listeners after run: (none)
++[verify:offline] strace connects: 14 total, addrs: 127.0.0.1
++[verify:offline] external hostname hits: 0
++[verify:offline] suite ≤120s: yes (104.0s)
++[verify:offline] audit written to /home/hatch/workspace/projects/P040-providercontract/07_evidence/runtime_logs/verify-offline.json
++[verify:offline] PASS — live run PASS, 0 external requests, loopback only
++VERIFY_OFFLINE_EXIT=0 WALL=104s
++
++===== t011-timing-run1.log =====
++
++> provider-contract@0.1.0 contract:run
++> node scripts/provider-contract.mjs run --suite core --out artifacts/t011-timing-run1.json
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.67s
++run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
++run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 62.6s)
++run: status PASS
++run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
++run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run1.json
++run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run1.md
++
++===== t011-timing-run2.log =====
++
++> provider-contract@0.1.0 contract:run
++> node scripts/provider-contract.mjs run --suite core --out artifacts/t011-timing-run2.json
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 2.10s
++run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
++run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 67.6s)
++run: status PASS
++run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
++run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run2.json
++run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run2.md
++
++===== t011-timing-run3.log =====
++
++> provider-contract@0.1.0 contract:run
++> node scripts/provider-contract.mjs run --suite core --out artifacts/t011-timing-run3.json
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.56s
++run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
++run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 64.7s)
++run: status PASS
++run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
++run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run3.json
++run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run3.md
++
++===== t011-verify-determinism.log =====
++
++> provider-contract@0.1.0 verify:determinism
++> node scripts/verify-determinism.mjs --runs 100
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.62s
++run 20/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
++run 40/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
++run 60/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
++run 80/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
++run 100/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
++
++100 runs, 1 distinct SHA-256 hash(es)
++verify:determinism PASS — 100/100 identical (cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b)
++
++===== t011-contract-mutations.log =====
++
++> provider-contract@0.1.0 contract:mutations
++> node scripts/provider-contract.mjs mutations
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.78s
++mutations: 18 known mutations (PROJECT_BOOK.md §6.6), frozen mutation fixtures
++  DETECTED  ANTHROPIC-INCOMPLETE-AS-SUCCESS-01 (base ANTHROPIC-BOUNDARY-INCOMPLETE-01) expects INCOMPLETE_AS_SUCCESS | found [INCOMPLETE_AS_SUCCESS] | verdict CONTRACT_VIOLATION
++  DETECTED  ANTHROPIC-JSONTOOL-BETA-UNEXPECTED-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects BETA_HEADER_UNEXPECTED | found [BETA_HEADER_UNEXPECTED] | verdict CONTRACT_VIOLATION
++  DETECTED  ANTHROPIC-JSONTOOL-NOT-FORCED-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects TOOL_NOT_FORCED | found [TOOL_NOT_FORCED, TOOL_NOT_FORCED] | verdict CONTRACT_VIOLATION
++  DETECTED  ANTHROPIC-LOSE-OUTPUT-SCHEMA-01 (base ANTHROPIC-JSONSCHEMA-BASIC-01) expects SCHEMA_DROPPED | found [SCHEMA_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  ANTHROPIC-LOSE-TOOL-USE-ARGS-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects TOOL_ARGS_INCOMPLETE | found [TOOL_ARGS_INCOMPLETE] | verdict CONTRACT_VIOLATION
++  DETECTED  ANTHROPIC-NATIVE-MISSING-BETA-01 (base ANTHROPIC-JSONSCHEMA-BASIC-01) expects BETA_HEADER_MISSING | found [BETA_HEADER_MISSING] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-DROP-RESPONSE-FORMAT-01 (base LITELLM-ZAI-JSONSCHEMA-BASIC-01) expects PARAM_DROPPED | found [PARAM_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-JSON-MODE-LEAK-01 (base LITELLM-ZAI-MODE-SWITCH-01) expects UNSUPPORTED_PARAM_LEAKED | found [UNSUPPORTED_PARAM_LEAKED] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-JSONTOOL-AS-FREE-TEXT-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects JSON_TOOL_AS_FREE_TEXT | found [JSON_TOOL_AS_FREE_TEXT] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-LOSE-TOOL-CHOICE-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOL_CHOICE_DROPPED | found [TOOL_CHOICE_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-LOSE-TOOLS-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOLS_DROPPED | found [TOOLS_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-TOOL-CALL-NOT-NORMALIZED-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOL_CALL_NOT_NORMALIZED | found [TOOL_CALL_NOT_NORMALIZED] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-DROP-RESPONSE-FORMAT-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects PARAM_DROPPED | found [PARAM_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-DROP-SCHEMA-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects SCHEMA_DROPPED | found [SCHEMA_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-FIELD-WRONG-LEVEL-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects FIELD_WRONG_LEVEL | found [FIELD_WRONG_LEVEL] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-PROVIDER-ERROR-AS-SUCCESS-01 (base OPENAI-BOUNDARY-PROVIDER-ERROR-01) expects PROVIDER_ERROR_AS_SUCCESS | found [PROVIDER_ERROR_AS_SUCCESS] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-SCHEMA-MODE-SWAP-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects MODE_SWAPPED | found [MODE_SWAPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-STRICT-FLIP-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects STRICT_FLIPPED | found [STRICT_FLIPPED] | verdict CONTRACT_VIOLATION
++mutations: detected 18/18
++mutations: clean false positives 0/30 (budget 1)
++mutations: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/mutations.json
++mutations: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/mutations.md
++mutations PASS — 18/18 detected, clean FPR within budget
++
++===== t011-verify-report-compare.log =====
++
++> provider-contract@0.1.0 verify:report
++> node scripts/provider-contract.mjs verify-report artifacts/t011-timing-run1.json
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 2.31s
++verify-report: /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run1.json (run report)
++  PASS schema_version is provider-contract.report/v1
++  PASS 30 fixture reports are structurally valid
++  PASS summary counts match results
++  PASS status PASS matches worst verdict
++  PASS runHash d975d0d5c751265d… matches stored verdicts
++  PASS selfHash matches report content
++verify-report PASS — structure, hash and status are consistent
++VERIFY_REPORT_EXIT=0
++
++> provider-contract@0.1.0 contract:compare
++> node scripts/provider-contract.mjs compare --before artifacts/before.json --after artifacts/t011-timing-run1.json
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.51s
++compare: pc-core-20261204-094617 → pc-core-20261204-102316
++runHash: d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c → d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c (identical)
++summary delta: none
++IDENTICAL — no verdict or finding differences
++COMPARE_EXIT=0
++
++===== t011-build.log =====
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.62s
++
++===== t011-pytest-litellm.log =====
++...................                                                      [100%]
++19 passed in 97.24s (0:01:37)
++
++===== t011-verify-s0.log =====
++
++> provider-contract@0.1.0 verify:s0
++> node scripts/verify-s0.mjs
++
++[verify:s0] building (npm run build) ...
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.71s
++[verify:s0] strace connect audit: available
++[s0] P040 S0 verification started 2026-12-04T10:28:22.680Z
++[s0] base commit 20fad595bcce97617283f5333c90a22d74c10440
++[s0] fake key in use (never real): sk-fake-...
++[s0] mock provider listening on http://127.0.0.1:43129 (127.0.0.1 only)
++[s0] openai-node: error=none parsed="{\"answer\":\"yes\"}"
++[s0] vercel-ai-anthropic: error=none parsed="{\"answer\":\"yes\"}"
++[s0] litellm-zai: sdk=1.112.1 error=none parsed="{\"answer\":\"yes\"}"
++[s0] adapters captured+parsed: 3/3
++[s0] node fetch log: 2 request(s), 0 non-loopback
++[s0] status: S0 PASS
++[s0] evidence: /home/hatch/workspace/projects/P040-providercontract/07_evidence/s0
++[verify:s0] strace: 7 connect() calls, non-loopback targets: none
++[verify:s0] external-hostname hits in machine logs: 0
++[verify:s0] verifier exit=0, report status=S0 PASS
++[verify:s0] S0 PASS
++
++===== t011-privacy-scan.log =====
++fake-key distinct values collected: 1
++files scanned: 69
++fake-key literal hits in artifacts/logs/reports: 1
++real-key-prefix hits: 0
++HIT /home/hatch/workspace/projects/P040-providercontract/07_evidence/t006/T006_REPORT.md: fakeKeyHits=1 realKeyHits=0
++privacy-scan verdict: FAIL
++
++===== t011-screenshots.log =====
++desktop-matrix done
++desktop-mutation-lab done
++narrow-matrix done
++
+diff --git a/04_source/package.json b/04_source/package.json
+index 17d9fbf..e830a94 100644
+--- a/04_source/package.json
++++ b/04_source/package.json
+@@ -26,7 +26,11 @@
+   "private": true,
+   "scripts": {
+     "build": "tsc -p tsconfig.json && vite build",
++    "lint": "node scripts/lint.mjs",
+     "test": "vitest run",
++    "test:contract": "vitest run --root .. 05_tests/contract",
++    "test:e2e": "playwright test",
++    "verify:offline": "node scripts/verify-offline.mjs",
+     "test:fixtures": "vitest run src/core/fixture-validation.test.ts",
+     "typecheck": "tsc --noEmit -p tsconfig.json",
+     "verify:s0": "node scripts/verify-s0.mjs",
+diff --git a/04_source/scripts/lint.mjs b/04_source/scripts/lint.mjs
+new file mode 100644
+index 0000000..d923d67
+--- /dev/null
++++ b/04_source/scripts/lint.mjs
+@@ -0,0 +1,248 @@
++/**
++ * P040 ProviderContract — `npm run lint` entry point (T011).
++ *
++ * Static check over the project's own TypeScript/Python source. There is
++ * no ESLint dependency in this repo (T001 locked the toolchain without
++ * one), so lint is a purpose-built checker, not a no-op: it fails the
++ * run when any of these holds in first-party code
++ * (`src/`, `scripts/`, `tests-e2e/`, top-level configs, and the
++ * first-party Python runner + tests under `adapters/litellm-python/`):
++ *
++ *  1. `eval(` / `new Function(` — dynamic code execution.
++ *  2. `@ts-ignore` / `@ts-nocheck` — silenced type errors.
++ *  3. A `0.0.0.0` listen/bind host (book §12: loopback only) — matched
++ *     only at an actual bind site (`listen(…`, `host: …`, `bind(…`),
++ *     so audit code that *detects* a wildcard bind by comparing
++ *     against the string is not flagged for doing its job.
++ *  4. A non-loopback http(s) URL literal used as code (a request target
++ *     outside 127.0.0.1/localhost/::1). Mentions inside comments and
++ *     docstrings are not code: the LiteLLM runner's docstring explains
++ *     that litellm synthesises a fake `https://api.openai.com/v1`
++ *     response, and the audit allowlists name vendor hostnames — both
++ *     are stripped before matching, so they do not trip this rule and
++ *     are not hidden by an allowlist either. RFC 2606 reserved
++ *     `example.com/org/net` domains are allowed: they are
++ *     non-routable documentation domains, and the one occurrence in
++ *     this repo is a test input asserting the runner *refuses* a
++ *     non-loopback endpoint before any request is made.
++ *  5. A real-looking secret prefix (`sk-live`, `sk-proj-`, `sk-ant-`).
++ *     The project's fake key (`FAKE_API_KEY`, `sk-test-…`) is by design
++ *     and is not matched by this rule.
++ *  6. `TODO` / `FIXME` markers left in first-party code.
++ *  7. A first-party Python file that does not compile
++ *     (`python3 -m py_compile`).
++ *
++ * The lint script itself (`scripts/lint.mjs`) is excluded from the
++ * pattern scan: its rule definitions are string literals *describing*
++ * the forbidden patterns (e.g. the `0.0.0.0` literal inside the
++ * wildcard-bind rule), not code that evaluates, binds, or leaks
++ * anything. Excluding it avoids a self-referential false positive;
++ * the exclusion is this paragraph, not a hidden allowlist.
++ *
++ * Third-party code (`node_modules/`, `.venv/`, `dist/`, `dist-web/`)
++ * is never scanned. Exit 0 = lint PASS, exit 1 = violations listed.
++ */
++
++import { spawnSync } from "node:child_process";
++import { readdirSync, readFileSync, statSync } from "node:fs";
++import { join, dirname } from "node:path";
++import { fileURLToPath } from "node:url";
++
++const HERE = dirname(fileURLToPath(import.meta.url));
++const SOURCE_DIR = join(HERE, "..");
++
++const EXCLUDED_DIRS = new Set([
++  "node_modules",
++  ".venv",
++  "dist",
++  "dist-web",
++  "__pycache__",
++  ".git",
++]);
++
++const TS_EXTS = new Set([".ts", ".tsx", ".mjs", ".js"]);
++const PY_EXTS = new Set([".py"]);
++
++/** First-party roots, relative to 04_source/. */
++const ROOTS = [
++  "src",
++  "scripts",
++  "tests-e2e",
++  "adapters/litellm-python",
++  "vite.config.ts",
++  "vitest.config.ts",
++  "playwright.config.ts",
++  "tsconfig.json",
++];
++
++function collectFiles() {
++  const files = [];
++  const walk = (dir) => {
++    for (const entry of readdirSync(dir)) {
++      const full = join(dir, entry);
++      const st = statSync(full);
++      if (st.isDirectory()) {
++        if (!EXCLUDED_DIRS.has(entry)) walk(full);
++      } else if (st.isFile()) {
++        files.push(full);
++      }
++    }
++  };
++  for (const root of ROOTS) {
++    const full = join(SOURCE_DIR, root);
++    const st = statSync(full);
++    if (st.isDirectory()) walk(full);
++    else files.push(full);
++  }
++  return files.filter((f) => {
++    // The lint script itself is excluded from the pattern scan (see
++    // the header note): its rule definitions are string literals
++    // describing the forbidden patterns, not code using them.
++    if (f === join(HERE, "lint.mjs")) return false;
++    const ext = f.slice(f.lastIndexOf("."));
++    return TS_EXTS.has(ext) || PY_EXTS.has(ext);
++  });
++}
++
++/**
++ * Strip comments from TS/JS text (// line comments and block comments),
++ * keeping line numbers intact so findings still point at real lines.
++ */
++function stripTsComments(text) {
++  return text
++    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
++    .replace(/\/\/[^\n]*/g, "");
++}
++
++/**
++ * Strip Python comments (# ...) and triple-quoted string blocks
++ * (docstrings), keeping line numbers intact. Only lines that survive
++ * are code; a URL mentioned in a docstring or comment is not a request
++ * target.
++ */
++function stripPyComments(text) {
++  const lines = text.split("\n");
++  let inTriple = null;
++  const out = [];
++  for (const line of lines) {
++    let cur = line;
++    if (inTriple) {
++      const end = cur.indexOf(inTriple);
++      if (end === -1) {
++        out.push("");
++        continue;
++      }
++      cur = " ".repeat(end + 3) + cur.slice(end + 3);
++      inTriple = null;
++    }
++    // Remove triple-quoted blocks starting on this line.
++    for (;;) {
++      const sq = cur.indexOf("'''");
++      const dq = cur.indexOf('"""');
++      let idx = -1;
++      let quote = null;
++      if (sq !== -1 && (dq === -1 || sq < dq)) {
++        idx = sq;
++        quote = "'''";
++      } else if (dq !== -1) {
++        idx = dq;
++        quote = '"""';
++      }
++      if (idx === -1) break;
++      const rest = cur.slice(idx + 3);
++      const end = rest.indexOf(quote);
++      if (end === -1) {
++        cur = cur.slice(0, idx);
++        inTriple = quote;
++        break;
++      }
++      cur = cur.slice(0, idx) + " ".repeat(3) + rest.slice(0, end) + " ".repeat(3) + rest.slice(end + 3);
++    }
++    const hash = cur.indexOf("#");
++    if (hash !== -1) cur = cur.slice(0, hash);
++    out.push(cur);
++  }
++  return out.join("\n");
++}
++
++const RULES = [
++  {
++    id: "no-eval",
++    pattern: /(?:^|[^\w$.])eval\s*\(|new\s+Function\s*\(/,
++    message: "dynamic code execution (eval / new Function)",
++  },
++  {
++    id: "no-ts-suppression",
++    pattern: /@ts-ignore|@ts-nocheck/,
++    message: "silenced type error (@ts-ignore / @ts-nocheck)",
++  },
++  {
++    id: "no-wildcard-bind",
++    pattern: /listen\s*\([^)]*0\.0\.0\.0|host\s*:\s*["']0\.0\.0\.0["']|bind\s*\([^)]*0\.0\.0\.0/,
++    message: "non-loopback bind host 0.0.0.0",
++  },
++  {
++    id: "no-external-url",
++    pattern: /https?:\/\/(?!127\.0\.0\.1|localhost|\[?::1\]?|[^/'"\s]*example\.(?:com|org|net))[^\s"'`]+/,
++    message: "non-loopback http(s) URL literal in code",
++  },
++  {
++    id: "no-real-key-prefix",
++    pattern: /sk-live|sk-proj-|sk-ant-/,
++    message: "real-looking secret prefix",
++  },
++];
++
++const MARKER_PATTERN = /\bTODO\b|\bFIXME\b/;
++
++function main() {
++  const files = collectFiles();
++  const violations = [];
++  const pyFiles = [];
++
++  for (const file of files) {
++    const rel = file.slice(SOURCE_DIR.length + 1);
++    const text = readFileSync(file, "utf8");
++    const isPy = file.endsWith(".py");
++    if (isPy) pyFiles.push(file);
++    const code = isPy ? stripPyComments(text) : stripTsComments(text);
++    const codeLines = code.split("\n");
++    const rawLines = text.split("\n");
++    for (const rule of RULES) {
++      codeLines.forEach((line, i) => {
++        if (rule.pattern.test(line)) {
++          violations.push(`${rel}:${i + 1}: [${rule.id}] ${rule.message}: ${line.trim().slice(0, 120)}`);
++        }
++      });
++    }
++    // TODO/FIXME are comment markers by nature: check raw lines, but
++    // only in first-party files (third-party dirs are never collected).
++    rawLines.forEach((line, i) => {
++      if (MARKER_PATTERN.test(line)) {
++        violations.push(`${rel}:${i + 1}: [leftover-marker] TODO/FIXME left in first-party code: ${line.trim().slice(0, 120)}`);
++      }
++    });
++  }
++
++  // Python compile check over the first-party Python files.
++  if (pyFiles.length > 0) {
++    const r = spawnSync("python3", ["-m", "py_compile", ...pyFiles], {
++      cwd: SOURCE_DIR,
++      encoding: "utf-8",
++    });
++    if (r.status !== 0) {
++      violations.push(`[py-compile] python3 -m py_compile failed:\n${r.stderr ?? ""}${r.stdout ?? ""}`);
++    }
++  }
++
++  console.log(`[lint] scanned ${files.length} first-party files (${pyFiles.length} Python)`);
++  if (violations.length === 0) {
++    console.log("[lint] PASS — no violations");
++    return 0;
++  }
++  console.error(`[lint] FAIL — ${violations.length} violation(s):`);
++  for (const v of violations) console.error(`  ${v}`);
++  return 1;
++}
++
++process.exit(main());
+diff --git a/04_source/scripts/verify-offline.mjs b/04_source/scripts/verify-offline.mjs
+new file mode 100644
+index 0000000..55a6ac4
+--- /dev/null
++++ b/04_source/scripts/verify-offline.mjs
+@@ -0,0 +1,255 @@
++/**
++ * P040 ProviderContract — `npm run verify:offline` entry point (T011).
++ *
++ * Network audit during a FULL live run (book §11: external requests 0,
++ * local ports only). Runs the live 30-fixture core suite
++ * (`contract:run --suite core`) under `strace -f -e trace=connect`,
++ * exactly like the S0 audit in `scripts/verify-s0.mjs`, so the audit is
++ * OS-level (every connect() syscall, including the Python LiteLLM
++ * runner's httpx connections), not just an in-process fetch log.
++ *
++ * Checks, all of which must hold for exit 0:
++ *  1. The live run itself exits 0 with status PASS, 28 PASS /
++ *     2 NOT_APPLICABLE / 0 CONTRACT_VIOLATION, and the frozen runHash.
++ *  2. Every inet/inet6 connect target in the strace log is loopback
++ *     (127.0.0.1 or ::1). Any other address fails the run.
++ *  3. No external vendor hostname (api.openai.com, api.anthropic.com,
++ *     api.z.ai, raw.githubusercontent.com) appears in the run log, the
++ *     run report, or the strace log.
++ *  4. A `ss -tln` snapshot taken before and after the run shows no
++ *     listener outside 127.0.0.1 / ::1.
++ *
++ * Evidence (project root `07_evidence/runtime_logs/`):
++ *  `verify-offline.json` (audit result), `verify-offline-strace.log`
++ *  (raw strace output), `verify-offline-run.log` (the live run's
++ *  stdout/stderr). The run report itself is written to
++ *  `04_source/artifacts/t011-offline-run.json` (+ `.md`).
++ *
++ * Unlike verify:s0 this script does NOT fall back to a fetch-log-only
++ * audit when strace is unavailable: a T011 gate must be OS-level or
++ * fail loudly. Exit 0 = offline PASS, exit 1 = FAIL.
++ */
++
++import { spawnSync } from "node:child_process";
++import {
++  existsSync,
++  mkdirSync,
++  readFileSync,
++  writeFileSync,
++} from "node:fs";
++import { join, dirname } from "node:path";
++import { fileURLToPath } from "node:url";
++
++const HERE = dirname(fileURLToPath(import.meta.url));
++const SOURCE_DIR = join(HERE, "..");
++const PROJECT_ROOT = join(SOURCE_DIR, "..");
++const EVIDENCE_DIR = join(PROJECT_ROOT, "07_evidence", "runtime_logs");
++const STRACE_LOG = join(EVIDENCE_DIR, "verify-offline-strace.log");
++const RUN_LOG = join(EVIDENCE_DIR, "verify-offline-run.log");
++const AUDIT_JSON = join(EVIDENCE_DIR, "verify-offline.json");
++const RUN_REPORT = join(SOURCE_DIR, "artifacts", "t011-offline-run.json");
++
++const LOOPBACK = new Set(["127.0.0.1", "::1"]);
++const EXTERNAL_HOSTNAMES = [
++  "api.openai.com",
++  "api.anthropic.com",
++  "api.z.ai",
++  "raw.githubusercontent.com",
++];
++const EXPECTED_RUN_HASH =
++  "d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c";
++
++function straceWorks() {
++  const probe = "/tmp/t011-strace-probe.log";
++  const r = spawnSync("strace", ["-f", "-e", "trace=connect", "-o", probe, "true"], {
++    stdio: "ignore",
++  });
++  return r.status === 0 && existsSync(probe);
++}
++
++function parseStraceLog() {
++  if (!existsSync(STRACE_LOG)) return { totalConnects: 0, addrs: [], nonLoopback: [] };
++  const text = readFileSync(STRACE_LOG, "utf8");
++  const addrs = new Set();
++  let total = 0;
++  for (const line of text.split("\n")) {
++    if (!line.includes("connect(")) continue;
++    total += 1;
++    for (const m of line.matchAll(/inet_addr\("([^"]+)"\)/g)) addrs.add(m[1]);
++    for (const m of line.matchAll(/inet6_addr\("([^"]+)"\)/g)) addrs.add(m[1]);
++  }
++  return {
++    totalConnects: total,
++    addrs: [...addrs].sort(),
++    nonLoopback: [...addrs].filter((a) => !LOOPBACK.has(a)).sort(),
++  };
++}
++
++function countHostnameHits(files) {
++  let hits = 0;
++  const hitFiles = [];
++  for (const f of files) {
++    if (!existsSync(f)) continue;
++    const text = readFileSync(f, "utf8");
++    let fileHits = 0;
++    for (const host of EXTERNAL_HOSTNAMES) {
++      fileHits += text.split(host).length - 1;
++    }
++    if (fileHits > 0) {
++      hits += fileHits;
++      hitFiles.push(`${f}: ${fileHits}`);
++    }
++  }
++  return { hits, hitFiles };
++}
++
++/** Snapshot of listening TCP sockets; returns non-loopback listeners. */
++function nonLoopbackListeners() {
++  const r = spawnSync("ss", ["-tln"], { encoding: "utf-8" });
++  const bad = [];
++  const all = [];
++  if (r.status !== 0) return { error: "ss -tln failed", bad, all };
++  for (const line of (r.stdout ?? "").split("\n")) {
++    const m = line.match(/LISTEN\s+\d+\s+\d+\s+(\S+):(\d+)\s/);
++    if (!m) continue;
++    all.push(`${m[1]}:${m[2]}`);
++    const host = m[1].replace(/^\[|\]$/g, "");
++    if (host !== "127.0.0.1" && host !== "::1" && host !== "0.0.0.0" && host !== "*") {
++      bad.push(`${m[1]}:${m[2]}`);
++    } else if (host === "0.0.0.0" || host === "*") {
++      bad.push(`${m[1]}:${m[2]} (wildcard bind)`);
++    }
++  }
++  return { bad, all };
++}
++
++function main() {
++  mkdirSync(EVIDENCE_DIR, { recursive: true });
++  const failures = [];
++
++  if (!straceWorks()) {
++    console.error("[verify:offline] FAIL — strace unavailable; refusing fetch-log-only audit for a T011 gate");
++    return 1;
++  }
++
++  const listenersBefore = nonLoopbackListeners();
++  console.log(`[verify:offline] listeners before run: ${listenersBefore.all.join(", ") || "(none)"}`);
++  if (listenersBefore.bad.length > 0) {
++    failures.push(`non-loopback listeners before run: ${listenersBefore.bad.join(", ")}`);
++  }
++
++  if (existsSync(STRACE_LOG)) writeFileSync(STRACE_LOG, "", "utf8");
++  const startedAt = Date.now();
++  const run = spawnSync(
++    "strace",
++    [
++      "-f", "-e", "trace=connect", "-s", "256", "-o", STRACE_LOG,
++      "node", join(HERE, "provider-contract.mjs"),
++      "run", "--suite", "core", "--out", RUN_REPORT,
++    ],
++    { cwd: SOURCE_DIR, encoding: "utf-8" },
++  );
++  const durationMs = Date.now() - startedAt;
++  const durationSec = durationMs / 1000;
++  writeFileSync(RUN_LOG, (run.stdout ?? "") + (run.stderr ?? ""), "utf8");
++  process.stdout.write(run.stdout ?? "");
++  process.stderr.write(run.stderr ?? "");
++  console.log(`[verify:offline] live core suite wall time: ${durationSec.toFixed(1)}s (exit ${run.status ?? 1})`);
++  if (run.status !== 0) {
++    failures.push(`live contract:run exited ${run.status ?? 1}`);
++  }
++
++  const listenersAfter = nonLoopbackListeners();
++  console.log(`[verify:offline] listeners after run: ${listenersAfter.all.join(", ") || "(none)"}`);
++  if (listenersAfter.bad.length > 0) {
++    failures.push(`non-loopback listeners after run: ${listenersAfter.bad.join(", ")}`);
++  }
++
++  // 1. Run-report verdicts.
++  let reportSummary = null;
++  let reportStatus = null;
++  let reportRunHash = null;
++  if (existsSync(RUN_REPORT)) {
++    try {
++      const report = JSON.parse(readFileSync(RUN_REPORT, "utf8"));
++      reportStatus = report.status ?? null;
++      reportSummary = report.summary ?? null;
++      reportRunHash = report.runHash ?? null;
++    } catch (e) {
++      failures.push(`run report is not valid JSON: ${e.message}`);
++    }
++  } else {
++    failures.push("run report was not written");
++  }
++  if (reportStatus !== "PASS") failures.push(`run report status is ${JSON.stringify(reportStatus)}, expected "PASS"`);
++  if (reportSummary) {
++    const { total, pass, contractViolation, notApplicable } = reportSummary;
++    if (total !== 30 || pass !== 28 || contractViolation !== 0 || notApplicable !== 2) {
++      failures.push(`run report summary unexpected: ${JSON.stringify(reportSummary)}`);
++    }
++  }
++  if (reportRunHash !== EXPECTED_RUN_HASH) {
++    failures.push(`runHash ${reportRunHash} != frozen baseline ${EXPECTED_RUN_HASH}`);
++  }
++
++  // 2. OS-level connect audit.
++  const audit = parseStraceLog();
++  console.log(`[verify:offline] strace connects: ${audit.totalConnects} total, addrs: ${audit.addrs.join(", ") || "(none)"}`);
++  if (audit.nonLoopback.length > 0) {
++    failures.push(`non-loopback connect targets: ${audit.nonLoopback.join(", ")}`);
++  }
++
++  // 3. External-hostname hits.
++  const hostHits = countHostnameHits([RUN_LOG, RUN_REPORT, STRACE_LOG]);
++  console.log(`[verify:offline] external hostname hits: ${hostHits.hits}`);
++  if (hostHits.hits > 0) {
++    failures.push(`external hostname hits: ${hostHits.hitFiles.join("; ")}`);
++  }
++
++  // 4. Performance note (book §11: 30-fixture suite ≤120s).
++  const withinBudget = durationSec <= 120;
++  console.log(`[verify:offline] suite ≤120s: ${withinBudget ? "yes" : "NO"} (${durationSec.toFixed(1)}s)`);
++  if (!withinBudget) failures.push(`live suite took ${durationSec.toFixed(1)}s, over the 120s budget`);
++
++  const result = {
++    tool: "verify:offline",
++    dateUtc: new Date().toISOString(),
++    liveRun: {
++      exitCode: run.status ?? 1,
++      durationMs,
++      durationSec: Number(durationSec.toFixed(1)),
++      reportPath: RUN_REPORT,
++      status: reportStatus,
++      summary: reportSummary,
++      runHash: reportRunHash,
++      expectedRunHash: EXPECTED_RUN_HASH,
++      runHashMatchesBaseline: reportRunHash === EXPECTED_RUN_HASH,
++    },
++    networkAudit: {
++      method: "strace -f -e trace=connect (OS-level)",
++      totalConnects: audit.totalConnects,
++      connectAddresses: audit.addrs,
++      nonLoopbackConnects: audit.nonLoopback,
++      externalHostnameHits: hostHits.hits,
++      externalHostnameHitFiles: hostHits.hitFiles,
++      listenersBefore: listenersBefore.all,
++      listenersAfter: listenersAfter.all,
++      nonLoopbackListeners: [...listenersBefore.bad, ...listenersAfter.bad],
++    },
++    externalRequests: audit.nonLoopback.length + hostHits.hits,
++    failures,
++    verdict: failures.length === 0 ? "PASS" : "FAIL",
++  };
++  writeFileSync(AUDIT_JSON, JSON.stringify(result, null, 2) + "\n", "utf8");
++  console.log(`[verify:offline] audit written to ${AUDIT_JSON}`);
++
++  if (failures.length === 0) {
++    console.log("[verify:offline] PASS — live run PASS, 0 external requests, loopback only");
++    return 0;
++  }
++  console.error(`[verify:offline] FAIL — ${failures.length} failure(s):`);
++  for (const f of failures) console.error(`  - ${f}`);
++  return 1;
++}
++
++process.exit(main());
+diff --git a/07_evidence/metrics/t011-metrics.json b/07_evidence/metrics/t011-metrics.json
+new file mode 100644
+index 0000000..b9f406f
+--- /dev/null
++++ b/07_evidence/metrics/t011-metrics.json
+@@ -0,0 +1,131 @@
++{
++  "task": "P040-T011",
++  "dateUtc": "2026-12-04",
++  "baseCommit": "20fad595bcce97617283f5333c90a22d74c10440",
++  "gates": {
++    "lint": {
++      "exit": 0,
++      "filesScanned": 63,
++      "violations": 0
++    },
++    "typecheck": {
++      "exit": 0
++    },
++    "test": {
++      "exit": 0,
++      "passed": 204,
++      "total": 204,
++      "files": 10,
++      "wallSec": 94,
++      "vitestDurationSec": 93.19
++    },
++    "test:contract": {
++      "exit": 0,
++      "passed": 9,
++      "total": 9,
++      "files": 3,
++      "durationSec": 1.62
++    },
++    "test:e2e": {
++      "exit": 0,
++      "passed": 12,
++      "total": 12,
++      "wallSec": 18,
++      "playwrightDurationSec": 16.4
++    },
++    "verify:offline": {
++      "exit": 0,
++      "externalRequests": 0,
++      "nonLoopbackConnects": 0,
++      "externalHostnameHits": 0,
++      "straceTotalConnects": 14,
++      "straceAddresses": [
++        "127.0.0.1"
++      ],
++      "liveRunInternalSec": 90.9,
++      "liveRunWallSec": 104.0
++    },
++    "verify:determinism": {
++      "exit": 0,
++      "runs": 100,
++      "identical": 100,
++      "hash": "cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b"
++    },
++    "build": {
++      "exit": 0,
++      "distWebJsKb": 385.62
++    }
++  },
++  "liveSuite30Fixture": {
++    "runsSec": [
++      62.6,
++      67.6,
++      64.7
++    ],
++    "medianSec": 64.7,
++    "maxSec": 67.6,
++    "p95SecNearestRank": 67.6,
++    "budgetSec": 120,
++    "withinBudget": true,
++    "runHash": "d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c",
++    "runHashMatchesBaseline": true,
++    "summary": {
++      "total": 30,
++      "pass": 28,
++      "contractViolation": 0,
++      "expectedUnsupported": 0,
++      "notApplicable": 2,
++      "harnessError": 0,
++      "inconclusive": 0
++    }
++  },
++  "mutations": {
++    "detected": 18,
++    "total": 18,
++    "cleanFalsePositives": 0,
++    "cleanTotal": 30
++  },
++  "cleanFpr": "0/30",
++  "determinismHash": "cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b",
++  "externalRequests": 0,
++  "privacyScan": {
++    "filesScanned": 69,
++    "realCredentialHits": 0,
++    "fakePlaceholderLiteralHits": 1,
++    "fakePlaceholderHitLocation": "07_evidence/t006/T006_REPORT.md:10 (pre-existing T006 report prose; fix card P040-T011-FIX-01)",
++    "scope": "07_evidence/**, 04_source/artifacts/**, 03_tasks/handoffs/P040-T011/**, 04_source/test-results/**"
++  },
++  "regressions": {
++    "verify:s0": {
++      "exit": 0,
++      "adapters": "3/3",
++      "straceConnects": 7,
++      "nonLoopback": 0,
++      "externalHostnameHits": 0
++    },
++    "pytestLitellm": {
++      "exit": 0,
++      "passed": 19,
++      "total": 19,
++      "durationSec": 97.24,
++      "note": "pytest 9.2.0 reinstalled system-wide first (reboot-fragile, per T011 brief)"
++    },
++    "verify:report": {
++      "exit": 0,
++      "verdict": "PASS"
++    },
++    "contract:compare": {
++      "exit": 0,
++      "verdict": "IDENTICAL (runHash identical to T009 before.json)"
++    }
++  },
++  "environment": {
++    "node": "v24.22.1",
++    "npm": "10.9.4",
++    "python3": "Python 3.12.3",
++    "git": "2.43.0",
++    "strace": "6.8",
++    "playwrightChromium": "159.0.8154.6 (chromium-1255 cache)",
++    "memoryFreeMbAtStart": 156
++  }
++}
+diff --git a/07_evidence/runtime_logs/t011-build.log b/07_evidence/runtime_logs/t011-build.log
+new file mode 100644
+index 0000000..f8fb137
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-build.log
+@@ -0,0 +1,13 @@
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.62s
+diff --git a/07_evidence/runtime_logs/t011-contract-mutations.log b/07_evidence/runtime_logs/t011-contract-mutations.log
+new file mode 100644
+index 0000000..0062fdc
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-contract-mutations.log
+@@ -0,0 +1,41 @@
++
++> provider-contract@0.1.0 contract:mutations
++> node scripts/provider-contract.mjs mutations
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.78s
++mutations: 18 known mutations (PROJECT_BOOK.md §6.6), frozen mutation fixtures
++  DETECTED  ANTHROPIC-INCOMPLETE-AS-SUCCESS-01 (base ANTHROPIC-BOUNDARY-INCOMPLETE-01) expects INCOMPLETE_AS_SUCCESS | found [INCOMPLETE_AS_SUCCESS] | verdict CONTRACT_VIOLATION
++  DETECTED  ANTHROPIC-JSONTOOL-BETA-UNEXPECTED-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects BETA_HEADER_UNEXPECTED | found [BETA_HEADER_UNEXPECTED] | verdict CONTRACT_VIOLATION
++  DETECTED  ANTHROPIC-JSONTOOL-NOT-FORCED-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects TOOL_NOT_FORCED | found [TOOL_NOT_FORCED, TOOL_NOT_FORCED] | verdict CONTRACT_VIOLATION
++  DETECTED  ANTHROPIC-LOSE-OUTPUT-SCHEMA-01 (base ANTHROPIC-JSONSCHEMA-BASIC-01) expects SCHEMA_DROPPED | found [SCHEMA_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  ANTHROPIC-LOSE-TOOL-USE-ARGS-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects TOOL_ARGS_INCOMPLETE | found [TOOL_ARGS_INCOMPLETE] | verdict CONTRACT_VIOLATION
++  DETECTED  ANTHROPIC-NATIVE-MISSING-BETA-01 (base ANTHROPIC-JSONSCHEMA-BASIC-01) expects BETA_HEADER_MISSING | found [BETA_HEADER_MISSING] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-DROP-RESPONSE-FORMAT-01 (base LITELLM-ZAI-JSONSCHEMA-BASIC-01) expects PARAM_DROPPED | found [PARAM_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-JSON-MODE-LEAK-01 (base LITELLM-ZAI-MODE-SWITCH-01) expects UNSUPPORTED_PARAM_LEAKED | found [UNSUPPORTED_PARAM_LEAKED] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-JSONTOOL-AS-FREE-TEXT-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects JSON_TOOL_AS_FREE_TEXT | found [JSON_TOOL_AS_FREE_TEXT] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-LOSE-TOOL-CHOICE-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOL_CHOICE_DROPPED | found [TOOL_CHOICE_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-LOSE-TOOLS-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOLS_DROPPED | found [TOOLS_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  LITELLM-TOOL-CALL-NOT-NORMALIZED-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOL_CALL_NOT_NORMALIZED | found [TOOL_CALL_NOT_NORMALIZED] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-DROP-RESPONSE-FORMAT-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects PARAM_DROPPED | found [PARAM_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-DROP-SCHEMA-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects SCHEMA_DROPPED | found [SCHEMA_DROPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-FIELD-WRONG-LEVEL-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects FIELD_WRONG_LEVEL | found [FIELD_WRONG_LEVEL] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-PROVIDER-ERROR-AS-SUCCESS-01 (base OPENAI-BOUNDARY-PROVIDER-ERROR-01) expects PROVIDER_ERROR_AS_SUCCESS | found [PROVIDER_ERROR_AS_SUCCESS] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-SCHEMA-MODE-SWAP-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects MODE_SWAPPED | found [MODE_SWAPPED] | verdict CONTRACT_VIOLATION
++  DETECTED  OPENAI-STRICT-FLIP-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects STRICT_FLIPPED | found [STRICT_FLIPPED] | verdict CONTRACT_VIOLATION
++mutations: detected 18/18
++mutations: clean false positives 0/30 (budget 1)
++mutations: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/mutations.json
++mutations: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/mutations.md
++mutations PASS — 18/18 detected, clean FPR within budget
+diff --git a/07_evidence/runtime_logs/t011-environment.txt b/07_evidence/runtime_logs/t011-environment.txt
+new file mode 100644
+index 0000000..ca9e3f4
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-environment.txt
+@@ -0,0 +1,12 @@
++date (UTC): 2026-12-04T10:18:43Z
++node: v24.22.1
++npm: 10.9.4
++python3: Python 3.12.3
++git: git version 2.43.0
++playwright chromium: chromium-1228 chromium-1248 chromium-1254 chromium-1255 chromium_headless_shell-1228 chromium_headless_shell-1248 chromium_headless_shell-1254 chromium_headless_shell-1255 
++strace: strace -- version 6.8
++os: Linux htch-runtime 7.0.0-44-generic #1 SMP PREEMPT_DYNAMIC Fri Nov  6 01:23:31 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
++               total        used        free      shared  buff/cache   available
++Mem:            7934        6546         156          94        1628        1387
++Swap:           1023         466         557
++/dev/mapper/rv  150G   86G   65G  57% /home/hatch
+diff --git a/07_evidence/runtime_logs/t011-lint.log b/07_evidence/runtime_logs/t011-lint.log
+new file mode 100644
+index 0000000..1dc3dbd
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-lint.log
+@@ -0,0 +1,6 @@
++
++> provider-contract@0.1.0 lint
++> node scripts/lint.mjs
++
++[lint] scanned 63 first-party files (4 Python)
++[lint] PASS — no violations
+diff --git a/07_evidence/runtime_logs/t011-privacy-scan.log b/07_evidence/runtime_logs/t011-privacy-scan.log
+new file mode 100644
+index 0000000..16c6d82
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-privacy-scan.log
+@@ -0,0 +1,6 @@
++fake-key distinct values collected: 1
++files scanned: 69
++fake-key literal hits in artifacts/logs/reports: 1
++real-key-prefix hits: 0
++HIT /home/hatch/workspace/projects/P040-providercontract/07_evidence/t006/T006_REPORT.md: fakeKeyHits=1 realKeyHits=0
++privacy-scan verdict: FAIL
+diff --git a/07_evidence/runtime_logs/t011-pytest-litellm.log b/07_evidence/runtime_logs/t011-pytest-litellm.log
+new file mode 100644
+index 0000000..5db9673
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-pytest-litellm.log
+@@ -0,0 +1,2 @@
++...................                                                      [100%]
++19 passed in 97.24s (0:01:37)
+diff --git a/07_evidence/runtime_logs/t011-screenshots.log b/07_evidence/runtime_logs/t011-screenshots.log
+new file mode 100644
+index 0000000..1ade7a7
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-screenshots.log
+@@ -0,0 +1,3 @@
++desktop-matrix done
++desktop-mutation-lab done
++narrow-matrix done
+diff --git a/07_evidence/runtime_logs/t011-test-contract.log b/07_evidence/runtime_logs/t011-test-contract.log
+new file mode 100644
+index 0000000..49bfe6b
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-test-contract.log
+@@ -0,0 +1,18 @@
++
++> provider-contract@0.1.0 test:contract
++> vitest run --root .. 05_tests/contract
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract[39m
++
++ [32m✓[39m 05_tests/contract/mutations.contract.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 155[2mms[22m[39m
++ [32m✓[39m 05_tests/contract/oracle.contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 352[2mms[22m[39m
++ [32m✓[39m 05_tests/contract/determinism.contract.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 785[2mms[22m[39m
++   [32m✓[39m Determinism (100 in-process Oracle runs, fixed captures) [2m(1)[22m
++     [33m[2m✓[22m[39m produces 100/100 identical SHA-256 run hashes[33m 782[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
++[2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
++[2m   Start at [22m 10:19:15
++[2m   Duration [22m 1.62s[2m (tests 66%, transform 18%, import 14%, worker 1%)[22m
++
+diff --git a/07_evidence/runtime_logs/t011-test-e2e.log b/07_evidence/runtime_logs/t011-test-e2e.log
+new file mode 100644
+index 0000000..f6e1d9b
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-test-e2e.log
+@@ -0,0 +1,22 @@
++
++> provider-contract@0.1.0 test:e2e
++> playwright test
++
++
++Running 12 tests using 1 worker
++
++  ✓   1 tests-e2e/ui.spec.ts:28:1 › matrix renders 3 adapters x 3 modes with status badges (3.8s)
++  ✓   2 tests-e2e/ui.spec.ts:44:1 › status legend lists all six statuses with text labels (2.3s)
++  ✓   3 tests-e2e/ui.spec.ts:59:1 › clicking a cell shows fixture detail with expected and actual request (2.1s)
++  ✓   4 tests-e2e/ui.spec.ts:78:1 › json_object cells carry the schema-constraint note (736ms)
++  ✓   5 tests-e2e/ui.spec.ts:89:1 › NOT_APPLICABLE is never displayed as PASS (593ms)
++  ✓   6 tests-e2e/ui.spec.ts:103:1 › import accepts a valid report and rejects invalid JSON (593ms)
++  ✓   7 tests-e2e/ui.spec.ts:118:1 › import rejects a structurally invalid report (wrong summary) (480ms)
++  ✓   8 tests-e2e/ui.spec.ts:127:1 › export downloads JSON and Markdown of the loaded report (479ms)
++  ✓   9 tests-e2e/ui.spec.ts:150:1 › Mutation Lab injects a fixed mutation and re-runs to DETECTED (578ms)
++  ✓  10 tests-e2e/ui.spec.ts:162:1 › Mutation Lab re-run all reports 18/18 detected (412ms)
++  ✓  11 tests-e2e/ui.spec.ts:168:1 › mutations run loads a failure detail view (574ms)
++  ✓  12 tests-e2e/ui.spec.ts:181:1 › narrow viewport shows adapter cards instead of the table (530ms)
++
++  12 passed (16.4s)
++TEST_E2E_EXIT=0 WALL=18s
+diff --git a/07_evidence/runtime_logs/t011-test.log b/07_evidence/runtime_logs/t011-test.log
+new file mode 100644
+index 0000000..887d3d3
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-test.log
+@@ -0,0 +1,40 @@
++
++> provider-contract@0.1.0 test
++> vitest run
++
++
++[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
++
++ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 205[2mms[22m[39m
++ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 485[2mms[22m[39m
++ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 35[2mms[22m[39m
++ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 91[2mms[22m[39m
++ [32m✓[39m src/oracle/oracle.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 24[2mms[22m[39m
++ [32m✓[39m src/mutations/mutation-runner.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
++ [32m✓[39m src/report/report.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 20[2mms[22m[39m
++ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 12[2mms[22m[39m
++ [32m✓[39m src/cli/cli.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 11821[2mms[22m[39m
++   [32m✓[39m doctor [2m(3)[22m
++     [33m[2m✓[22m[39m real doctor through the built CLI exits 0 on this VM[33m 11386[2mms[22m[39m
++ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 92458[2mms[22m[39m
++   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 13933[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 7367[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 6477[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 6177[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 6144[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 6413[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 6760[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 6141[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6033[2mms[22m[39m
++     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 6197[2mms[22m[39m
++     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 6245[2mms[22m[39m
++     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6619[2mms[22m[39m
++     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7921[2mms[22m[39m
++
++[2m Test Files [22m [1m[32m10 passed[39m[22m[90m (10)[39m
++[2m      Tests [22m [1m[32m204 passed[39m[22m[90m (204)[39m
++[2m   Start at [22m 10:19:19
++[2m   Duration [22m 93.19s[2m (tests 97%, import 3%)[22m
++
++TEST_EXIT=0 WALL=94s
+diff --git a/07_evidence/runtime_logs/t011-timing-run1.log b/07_evidence/runtime_logs/t011-timing-run1.log
+new file mode 100644
+index 0000000..8a7d460
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-timing-run1.log
+@@ -0,0 +1,23 @@
++
++> provider-contract@0.1.0 contract:run
++> node scripts/provider-contract.mjs run --suite core --out artifacts/t011-timing-run1.json
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.67s
++run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
++run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 62.6s)
++run: status PASS
++run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
++run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run1.json
++run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run1.md
+diff --git a/07_evidence/runtime_logs/t011-timing-run2.log b/07_evidence/runtime_logs/t011-timing-run2.log
+new file mode 100644
+index 0000000..6caca65
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-timing-run2.log
+@@ -0,0 +1,23 @@
++
++> provider-contract@0.1.0 contract:run
++> node scripts/provider-contract.mjs run --suite core --out artifacts/t011-timing-run2.json
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 2.10s
++run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
++run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 67.6s)
++run: status PASS
++run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
++run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run2.json
++run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run2.md
+diff --git a/07_evidence/runtime_logs/t011-timing-run3.log b/07_evidence/runtime_logs/t011-timing-run3.log
+new file mode 100644
+index 0000000..92ec82d
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-timing-run3.log
+@@ -0,0 +1,23 @@
++
++> provider-contract@0.1.0 contract:run
++> node scripts/provider-contract.mjs run --suite core --out artifacts/t011-timing-run3.json
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.56s
++run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
++run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 64.7s)
++run: status PASS
++run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
++run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run3.json
++run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run3.md
+diff --git a/07_evidence/runtime_logs/t011-typecheck.log b/07_evidence/runtime_logs/t011-typecheck.log
+new file mode 100644
+index 0000000..71c1b29
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-typecheck.log
+@@ -0,0 +1,4 @@
++
++> provider-contract@0.1.0 typecheck
++> tsc --noEmit -p tsconfig.json
++
+diff --git a/07_evidence/runtime_logs/t011-verify-determinism.log b/07_evidence/runtime_logs/t011-verify-determinism.log
+new file mode 100644
+index 0000000..6967a4c
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-verify-determinism.log
+@@ -0,0 +1,25 @@
++
++> provider-contract@0.1.0 verify:determinism
++> node scripts/verify-determinism.mjs --runs 100
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.62s
++run 20/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
++run 40/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
++run 60/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
++run 80/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
++run 100/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
++
++100 runs, 1 distinct SHA-256 hash(es)
++verify:determinism PASS — 100/100 identical (cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b)
+diff --git a/07_evidence/runtime_logs/t011-verify-offline.log b/07_evidence/runtime_logs/t011-verify-offline.log
+new file mode 100644
+index 0000000..0032d81
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-verify-offline.log
+@@ -0,0 +1,32 @@
++
++> provider-contract@0.1.0 verify:offline
++> node scripts/verify-offline.mjs
++
++[verify:offline] listeners before run: 127.0.0.1:8322
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.76s
++run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
++run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 90.9s)
++run: status PASS
++run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
++run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.json
++run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.md
++[verify:offline] live core suite wall time: 104.0s (exit 0)
++[verify:offline] listeners after run: (none)
++[verify:offline] strace connects: 14 total, addrs: 127.0.0.1
++[verify:offline] external hostname hits: 0
++[verify:offline] suite ≤120s: yes (104.0s)
++[verify:offline] audit written to /home/hatch/workspace/projects/P040-providercontract/07_evidence/runtime_logs/verify-offline.json
++[verify:offline] PASS — live run PASS, 0 external requests, loopback only
++VERIFY_OFFLINE_EXIT=0 WALL=104s
+diff --git a/07_evidence/runtime_logs/t011-verify-report-compare.log b/07_evidence/runtime_logs/t011-verify-report-compare.log
+new file mode 100644
+index 0000000..b4918e9
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-verify-report-compare.log
+@@ -0,0 +1,48 @@
++
++> provider-contract@0.1.0 verify:report
++> node scripts/provider-contract.mjs verify-report artifacts/t011-timing-run1.json
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 2.31s
++verify-report: /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run1.json (run report)
++  PASS schema_version is provider-contract.report/v1
++  PASS 30 fixture reports are structurally valid
++  PASS summary counts match results
++  PASS status PASS matches worst verdict
++  PASS runHash d975d0d5c751265d… matches stored verdicts
++  PASS selfHash matches report content
++verify-report PASS — structure, hash and status are consistent
++VERIFY_REPORT_EXIT=0
++
++> provider-contract@0.1.0 contract:compare
++> node scripts/provider-contract.mjs compare --before artifacts/before.json --after artifacts/t011-timing-run1.json
++
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.51s
++compare: pc-core-20261204-094617 → pc-core-20261204-102316
++runHash: d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c → d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c (identical)
++summary delta: none
++IDENTICAL — no verdict or finding differences
++COMPARE_EXIT=0
+diff --git a/07_evidence/runtime_logs/t011-verify-s0.log b/07_evidence/runtime_logs/t011-verify-s0.log
+new file mode 100644
+index 0000000..8600875
+--- /dev/null
++++ b/07_evidence/runtime_logs/t011-verify-s0.log
+@@ -0,0 +1,34 @@
++
++> provider-contract@0.1.0 verify:s0
++> node scripts/verify-s0.mjs
++
++[verify:s0] building (npm run build) ...
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.71s
++[verify:s0] strace connect audit: available
++[s0] P040 S0 verification started 2026-12-04T10:28:22.680Z
++[s0] base commit 20fad595bcce97617283f5333c90a22d74c10440
++[s0] fake key in use (never real): sk-fake-...
++[s0] mock provider listening on http://127.0.0.1:43129 (127.0.0.1 only)
++[s0] openai-node: error=none parsed="{\"answer\":\"yes\"}"
++[s0] vercel-ai-anthropic: error=none parsed="{\"answer\":\"yes\"}"
++[s0] litellm-zai: sdk=1.112.1 error=none parsed="{\"answer\":\"yes\"}"
++[s0] adapters captured+parsed: 3/3
++[s0] node fetch log: 2 request(s), 0 non-loopback
++[s0] status: S0 PASS
++[s0] evidence: /home/hatch/workspace/projects/P040-providercontract/07_evidence/s0
++[verify:s0] strace: 7 connect() calls, non-loopback targets: none
++[verify:s0] external-hostname hits in machine logs: 0
++[verify:s0] verifier exit=0, report status=S0 PASS
++[verify:s0] S0 PASS
+diff --git a/07_evidence/runtime_logs/verify-offline-run.log b/07_evidence/runtime_logs/verify-offline-run.log
+new file mode 100644
+index 0000000..7975919
+--- /dev/null
++++ b/07_evidence/runtime_logs/verify-offline-run.log
+@@ -0,0 +1,19 @@
++
++> provider-contract@0.1.0 build
++> tsc -p tsconfig.json && vite build
++
++vite v7.3.8 building client environment for production...
++transforming...
++✓ 41 modules transformed.
++rendering chunks...
++computing gzip size...
++dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
++dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
++dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
++✓ built in 1.76s
++run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
++run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 90.9s)
++run: status PASS
++run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
++run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.json
++run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.md
+diff --git a/07_evidence/runtime_logs/verify-offline-strace.log b/07_evidence/runtime_logs/verify-offline-strace.log
+new file mode 100644
+index 0000000..465f984
+--- /dev/null
++++ b/07_evidence/runtime_logs/verify-offline-strace.log
+@@ -0,0 +1,244 @@
++14006 +++ exited with 0 +++
++14014 +++ exited with 0 +++
++14027 +++ exited with 0 +++
++14023 +++ exited with 0 +++
++14022 +++ exited with 0 +++
++14025 +++ exited with 0 +++
++14021 +++ exited with 0 +++
++14024 +++ exited with 0 +++
++14026 +++ exited with 0 +++
++14020 +++ exited with 0 +++
++14019 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14020, si_uid=0, si_status=0, si_utime=899 /* 8.99 s */, si_stime=81 /* 0.81 s */} ---
++14060 +++ exited with 0 +++
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14066 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14066 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14066 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14066 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14066 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14066 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14066 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14066 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14064 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14071 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14063 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14061 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14072 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14072 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14072 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=14061, si_uid=0} ---
++14065 +++ exited with 0 +++
++14072 +++ exited with 0 +++
++14066 +++ exited with 0 +++
++14063 +++ exited with 0 +++
++14064 +++ exited with 0 +++
++14071 +++ exited with 0 +++
++14062 +++ exited with 0 +++
++14061 +++ exited with 0 +++
++14053 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14061, si_uid=0, si_status=0, si_utime=17 /* 0.17 s */, si_stime=5 /* 0.05 s */} ---
++14054 +++ exited with 0 +++
++14057 +++ exited with 0 +++
++14055 +++ exited with 0 +++
++14058 +++ exited with 0 +++
++14056 +++ exited with 0 +++
++14067 +++ exited with 0 +++
++14068 +++ exited with 0 +++
++14069 +++ exited with 0 +++
++14070 +++ exited with 0 +++
++14059 +++ exited with 0 +++
++14053 +++ exited with 0 +++
++14019 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14053, si_uid=0, si_status=0, si_utime=213 /* 2.13 s */, si_stime=33 /* 0.33 s */} ---
++14019 +++ exited with 0 +++
++14007 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14019, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14018 +++ exited with 0 +++
++14017 +++ exited with 0 +++
++14015 +++ exited with 0 +++
++14016 +++ exited with 0 +++
++14011 +++ exited with 0 +++
++14012 +++ exited with 0 +++
++14010 +++ exited with 0 +++
++14009 +++ exited with 0 +++
++14008 +++ exited with 0 +++
++14013 +++ exited with 0 +++
++14007 +++ exited with 0 +++
++13999 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14007, si_uid=0, si_status=0, si_utime=21 /* 0.21 s */, si_stime=9 /* 0.09 s */} ---
++14085 +++ exited with 0 +++
++14078 connect(19, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14078 connect(21, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14102 +++ exited with 0 +++
++14089 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14102, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14089 connect(3, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14089 +++ exited with 0 +++
++14078 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14089, si_uid=0, si_status=0, si_utime=585 /* 5.85 s */, si_stime=97 /* 0.97 s */} ---
++14115 +++ exited with 0 +++
++14103 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14115, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14103 connect(3, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14116 +++ exited with 0 +++
++14103 +++ exited with 0 +++
++14079 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14103, si_uid=0, si_status=0, si_utime=577 /* 5.77 s */, si_stime=81 /* 0.81 s */} ---
++14135 +++ exited with 0 +++
++14122 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14135, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14122 connect(3, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14136 +++ exited with 0 +++
++14122 +++ exited with 0 +++
++14078 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14122, si_uid=0, si_status=0, si_utime=616 /* 6.16 s */, si_stime=84 /* 0.84 s */} ---
++14152 +++ exited with 0 +++
++14144 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14152, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14144 connect(3, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14153 +++ exited with 0 +++
++14144 +++ exited with 0 +++
++14079 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14144, si_uid=0, si_status=0, si_utime=587 /* 5.87 s */, si_stime=80 /* 0.80 s */} ---
++14173 +++ exited with 0 +++
++14156 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14173, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14156 connect(3, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14174 +++ exited with 0 +++
++14156 +++ exited with 0 +++
++14079 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14156, si_uid=0, si_status=0, si_utime=614 /* 6.14 s */, si_stime=93 /* 0.93 s */} ---
++14199 +++ exited with 0 +++
++14175 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14199, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14175 connect(3, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14200 +++ exited with 0 +++
++14175 +++ exited with 0 +++
++14079 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14175, si_uid=0, si_status=0, si_utime=623 /* 6.23 s */, si_stime=90 /* 0.90 s */} ---
++14212 +++ exited with 0 +++
++14201 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14212, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14201 connect(3, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14213 +++ exited with 0 +++
++14201 +++ exited with 0 +++
++14078 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14201, si_uid=0, si_status=0, si_utime=611 /* 6.11 s */, si_stime=93 /* 0.93 s */} ---
++14225 +++ exited with 0 +++
++14219 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14225, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14219 connect(3, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14226 +++ exited with 0 +++
++14219 +++ exited with 0 +++
++14078 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14219, si_uid=0, si_status=0, si_utime=591 /* 5.91 s */, si_stime=91 /* 0.91 s */} ---
++14263 +++ exited with 0 +++
++14227 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14263, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14227 connect(3, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14264 +++ exited with 0 +++
++14227 +++ exited with 0 +++
++14078 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14227, si_uid=0, si_status=0, si_utime=600 /* 6.00 s */, si_stime=90 /* 0.90 s */} ---
++14291 +++ exited with 0 +++
++14265 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14291, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
++14265 connect(3, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14292 +++ exited with 0 +++
++14265 +++ exited with 0 +++
++14079 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14265, si_uid=0, si_status=0, si_utime=597 /* 5.97 s */, si_stime=88 /* 0.88 s */} ---
++14078 connect(19, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14078 connect(21, {sa_family=AF_INET, sin_port=htons(45009), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
++14082 +++ exited with 0 +++
++14083 +++ exited with 0 +++
++14081 +++ exited with 0 +++
++14080 +++ exited with 0 +++
++14079 +++ exited with 0 +++
++14084 +++ exited with 0 +++
++14078 +++ exited with 0 +++
++13999 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=14078, si_uid=0, si_status=0, si_utime=94 /* 0.94 s */, si_stime=23 /* 0.23 s */} ---
++14004 +++ exited with 0 +++
++14003 +++ exited with 0 +++
++14001 +++ exited with 0 +++
++14002 +++ exited with 0 +++
++14000 +++ exited with 0 +++
++14005 +++ exited with 0 +++
++13999 +++ exited with 0 +++
+diff --git a/07_evidence/runtime_logs/verify-offline.json b/07_evidence/runtime_logs/verify-offline.json
+new file mode 100644
+index 0000000..c127a64
+--- /dev/null
++++ b/07_evidence/runtime_logs/verify-offline.json
+@@ -0,0 +1,41 @@
++{
++  "tool": "verify:offline",
++  "dateUtc": "2026-12-04T10:22:59.768Z",
++  "liveRun": {
++    "exitCode": 0,
++    "durationMs": 104043,
++    "durationSec": 104,
++    "reportPath": "/home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.json",
++    "status": "PASS",
++    "summary": {
++      "total": 30,
++      "pass": 28,
++      "contractViolation": 0,
++      "expectedUnsupported": 0,
++      "notApplicable": 2,
++      "harnessError": 0,
++      "inconclusive": 0
++    },
++    "runHash": "d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c",
++    "expectedRunHash": "d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c",
++    "runHashMatchesBaseline": true
++  },
++  "networkAudit": {
++    "method": "strace -f -e trace=connect (OS-level)",
++    "totalConnects": 14,
++    "connectAddresses": [
++      "127.0.0.1"
++    ],
++    "nonLoopbackConnects": [],
++    "externalHostnameHits": 0,
++    "externalHostnameHitFiles": [],
++    "listenersBefore": [
++      "127.0.0.1:8322"
++    ],
++    "listenersAfter": [],
++    "nonLoopbackListeners": []
++  },
++  "externalRequests": 0,
++  "failures": [],
++  "verdict": "PASS"
++}
+diff --git a/07_evidence/screenshots/t011-desktop-matrix.png b/07_evidence/screenshots/t011-desktop-matrix.png
+new file mode 100644
+index 0000000..1501640
+Binary files /dev/null and b/07_evidence/screenshots/t011-desktop-matrix.png differ
+diff --git a/07_evidence/screenshots/t011-desktop-mutation-lab.png b/07_evidence/screenshots/t011-desktop-mutation-lab.png
+new file mode 100644
+index 0000000..1ec9798
+Binary files /dev/null and b/07_evidence/screenshots/t011-desktop-mutation-lab.png differ
+diff --git a/07_evidence/screenshots/t011-narrow-matrix.png b/07_evidence/screenshots/t011-narrow-matrix.png
+new file mode 100644
+index 0000000..c2d9029
+Binary files /dev/null and b/07_evidence/screenshots/t011-narrow-matrix.png differ
+diff --git a/07_evidence/t011/T011_REPORT.md b/07_evidence/t011/T011_REPORT.md
+new file mode 100644
+index 0000000..17ed5a9
+--- /dev/null
++++ b/07_evidence/t011/T011_REPORT.md
+@@ -0,0 +1,149 @@
++# P040-T011 — Integration, E2E, offline and performance verification
++
++- **TASK_ID:** P040-T011
++- **STATUS:** PASS (all 8 acceptance commands exit 0; 1 P3 fix card opened, see §7)
++- **DATE (UTC):** 2026-12-04 ~10:18–10:40 GMT
++- **BASE_COMMIT:** `20fad595bcce97617283f5333c90a22d74c10440` (T010 handoff, as expected)
++- **WORKDIR:** `/home/hatch/workspace/projects/P040-providercontract/` (all commands from `04_source/` unless noted)
++
++## 1. What was added (the only code change)
++
++Four npm scripts required by the T011 brief did not exist. All four were
++implemented minimally and correctly — none is a no-op:
++
++| Script | Implementation |
++|---|---|
++| `lint` | `scripts/lint.mjs` — static check over 63 first-party files (TS/JS/MJS + 4 Python): bans `eval`/`new Function`, `@ts-ignore`/`@ts-nocheck`, wildcard binds at bind sites, non-loopback URL literals in code, real-key prefixes, `TODO`/`FIXME`, and runs `python3 -m py_compile` on first-party Python. Comments/docstrings are stripped before matching, so the LiteLLM docstring explaining litellm's synthesised fake `api.openai.com` response and the audit allowlists do not trip it; RFC 2606 `example.*` domains are allowed (the one occurrence is a test input asserting the runner *refuses* a non-loopback endpoint). The lint script itself is excluded from the pattern scan — its rule definitions are string literals describing the patterns — documented in its header. |
++| `verify:offline` | `scripts/verify-offline.mjs` — runs the full live 30-fixture suite under `strace -f -e trace=connect` (OS-level, like `verify:s0`), then checks: run exit 0 + status PASS + 28/2/0 + frozen runHash; every strace connect target loopback; 0 external-hostname hits in run log/report/strace log; no non-loopback listener in `ss -tln` before/after; suite ≤120s. No fetch-log-only fallback — if strace is unavailable it fails loudly. Writes `07_evidence/runtime_logs/verify-offline.json` + strace/run logs. |
++| `test:contract` | `vitest run --root .. 05_tests/contract` — the T008 contract tests (oracle, mutations, determinism), the same invocation `test:oracle` already used for its second half. |
++| `test:e2e` | `playwright test` — the T010 Playwright UI suite (alias of `test:ui`). |
++
++`package.json` only gains these four script lines; no dependency was added
++or changed (`package-lock.json` untouched).
++
++## 2. Gate results (all exit 0)
++
++| Command | Exit | Result |
++|---|---|---|
++| `npm run lint` | 0 | PASS — 63 first-party files, 0 violations |
++| `npm run typecheck` | 0 | PASS |
++| `npm run test` | 0 | **204/204, 10 files**, wall 94s (vitest 93.19s) |
++| `npm run test:contract` | 0 | **9/9, 3 files** (oracle 5, mutations 3, determinism 1), 1.62s |
++| `npm run test:e2e` | 0 | **12/12 Playwright**, wall 18s (16.4s), Chromium 159.0.8154.6 |
++| `npm run verify:offline` | 0 | PASS — live run 28 PASS / 2 N/A / 0 violations, runHash matches baseline; strace 14 connects, all `127.0.0.1`; external-hostname hits 0; no non-loopback listeners |
++| `npm run verify:determinism -- --runs 100` | 0 | **100/100 identical**, hash `cd482cbf…5da4b` (matches baseline) |
++| `npm run build` | 0 | PASS — tsc + vite, dist-web JS 385.62 kB |
++
++## 3. Contract numbers (book §11)
++
++- **Clean fixtures: 30/30** — 28 PASS + 2 NOT_APPLICABLE, 0 violations, in
++  every live run (offline run + 3 timing runs, identical runHash each time).
++- **Mutations: 18/18 detected** with expected finding codes
++  (`npm run contract:mutations`, exit 0).
++- **Clean false-positive rate: 0/30** (budget ≤1/30).
++- **Determinism: 100/100** cross-process identical SHA-256
++  (`cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b`).
++- **External requests: 0** — OS-level strace audit of the full live run
++  (14 connects, all `127.0.0.1`) + S0 re-run (7 connects, all loopback).
++- **Report consistency: 100%** — `verify:report` PASS on the fresh run;
++  `contract:compare` against T009 `before.json` IDENTICAL (same runHash).
++- **Adapters: 3/3** — S0 regression re-run still S0 PASS.
++
++## 4. Performance (book §11: 30-fixture suite ≤120s)
++
++Three consecutive `contract:run` measurements (CLI suite duration):
++
++| Run | Duration | Exit | runHash |
++|---|---:|---|---|
++| 1 | 62.6s | 0 | `d975d0d5…b96c` |
++| 2 | 67.6s | 0 | `d975d0d5…b96c` |
++| 3 | 64.7s | 0 | `d975d0d5…b96c` |
++
++**Median 64.7s, max 67.6s, P95 (nearest-rank, n=3) 67.6s — within the
++120s budget.** The strace'd `verify:offline` run took 90.9s internally /
++104.0s wall (strace overhead); it is not part of the 3-run set. The full
++`npm test` wall time was 94s — reported honestly; the ≤120s gate applies
++to the 30-fixture suite per book §11, and the full suite also came in
++under 120s this run.
++
++## 5. Privacy scan
++
++69 files scanned (`07_evidence/**`, `04_source/artifacts/**`,
++`03_tasks/handoffs/P040-T011/**`, `04_source/test-results/**`):
++
++- **Real-credential hits: 0** (no `sk-live` / `sk-proj-` / `sk-ant-`, no
++  other secret literal).
++- **Fake-placeholder literal hits: 1** — `07_evidence/t006/T006_REPORT.md:10`
++  quotes the full fixed fake-key value in prose. The value is the
++  project's sanctioned fake placeholder (never a real credential,
++  loopback-only by design); it appears in no observation, run report,
++  log, or capture. Recorded as a finding with fix card
++  `03_tasks/P040-T011-FIX-01.md` (P3, redact the literal in T013);
++  the file was **not** edited in this task.
++
++## 6. Screenshots (fresh, visually checked)
++
++- `07_evidence/screenshots/t011-desktop-matrix.png` (1280×800 viewport,
++  full page) — 3×3 matrix, 6-status legend, cell detail with
++  expected/actual + JSON path diff + Header diff + synthetic response +
++  normalized result, Mutation Lab, run hash `d975d0d5…b96c`.
++- `07_evidence/screenshots/t011-desktop-mutation-lab.png` — Inject +
++  Re-run of `OPENAI-DROP-RESPONSE-FORMAT-01` → `CONTRACT_VIOLATION`,
++  `PARAM_DROPPED — DETECTED ✓`.
++- `07_evidence/screenshots/t011-narrow-matrix.png` (390×844 viewport) —
++  adapter cards instead of the table (LiteLLM · Z.AI / Vercel · Anthropic /
++  OpenAI JS).
++
++## 7. Fix cards opened
++
++- **P040-T011-FIX-01** (P3, OPEN for T013): redact the fake-key literal
++  from `07_evidence/t006/T006_REPORT.md:10`. No other failures: no
++  gate failed, no fixture/oracle/golden was touched, no gate weakened.
++
++## 8. Regressions run (extra, all exit 0)
++
++- `npm run verify:s0` — S0 PASS, 3/3 adapters captured+parsed, 7 strace
++  connects all loopback, 0 external-hostname hits. (Its output files under
++  `07_evidence/s0/` were restored to HEAD afterwards: the re-run only
++  changed timestamps and ephemeral ports, and T011 must not rewrite
++  T002's committed evidence; the re-run verdict is preserved in
++  `07_evidence/runtime_logs/t011-verify-s0.log`.)
++- `python3 -m pytest adapters/litellm-python/tests -q` — **19/19** in
++  97.24s. pytest had to be reinstalled first
++  (`python3 -m pip install --break-system-packages pytest`, pytest 9.2.0):
++  no pytest module existed on either system Python or the venv Python
++  after the VM reboot — the reboot-fragility the T011 brief warns about.
++- `npm run contract:mutations` — 18/18, FPR 0/30 (also §3 above).
++- `npm run verify:report` + `npm run contract:compare` — PASS / IDENTICAL.
++
++## 9. Known limitations
++
++1. **Lint v1 failed before it passed.** The first lint run reported 10
++   violations, all in the new lint script itself (self-referential rule
++   literals) and the audit script's wildcard-bind *detection* code, plus
++   the legitimate `https://api.example.com` test input. The rules were
++   refined with documented reasons (bind-site-only wildcard matching,
++   RFC 2606 `example.*` allowance, lint-script self-exclusion) and the
++   final run passes with 0 violations. The refinements touch only the new
++   T011 script's own matching, not product code and not any gate's
++   threshold — the bans (eval, ts-suppression, wildcard binds, external
++   URLs in code, real-key prefixes, TODO/FIXME, py_compile) all still
++   fire on real violations.
++2. **Per-run wall-clock times for the 3 timing runs were not recorded:**
++   the timing loop used `bc`, which does not exist on this VM, so the
++   wall computation printed empty. The reported timings are the CLI's
++   own suite durations (`durationMs` in each run report), which is the
++   suite duration the gate measures; the three values are 62.6/67.6/64.7s.
++3. **Full `npm test` is slow because the LiteLLM leg is slow:** the
++   litellm adapter file alone took 92.5s of the 93.19s vitest duration
++   (~6s per fixture, Python startup per fixture). Not a failure — the
++   suite still finished in 94s — but it dominates every full-suite run.
++4. **Screenshots show the bundled T009 sample report** (`pc-core-20261204-095829`),
++   not a fresh T011 run: the UI bundles report data at build time
++   (ADR-015 / T010 limitation 2). The fresh T011 live runs are proven by
++   the identical runHash in the CLI reports, not by the screenshots.
++5. **The dev server used for screenshots was started on 127.0.0.1:5173
++   and killed afterwards** (pid via `lsof -ti:5173`); no listener remains.
++   A pre-existing loopback listener on 127.0.0.1:8322 (Copilot bridge)
++   was observed before the offline run and recorded in
++   `verify-offline.json`; it is loopback-only and unrelated to P040.

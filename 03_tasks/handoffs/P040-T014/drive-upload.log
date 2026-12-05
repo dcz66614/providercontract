@@ -1,0 +1,144 @@
+=== source-release.zip ===
+{
+  "id": "1z7QGGIcZAgo9PXNuNcB-um4G09Xui_pH",
+  "kind": "drive#file",
+  "mimeType": "application/zip",
+  "name": "source-release.zip"
+}
+EXIT=0 :: upload source-release.zip
+=== RELEASE_MANIFEST.json ===
+{
+  "id": "1_WUfq55KdEsDgLVuj9eNXd_l-ec44v5X",
+  "kind": "drive#file",
+  "mimeType": "application/json",
+  "name": "RELEASE_MANIFEST.json"
+}
+EXIT=0 :: upload RELEASE_MANIFEST.json
+=== SHA256SUMS ===
+{
+  "id": "1Sk0I_STsxkhhA9csGtU7Llw_lNZc0jIx",
+  "kind": "drive#file",
+  "mimeType": "application/octet-stream",
+  "name": "SHA256SUMS"
+}
+EXIT=0 :: upload SHA256SUMS
+=== sbom.json ===
+{
+  "id": "1Mf0QUNmlQaXTLsbOlNIfTpc-XTzt4Cif",
+  "kind": "drive#file",
+  "mimeType": "application/json",
+  "name": "sbom.json"
+}
+EXIT=0 :: upload sbom.json
+=== THIRD_PARTY_NOTICES.md ===
+{
+  "id": "1A5PnrwclgnpdXJSfoqhP28t8da_lW4IB",
+  "kind": "drive#file",
+  "mimeType": "text/markdown",
+  "name": "THIRD_PARTY_NOTICES.md"
+}
+EXIT=0 :: upload THIRD_PARTY_NOTICES.md
+=== README.md ===
+{
+  "id": "1xrbn5v7fHXY-YN7e-n5_Cpdh3QnUA_4x",
+  "kind": "drive#file",
+  "mimeType": "text/markdown",
+  "name": "README.md"
+}
+EXIT=0 :: upload README.md
+=== RELEASE_NOTES.md ===
+{
+  "id": "1hvavU6kzrsDt4sEvK9IrI58Z5Zp_5VWb",
+  "kind": "drive#file",
+  "mimeType": "text/markdown",
+  "name": "RELEASE_NOTES.md"
+}
+EXIT=0 :: upload RELEASE_NOTES.md
+=== USER_GUIDE.md ===
+{
+  "id": "1VHqq-gyCc1iZMvdGDIHUAV0a5blc_aGY",
+  "kind": "drive#file",
+  "mimeType": "text/markdown",
+  "name": "USER_GUIDE.md"
+}
+EXIT=0 :: upload USER_GUIDE.md
+=== HOW_TO_REPRODUCE.md ===
+{
+  "id": "11eC3aVMDV3kiPC4U1e7L78z-QVFT_SVq",
+  "kind": "drive#file",
+  "mimeType": "text/markdown",
+  "name": "HOW_TO_REPRODUCE.md"
+}
+EXIT=0 :: upload HOW_TO_REPRODUCE.md
+=== review/REVIEW_INDEX.md ===
+{
+  "id": "1c_kuW2LKkgm9M3X7OduqS5mOf8z15ykB",
+  "kind": "drive#file",
+  "mimeType": "text/markdown",
+  "name": "REVIEW_INDEX.md"
+}
+EXIT=0 :: upload review/REVIEW_INDEX.md
+=== review/REVIEW_PACK_01.md ===
+{
+  "id": "1kqoifzoeusfInE0xFGBFNIj0koCB20PI",
+  "kind": "drive#file",
+  "mimeType": "text/markdown",
+  "name": "REVIEW_PACK_01.md"
+}
+EXIT=0 :: upload review/REVIEW_PACK_01.md
+=== review/REVIEW_PACK_02.md ===
+{
+  "id": "1fA5zPEayKF3cEchaYXjwhYSHJmlBpuFR",
+  "kind": "drive#file",
+  "mimeType": "text/markdown",
+  "name": "REVIEW_PACK_02.md"
+}
+EXIT=0 :: upload review/REVIEW_PACK_02.md
+=== review/REVIEW_REPORT.md ===
+{
+  "id": "1ACZHj8wd1EnA2Dz3t6bk3f8AGcL04jYa",
+  "kind": "drive#file",
+  "mimeType": "text/markdown",
+  "name": "REVIEW_REPORT.md"
+}
+EXIT=0 :: upload review/REVIEW_REPORT.md
+=== logs/LOGS_INDEX.md ===
+{
+  "id": "1DVwCEaFdWZBr8Bfv4CFQtnx4iS9Sr91H",
+  "kind": "drive#file",
+  "mimeType": "text/markdown",
+  "name": "LOGS_INDEX.md"
+}
+EXIT=0 :: upload logs/LOGS_INDEX.md
+=== screenshots/desktop-matrix.png ===
+{
+  "id": "1qIT0ebCKx7uSIv57Y7GRaMN-FhT2MJsz",
+  "kind": "drive#file",
+  "mimeType": "image/png",
+  "name": "desktop-matrix.png"
+}
+EXIT=0 :: upload screenshots/desktop-matrix.png
+=== screenshots/narrow-matrix.png ===
+{
+  "id": "1pXGpS9ocAY0oNIHpjc8MmxUTk72b9Tmb",
+  "kind": "drive#file",
+  "mimeType": "image/png",
+  "name": "narrow-matrix.png"
+}
+EXIT=0 :: upload screenshots/narrow-matrix.png
+=== screenshots/desktop-failure-detail.png ===
+{
+  "id": "1gzaWRrfaRwNgs9Q2HHeWoH5WwZaQl6Ve",
+  "kind": "drive#file",
+  "mimeType": "image/png",
+  "name": "desktop-failure-detail.png"
+}
+EXIT=0 :: upload screenshots/desktop-failure-detail.png
+=== screenshots/desktop-mutation-lab.png ===
+{
+  "id": "1kWP-ax2nV5rA2gUQ09O9rfHIRsTWvIUf",
+  "kind": "drive#file",
+  "mimeType": "image/png",
+  "name": "desktop-mutation-lab.png"
+}
+EXIT=0 :: upload screenshots/desktop-mutation-lab.png

@@ -1,0 +1,47 @@
+# Commands run by T012 (reviewer, 2026-12-04, all from the workdir unless noted)
+# Full output: stdout.log / stderr.log (gates.log + gates2.log + verify:release run).
+
+# --- review-commit verification ---
+git -C /home/hatch/workspace/projects/P040-providercontract log --oneline -1
+git -C /home/hatch/workspace/projects/P040-providercontract status --short
+
+# --- gates script 1 (gates.log) ---
+cd /home/hatch/workspace/projects/P040-providercontract/04_source
+npm run lint
+npm run typecheck
+npm run test:fixtures
+npm run test:contract
+npm run contract:mutations
+npm run verify:determinism -- --runs 100
+npm run contract:run -- --out /tmp/p040-t012-run.json            # REVIEWER ERROR: missing --suite core -> exit 2
+npm run verify:report /tmp/p040-t012-run.json                    # not run on valid output (see corrected run below)
+npm run contract:compare -- --before artifacts/before.json --after /tmp/p040-t012-run.json  # not run on valid output (see below)
+npm run doctor
+
+# --- corrected live run (evidence: t012-live-run.json/.md) ---
+npm run contract:run -- --suite core --out /home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-T012/t012-live-run.json
+npm run verify:report /home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-T012/t012-live-run.json
+npm run contract:compare -- --before artifacts/before.json --after /home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-T012/t012-live-run.json
+
+# --- gates script 2 (gates2.log) ---
+cd /home/hatch/workspace/projects/P040-providercontract/04_source
+python3 -m pytest adapters/litellm-python/tests -q
+npm run verify:offline
+npm test
+npm run test:e2e
+
+# --- verify:release (implemented by T012; evidence: verify-release.stdout.txt/.stderr.txt/.exit.txt) ---
+cd /home/hatch/workspace/projects/P040-providercontract/04_source
+npm run verify:release
+
+# --- finding reproductions ---
+node /home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-T012/probe.mjs   # F-02 (PASS on success wire + REFUSAL error), F-11
+node -e '...'   # F-01: stripTsComments eats // inside URL literals (see REVIEW_REPORT.md)
+grep -rn "strict" node_modules/ai/dist/index.d.ts node_modules/@ai-sdk/anthropic/dist/index.d.ts   # F-04 / ADR-007 verification
+grep -rn "sk-fake-s0-providercontract\|sk-live\|sk-proj-\|sk-ant-" 04_source/src 05_tests 07_evidence  # privacy scan
+grep -rn "api.openai.com\|api.anthropic.com\|0.0.0.0" 04_source/src 04_source/scripts 04_source/adapters  # network boundary scan
+python3 -c '...'  # fixture/golden/mutation cross-checks (counts, ADR fields, transform diffs)
+
+# --- review-pack / index generation (from the review commit only) ---
+python3 /home/hatch/workspace/projects/P040-providercontract/03_tasks/handoffs/P040-T012/gen-packs.py
+# (gen-packs.py reads file content via `git show 757eb04:<path>` so packs contain the review commit exactly)

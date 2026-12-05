@@ -1,0 +1,12 @@
+
+> provider-contract@0.1.0 verify:release
+> node scripts/verify-release.mjs
+
+[verify:release] PASS release source set is non-empty
+[verify:release] PASS package-lock.json present
+[verify:release] PASS requirements.lock present
+[verify:release] PASS package-lock pins openai@7.69.0
+[verify:release] PASS package-lock pins ai@7.1.0
+[verify:release] PASS package-lock pins @ai-sdk/anthropic@4.0.114
+[verify:release] PASS requirements.lock pins litellm==1.112.1
+[verify:release] PASS REVIEW_INDEX.md lists every release source file (137)

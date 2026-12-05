@@ -1,0 +1,13 @@
+rows parsed: 374
+[PASS] row table non-empty — 374 rows
+[PASS] 0 row mismatches vs commit c660932cce9451a86f92f91115795484d39bb06e — 0 mismatches
+[PASS] row count == tracked - excluded — rows 374 vs tracked 377 - 3 excluded = 374
+[PASS] no excluded file is a row
+[PASS] index lists every release source file — 138 release files, missing 0: []
+pack 1: 76 embedded files
+[PASS] pack 01 embedded files match commit — 0 bad: []
+pack 2: 63 embedded files
+[PASS] pack 02 embedded files match commit — 0 bad: []
+[PASS] appendix covers all 26 formerly-stale paths with freeze hashes — 26 expected, bad: []
+[PASS] no stale 'Review commit: `757eb04`' header
+[PASS] header names indexed commit cc1fc95

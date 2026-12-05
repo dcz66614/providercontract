@@ -1,0 +1,24 @@
+# P040-T011 — exit codes (0 = pass unless noted)
+git log --oneline -1 (base check 20fad59): 0
+npm run lint (final run): 0
+npm run lint (first run, before D-T011-2 rule refinements): 1 (10 self-referential/allowlist false positives, all in the new script itself)
+npm run typecheck: 0
+npm run test:contract: 0
+npm run test: 0
+npm run test:e2e: 0
+npm run verify:offline: 0
+npm run contract:run (timing run 1): 0
+npm run contract:run (timing run 2): 0
+npm run contract:run (timing run 3): 0
+npm run verify:determinism -- --runs 100: 0
+npm run contract:mutations: 0
+npm run verify:report -- artifacts/t011-timing-run1.json: 0
+npm run contract:compare -- --before artifacts/before.json --after artifacts/t011-timing-run1.json: 0
+npm run build: 0
+npm run verify:s0: 0
+adapters/litellm-python/.venv/bin/python -m pytest adapters/litellm-python/tests -q: 1 (No module named pytest — environment gap, see D-T011-6)
+python3 -m pip install --break-system-packages pytest: 0
+python3 -m pytest adapters/litellm-python/tests -q: 0
+privacy scan helper (/tmp/t011-privacy-scan.mjs): 0 (helper exits 0; its printed verdict is FAIL on the strict literal count: 1 fake-placeholder hit, 0 real credentials — see FIX-01)
+screenshots helper (attempt 1): 1 (ESM could not resolve playwright-core via NODE_PATH; session SIGTERM — see D-T011-7)
+screenshots helper (attempt 2): 0

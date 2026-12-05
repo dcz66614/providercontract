@@ -1,0 +1,5 @@
+fake-key distinct values collected: 1
+files scanned: 84
+fake-key literal hits in artifacts/logs/reports: 0
+real-key-prefix hits: 0
+privacy-scan verdict: PASS (0)

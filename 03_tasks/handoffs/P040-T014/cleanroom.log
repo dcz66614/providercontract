@@ -1,0 +1,555 @@
+P040-T014 clean-room (retry, correct path) — 2026-12-04T11:42:04Z — freeze cc1fc95
+=== npm ci ===
+
+added 102 packages in 5s
+
+14 packages are looking for funding
+  run `npm fund` for details
+EXIT=0 :: npm ci
+=== npm run verify:release ===
+
+> provider-contract@0.1.0 verify:release
+> node scripts/verify-release.mjs
+
+[verify:release] PASS package-lock.json present
+[verify:release] PASS requirements.lock present
+[verify:release] PASS package-lock pins openai@7.69.0
+[verify:release] PASS package-lock pins ai@7.1.0
+[verify:release] PASS package-lock pins @ai-sdk/anthropic@4.0.114
+[verify:release] PASS requirements.lock pins litellm==1.112.1
+[verify:release] PASS REVIEW_INDEX.md lists every release source file (0)
+[verify:release] FAIL release source set: git ls-files failed: fatal: not a git repository (or any parent up to mount point /home)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+
+[verify:release] FAIL release manifest missing: /home/hatch/workspace/tmp/p040-cleanroom-T014/08_release/RELEASE_MANIFEST.json does not exist (T014 deliverable)
+[verify:release] FAIL SHA256SUMS missing: /home/hatch/workspace/tmp/p040-cleanroom-T014/08_release/SHA256SUMS does not exist (T014 deliverable)
+[verify:release] FAIL SBOM missing: neither /home/hatch/workspace/tmp/p040-cleanroom-T014/08_release/sbom.json nor /home/hatch/workspace/tmp/p040-cleanroom-T014/08_release/SBOM.json exists (T014 deliverable)
+[verify:release] FAIL — 4 check(s) failed, 7 passed
+EXIT=1 :: verify:release
+=== npm test ===
+
+> provider-contract@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/tmp/p040-cleanroom-T014/04_source[39m
+
+ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 112[2mms[22m[39m
+ [32m✓[39m src/oracle/oracle.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 100[2mms[22m[39m
+ [31m❯[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m | [22m[31m14 failed[39m[2m)[22m[32m 198[2mms[22m[39m
+   [31m❯[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
+     [32m✓[39m loads exactly the 10 frozen litellm-zai fixtures, all with golden contracts[32m 61[2mms[22m[39m
+     [32m✓[39m runner identity matches the frozen contract (plan §4.1)[32m 1[2mms[22m[39m
+[31m     [31m×[31m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[39m[32m 14[2mms[22m[39m
+[31m     [31m×[31m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m json_schema is NOT silently dropped (ADR-001 / ADR-008)[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m strict:false is forwarded verbatim (not dropped, not flipped)[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m unreachable endpoint surfaces as a harness error, never as success[39m[32m 11[2mms[22m[39m
+[31m     [31m×[31m verdict roll-up: 10 PASS (evidence file check)[39m[32m 64[2mms[22m[39m
+ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 580[2mms[22m[39m
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 3408[2mms[22m[39m
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 95[2mms[22m[39m
+ [32m✓[39m src/report/report.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 87[2mms[22m[39m
+ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/mutations/mutation-runner.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [31m❯[39m src/cli/cli.test.ts [2m([22m[2m15 tests[22m[2m | [22m[33m15 skipped[39m[2m)[22m[32m 20[2mms[22m[39m
+   [2m[90m↓[39m[22m usage / version [2m(6)[22m
+     [2m[90m↓[39m[22m --help exits 0 and prints usage
+     [2m[90m↓[39m[22m --version exits 0
+     [2m[90m↓[39m[22m unknown command exits 2
+     [2m[90m↓[39m[22m run without --suite core exits 2
+     [2m[90m↓[39m[22m verify-report without a path exits 2
+     [2m[90m↓[39m[22m compare without --before/--after exits 2
+   [2m[90m↓[39m[22m doctor [2m(3)[22m
+     [2m[90m↓[39m[22m all checks pass with a stubbed healthy environment
+     [2m[90m↓[39m[22m a missing npm fails its check but the others still run
+     [2m[90m↓[39m[22m real doctor through the built CLI exits 0 on this VM
+   [2m[90m↓[39m[22m verify-report / compare via runCli [2m(3)[22m
+     [2m[90m↓[39m[22m verify-report accepts a synthetic run report and rejects a tampered one
+     [2m[90m↓[39m[22m verify-report on a missing file exits 2
+     [2m[90m↓[39m[22m compare of two identical verdict sets exits 0; a verdict change exits 1
+   [2m[90m↓[39m[22m mutations command [2m(1)[22m
+     [2m[90m↓[39m[22m detects 18/18 and exits 0
+   [2m[90m↓[39m[22m live run [2m(2)[22m
+     [2m[90m↓[39m[22m openai-node subset: 10/10 live fixtures PASS through the real SDK
+     [2m[90m↓[39m[22m run --adapter openai-node via runCli writes a valid report and exits 0
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/cli/cli.test.ts[2m [ src/cli/cli.test.ts ][22m
+[31m[1mAssertionError[22m: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m src/cli/cli.test.ts:[2m127:66[22m[39m
+    [90m125|[39m   [90m// The built-CLI test below needs dist/; `test:cli` builds first[39m
+    [90m126|[39m   [90m// (see package.json), so this only asserts it is present.[39m
+    [90m127|[39m   expect(existsSync(join(SOURCE_DIR, "dist", "cli", "main.js"))).toBe(…
+    [90m   |[39m                                                                  [31m^[39m
+    [90m128|[39m })[33m;[39m
+    [90m129|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯[22m[39m
+
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 14 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mfixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mfixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mfixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mfixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mfixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mfixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mfixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mfixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mfixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mfixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)
+[31m[1mError[22m: venv python missing at /home/hatch/workspace/tmp/p040-cleanroom-T014/04_source/adapters/litellm-python/.venv/bin/python — rebuild per 00_control/ENVIRONMENT.md §2.2 (python3 -m venv .venv + pip install -r requirements.lock)[39m
+[36m [2m❯[22m runLitellmRunner src/adapters/litellm/litellm-adapter.ts:[2m195:11[22m[39m
+    [90m193|[39m )[33m:[39m [33mPromise[39m[33m<[39m[33mLitellmRunnerOutput[39m[33m>[39m {
+    [90m194|[39m   [35mif[39m ([33m![39m[34mexistsSync[39m([33mVENV_PYTHON_PATH[39m)) {
+    [90m195|[39m     [35mthrow[39m [35mnew[39m [33mError[39m(
+    [90m   |[39m           [31m^[39m
+    [90m196|[39m       [32m`venv python missing at [39m[36m${[39m[33mVENV_PYTHON_PATH[39m[36m}[39m[32m — rebuild per `[39m [33m+[39m
+    [90m197|[39m         `00_control/ENVIRONMENT.md §2.2 (python3 -m venv .venv + pip `…
+[90m [2m❯[22m runLitellmAdapter src/adapters/litellm/litellm-adapter.ts:[2m316:24[22m[39m
+[90m [2m❯[22m src/adapters/litellm/litellm-adapter.test.ts:[2m457:35[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mjson_schema is NOT silently dropped (ADR-001 / ADR-008)
+[31m[1mError[22m: venv python missing at /home/hatch/workspace/tmp/p040-cleanroom-T014/04_source/adapters/litellm-python/.venv/bin/python — rebuild per 00_control/ENVIRONMENT.md §2.2 (python3 -m venv .venv + pip install -r requirements.lock)[39m
+[36m [2m❯[22m runLitellmRunner src/adapters/litellm/litellm-adapter.ts:[2m195:11[22m[39m
+    [90m193|[39m )[33m:[39m [33mPromise[39m[33m<[39m[33mLitellmRunnerOutput[39m[33m>[39m {
+    [90m194|[39m   [35mif[39m ([33m![39m[34mexistsSync[39m([33mVENV_PYTHON_PATH[39m)) {
+    [90m195|[39m     [35mthrow[39m [35mnew[39m [33mError[39m(
+    [90m   |[39m           [31m^[39m
+    [90m196|[39m       [32m`venv python missing at [39m[36m${[39m[33mVENV_PYTHON_PATH[39m[36m}[39m[32m — rebuild per `[39m [33m+[39m
+    [90m197|[39m         `00_control/ENVIRONMENT.md §2.2 (python3 -m venv .venv + pip `…
+[90m [2m❯[22m runLitellmAdapter src/adapters/litellm/litellm-adapter.ts:[2m316:24[22m[39m
+[90m [2m❯[22m src/adapters/litellm/litellm-adapter.test.ts:[2m589:33[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mstrict:false is forwarded verbatim (not dropped, not flipped)
+[31m[1mError[22m: venv python missing at /home/hatch/workspace/tmp/p040-cleanroom-T014/04_source/adapters/litellm-python/.venv/bin/python — rebuild per 00_control/ENVIRONMENT.md §2.2 (python3 -m venv .venv + pip install -r requirements.lock)[39m
+[36m [2m❯[22m runLitellmRunner src/adapters/litellm/litellm-adapter.ts:[2m195:11[22m[39m
+    [90m193|[39m )[33m:[39m [33mPromise[39m[33m<[39m[33mLitellmRunnerOutput[39m[33m>[39m {
+    [90m194|[39m   [35mif[39m ([33m![39m[34mexistsSync[39m([33mVENV_PYTHON_PATH[39m)) {
+    [90m195|[39m     [35mthrow[39m [35mnew[39m [33mError[39m(
+    [90m   |[39m           [31m^[39m
+    [90m196|[39m       [32m`venv python missing at [39m[36m${[39m[33mVENV_PYTHON_PATH[39m[36m}[39m[32m — rebuild per `[39m [33m+[39m
+    [90m197|[39m         `00_control/ENVIRONMENT.md §2.2 (python3 -m venv .venv + pip `…
+[90m [2m❯[22m runLitellmAdapter src/adapters/litellm/litellm-adapter.ts:[2m316:24[22m[39m
+[90m [2m❯[22m src/adapters/litellm/litellm-adapter.test.ts:[2m631:33[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22munreachable endpoint surfaces as a harness error, never as success
+[31m[1mAssertionError[22m: expected [Function] to throw error matching /harness error/i but got 'venv python missing at /home/hatch/wo…'[39m
+
+[32m- Expected:[39m
+/harness error/i
+
+[31m+ Received:[39m
+"venv python missing at /home/hatch/workspace/tmp/p040-cleanroom-T014/04_source/adapters/litellm-python/.venv/bin/python — rebuild per 00_control/ENVIRONMENT.md §2.2 (python3 -m venv .venv + pip install -r requirements.lock)"
+
+[36m [2m❯[22m src/adapters/litellm/litellm-adapter.test.ts:[2m658:7[22m[39m
+    [90m656|[39m       [35mawait[39m [34mexpect[39m(
+    [90m657|[39m         runLitellmAdapter(fixture, "http://127.0.0.1:1", () => undefin…
+    [90m658|[39m       )[33m.[39mrejects[33m.[39m[34mtoThrow[39m([36m/harness error/i[39m)[33m;[39m
+    [90m   |[39m       [31m^[39m
+    [90m659|[39m       [90m// No request reached the mock (the endpoint was dead).[39m
+    [90m660|[39m       [34mexpect[39m(mock[33m.[39mrequests[33m.[39mlength)[33m.[39m[34mtoBe[39m(before)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/adapters/litellm/litellm-adapter.test.ts[2m > [22mlitellm-zai adapter — frozen fixtures via the real SDK[2m > [22mverdict roll-up: 10 PASS (evidence file check)
+[31m[1mAssertionError[22m: expected [] to have a length of 10 but got +0[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 10[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m src/adapters/litellm/litellm-adapter.test.ts:[2m665:22[22m[39m
+    [90m663|[39m
+    [90m664|[39m   [34mit[39m([32m"verdict roll-up: 10 PASS (evidence file check)"[39m[33m,[39m () [33m=>[39m {
+    [90m665|[39m     [34mexpect[39m(verdicts)[33m.[39m[34mtoHaveLength[39m([34m10[39m)[33m;[39m
+    [90m   |[39m                      [31m^[39m
+    [90m666|[39m     expect(verdicts.filter((v) => v.verdict === "PASS")).toHaveLength(…
+    [90m667|[39m     [34mexpect[39m(verdicts[33m.[39m[34mevery[39m((v) [33m=>[39m v[33m.[39mverdict [33m!==[39m [32m"FAIL"[39m))[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m8 passed[39m[22m[90m (10)[39m
+[2m      Tests [22m [1m[31m14 failed[39m[22m[2m | [22m[1m[32m175 passed[39m[22m[2m | [22m[33m15 skipped[39m[90m (204)[39m
+[2m   Start at [22m 11:42:10
+[2m   Duration [22m 8.10s[2m (transform 55%, tests 27%, import 16%, worker 2%)[22m
+
+[2m    Isolate [22m [33m10 workers spawned[39m[2m · ~537ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~1.25s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+EXIT=1 :: npm test
+=== CLEAN-ROOM RETRY (corrected procedure) — 2026-12-04T11:42:59Z ===
+Collecting aiohappyeyeballs==2.7.1 (from -r requirements.lock (line 1))
+  Using cached aiohappyeyeballs-2.7.1-py3-none-any.whl.metadata (5.9 kB)
+Collecting aiohttp==3.14.5 (from -r requirements.lock (line 2))
+  Using cached aiohttp-3.14.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (8.3 kB)
+Collecting aiosignal==1.4.0 (from -r requirements.lock (line 3))
+  Using cached aiosignal-1.4.0-py3-none-any.whl.metadata (3.7 kB)
+Collecting annotated-types==0.8.0 (from -r requirements.lock (line 4))
+  Using cached annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+Collecting anyio==4.16.0 (from -r requirements.lock (line 5))
+  Using cached anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+Collecting attrs==26.1.0 (from -r requirements.lock (line 6))
+  Using cached attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+Collecting boto3==1.44.18 (from -r requirements.lock (line 7))
+  Using cached boto3-1.44.18-py3-none-any.whl.metadata (7.6 kB)
+Collecting botocore==1.44.18 (from -r requirements.lock (line 8))
+  Using cached botocore-1.44.18-py3-none-any.whl.metadata (5.6 kB)
+Collecting certifi==2026.11.20 (from -r requirements.lock (line 9))
+  Using cached certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+Collecting charset-normalizer==3.5.3 (from -r requirements.lock (line 10))
+  Using cached charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (43 kB)
+Collecting click==8.5.1 (from -r requirements.lock (line 11))
+  Using cached click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+Collecting fastuuid==0.14.0 (from -r requirements.lock (line 12))
+  Using cached fastuuid-0.14.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (1.1 kB)
+Collecting filelock==4.3.2 (from -r requirements.lock (line 13))
+  Using cached filelock-4.3.2-py3-none-any.whl.metadata (2.3 kB)
+Collecting frozenlist==1.8.0 (from -r requirements.lock (line 14))
+  Using cached frozenlist-1.8.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (20 kB)
+Collecting fsspec==2026.9.0 (from -r requirements.lock (line 15))
+  Using cached fsspec-2026.9.0-py3-none-any.whl.metadata (10 kB)
+Collecting h11==0.16.0 (from -r requirements.lock (line 16))
+  Using cached h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+Collecting h2==4.4.1 (from -r requirements.lock (line 17))
+  Using cached h2-4.4.1-py3-none-any.whl.metadata (3.8 kB)
+Collecting hf-xet==1.8.0 (from -r requirements.lock (line 18))
+  Using cached hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (4.9 kB)
+Collecting hpack==4.2.0 (from -r requirements.lock (line 19))
+  Using cached hpack-4.2.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting httpcore==1.0.9 (from -r requirements.lock (line 20))
+  Using cached httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+Collecting httpcore2==2.17.1 (from -r requirements.lock (line 21))
+  Using cached httpcore2-2.17.1-py3-none-any.whl.metadata (29 kB)
+Collecting httpx==0.29.0 (from -r requirements.lock (line 22))
+  Using cached httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+Collecting httpx2==2.17.1 (from -r requirements.lock (line 23))
+  Using cached httpx2-2.17.1-py3-none-any.whl.metadata (9.7 kB)
+Collecting huggingface_hub==2.5.0 (from -r requirements.lock (line 24))
+  Using cached huggingface_hub-2.5.0-py3-none-any.whl.metadata (16 kB)
+Collecting hyperframe==6.1.0 (from -r requirements.lock (line 25))
+  Using cached hyperframe-6.1.0-py3-none-any.whl.metadata (4.3 kB)
+Collecting idna==3.21 (from -r requirements.lock (line 26))
+  Using cached idna-3.21-py3-none-any.whl.metadata (7.2 kB)
+Collecting importlib_metadata==8.9.0 (from -r requirements.lock (line 27))
+  Using cached importlib_metadata-8.9.0-py3-none-any.whl.metadata (4.5 kB)
+Collecting Jinja2==3.1.6 (from -r requirements.lock (line 28))
+  Using cached jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+Collecting jiter==0.19.0 (from -r requirements.lock (line 29))
+  Using cached jiter-0.19.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (5.2 kB)
+Collecting jmespath==1.1.0 (from -r requirements.lock (line 30))
+  Using cached jmespath-1.1.0-py3-none-any.whl.metadata (7.6 kB)
+Collecting jsonschema==4.26.0 (from -r requirements.lock (line 31))
+  Using cached jsonschema-4.26.0-py3-none-any.whl.metadata (7.6 kB)
+Collecting jsonschema-specifications==2025.9.1 (from -r requirements.lock (line 32))
+  Using cached jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)
+Collecting litellm==1.112.1 (from -r requirements.lock (line 33))
+  Using cached litellm-1.112.1-cp310-abi3-manylinux_2_28_x86_64.whl.metadata (50 kB)
+Collecting MarkupSafe==3.0.4 (from -r requirements.lock (line 34))
+  Using cached markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+Collecting multidict==7.2.1 (from -r requirements.lock (line 35))
+  Using cached multidict-7.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (6.1 kB)
+Collecting openai==3.63.0 (from -r requirements.lock (line 36))
+  Using cached openai-3.63.0-py3-none-any.whl.metadata (44 kB)
+Collecting packaging==26.4 (from -r requirements.lock (line 37))
+  Using cached packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Collecting propcache==0.5.4 (from -r requirements.lock (line 38))
+  Using cached propcache-0.5.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (25 kB)
+Collecting pydantic==2.14.4 (from -r requirements.lock (line 39))
+  Using cached pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+Collecting pydantic-settings==2.16.4 (from -r requirements.lock (line 40))
+  Using cached pydantic_settings-2.16.4-py3-none-any.whl.metadata (4.0 kB)
+Collecting pydantic_core==2.50.5 (from -r requirements.lock (line 41))
+  Using cached pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+Collecting python-dateutil==2.9.0.post0 (from -r requirements.lock (line 42))
+  Using cached python_dateutil-2.9.0.post0-py2.py3-none-any.whl.metadata (8.4 kB)
+Collecting python-dotenv==1.2.4 (from -r requirements.lock (line 43))
+  Using cached python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+Collecting PyYAML==6.0.4 (from -r requirements.lock (line 44))
+  Using cached pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+Collecting referencing==0.37.0 (from -r requirements.lock (line 45))
+  Using cached referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)
+Collecting regex==2026.12.2 (from -r requirements.lock (line 46))
+  Using cached regex-2026.12.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (40 kB)
+Collecting requests==2.34.2 (from -r requirements.lock (line 47))
+  Using cached requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+Collecting rpds-py==2026.9.1 (from -r requirements.lock (line 48))
+  Using cached rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.1 kB)
+Collecting s3transfer==0.19.3 (from -r requirements.lock (line 49))
+  Using cached s3transfer-0.19.3-py3-none-any.whl.metadata (1.7 kB)
+Collecting six==1.17.0 (from -r requirements.lock (line 50))
+  Using cached six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+Collecting sniffio==1.3.1 (from -r requirements.lock (line 51))
+  Using cached sniffio-1.3.1-py3-none-any.whl.metadata (3.9 kB)
+Collecting tiktoken==0.14.0 (from -r requirements.lock (line 52))
+  Using cached tiktoken-0.14.0-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (6.7 kB)
+Collecting tokenizers==0.23.3 (from -r requirements.lock (line 53))
+  Using cached tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (9.8 kB)
+Collecting tqdm==4.70.1 (from -r requirements.lock (line 54))
+  Using cached tqdm-4.70.1-py3-none-any.whl.metadata (57 kB)
+Collecting truststore==0.10.5 (from -r requirements.lock (line 55))
+  Using cached truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
+Collecting typing-inspection==0.4.5 (from -r requirements.lock (line 56))
+  Using cached typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+Collecting typing_extensions==4.16.0 (from -r requirements.lock (line 57))
+  Using cached typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting urllib3==2.8.0 (from -r requirements.lock (line 58))
+  Using cached urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+Collecting yarl==1.25.1 (from -r requirements.lock (line 59))
+  Using cached yarl-1.25.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (111 kB)
+Collecting zipp==4.1.2 (from -r requirements.lock (line 60))
+  Using cached zipp-4.1.2-py3-none-any.whl.metadata (3.6 kB)
+Using cached aiohappyeyeballs-2.7.1-py3-none-any.whl (15 kB)
+Using cached aiohttp-3.14.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (1.9 MB)
+Using cached aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
+Using cached annotated_types-0.8.0-py3-none-any.whl (13 kB)
+Using cached anyio-4.16.0-py3-none-any.whl (134 kB)
+Using cached attrs-26.1.0-py3-none-any.whl (67 kB)
+Using cached boto3-1.44.18-py3-none-any.whl (140 kB)
+Using cached botocore-1.44.18-py3-none-any.whl (17.5 MB)
+Using cached certifi-2026.11.20-py3-none-any.whl (127 kB)
+Using cached charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (257 kB)
+Using cached click-8.5.1-py3-none-any.whl (126 kB)
+Using cached fastuuid-0.14.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (278 kB)
+Using cached filelock-4.3.2-py3-none-any.whl (244 kB)
+Using cached frozenlist-1.8.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (242 kB)
+Using cached fsspec-2026.9.0-py3-none-any.whl (221 kB)
+Using cached h11-0.16.0-py3-none-any.whl (37 kB)
+Using cached h2-4.4.1-py3-none-any.whl (62 kB)
+Using cached hf_xet-1.8.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (4.3 MB)
+Using cached hpack-4.2.0-py3-none-any.whl (34 kB)
+Using cached httpcore-1.0.9-py3-none-any.whl (78 kB)
+Using cached httpcore2-2.17.1-py3-none-any.whl (86 kB)
+Using cached httpx-0.29.0-py3-none-any.whl (73 kB)
+Using cached httpx2-2.17.1-py3-none-any.whl (99 kB)
+Using cached huggingface_hub-2.5.0-py3-none-any.whl (863 kB)
+Using cached hyperframe-6.1.0-py3-none-any.whl (13 kB)
+Using cached idna-3.21-py3-none-any.whl (69 kB)
+Using cached importlib_metadata-8.9.0-py3-none-any.whl (27 kB)
+Using cached jinja2-3.1.6-py3-none-any.whl (134 kB)
+Using cached jiter-0.19.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (338 kB)
+Using cached jmespath-1.1.0-py3-none-any.whl (20 kB)
+Using cached jsonschema-4.26.0-py3-none-any.whl (90 kB)
+Using cached jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+Using cached litellm-1.112.1-cp310-abi3-manylinux_2_28_x86_64.whl (54.7 MB)
+Using cached markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (22 kB)
+Using cached multidict-7.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (516 kB)
+Using cached openai-3.63.0-py3-none-any.whl (2.5 MB)
+Using cached packaging-26.4-py3-none-any.whl (140 kB)
+Using cached propcache-0.5.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (250 kB)
+Using cached pydantic-2.14.4-py3-none-any.whl (494 kB)
+Using cached pydantic_settings-2.16.4-py3-none-any.whl (85 kB)
+Using cached pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+Using cached python_dateutil-2.9.0.post0-py2.py3-none-any.whl (229 kB)
+Using cached python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+Using cached pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (849 kB)
+Using cached referencing-0.37.0-py3-none-any.whl (26 kB)
+Using cached regex-2026.12.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (821 kB)
+Using cached requests-2.34.2-py3-none-any.whl (73 kB)
+Using cached rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (371 kB)
+Using cached s3transfer-0.19.3-py3-none-any.whl (90 kB)
+Using cached six-1.17.0-py2.py3-none-any.whl (11 kB)
+Using cached sniffio-1.3.1-py3-none-any.whl (10 kB)
+Using cached tiktoken-0.14.0-cp312-cp312-manylinux_2_28_x86_64.whl (1.2 MB)
+Using cached tokenizers-0.23.3-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.4 MB)
+Using cached tqdm-4.70.1-py3-none-any.whl (80 kB)
+Using cached truststore-0.10.5-py3-none-any.whl (19 kB)
+Using cached typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+Using cached typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Using cached urllib3-2.8.0-py3-none-any.whl (135 kB)
+Using cached yarl-1.25.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (117 kB)
+Using cached zipp-4.1.2-py3-none-any.whl (10 kB)
+Installing collected packages: zipp, urllib3, typing_extensions, truststore, tqdm, sniffio, six, rpds-py, regex, PyYAML, python-dotenv, propcache, packaging, multidict, MarkupSafe, jmespath, jiter, idna, hyperframe, hpack, hf-xet, h11, fsspec, frozenlist, filelock, fastuuid, click, charset-normalizer, certifi, attrs, annotated-types, aiohappyeyeballs, yarl, typing-inspection, requests, referencing, python-dateutil, pydantic_core, Jinja2, importlib_metadata, httpcore2, httpcore, h2, anyio, aiosignal, tiktoken, pydantic, jsonschema-specifications, httpx2, httpx, botocore, aiohttp, s3transfer, pydantic-settings, openai, jsonschema, huggingface_hub, tokenizers, boto3, litellm
+Successfully installed Jinja2-3.1.6 MarkupSafe-3.0.4 PyYAML-6.0.4 aiohappyeyeballs-2.7.1 aiohttp-3.14.5 aiosignal-1.4.0 annotated-types-0.8.0 anyio-4.16.0 attrs-26.1.0 boto3-1.44.18 botocore-1.44.18 certifi-2026.11.20 charset-normalizer-3.5.3 click-8.5.1 fastuuid-0.14.0 filelock-4.3.2 frozenlist-1.8.0 fsspec-2026.9.0 h11-0.16.0 h2-4.4.1 hf-xet-1.8.0 hpack-4.2.0 httpcore-1.0.9 httpcore2-2.17.1 httpx-0.29.0 httpx2-2.17.1 huggingface_hub-2.5.0 hyperframe-6.1.0 idna-3.21 importlib_metadata-8.9.0 jiter-0.19.0 jmespath-1.1.0 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 litellm-1.112.1 multidict-7.2.1 openai-3.63.0 packaging-26.4 propcache-0.5.4 pydantic-2.14.4 pydantic-settings-2.16.4 pydantic_core-2.50.5 python-dateutil-2.9.0.post0 python-dotenv-1.2.4 referencing-0.37.0 regex-2026.12.2 requests-2.34.2 rpds-py-2026.9.1 s3transfer-0.19.3 six-1.17.0 sniffio-1.3.1 tiktoken-0.14.0 tokenizers-0.23.3 tqdm-4.70.1 truststore-0.10.5 typing-inspection-0.4.5 typing_extensions-4.16.0 urllib3-2.8.0 yarl-1.25.1 zipp-4.1.2
+EXIT=0 :: venv rebuild (pip install -r requirements.lock)
+=== npm ci ===
+
+added 102 packages in 5s
+
+14 packages are looking for funding
+  run `npm fund` for details
+EXIT=0 :: npm ci
+=== npm run verify:release ===
+
+> provider-contract@0.1.0 verify:release
+> node scripts/verify-release.mjs
+
+[verify:release] PASS release source set is non-empty
+[verify:release] PASS manifest covers the release source set (138 files)
+[verify:release] PASS release manifest exists and is valid JSON
+[verify:release] PASS SHA256SUMS verifies (17 entries)
+[verify:release] PASS package-lock.json present
+[verify:release] PASS requirements.lock present
+[verify:release] PASS package-lock pins openai@7.69.0
+[verify:release] PASS package-lock pins ai@7.1.0
+[verify:release] PASS package-lock pins @ai-sdk/anthropic@4.0.114
+[verify:release] PASS requirements.lock pins litellm==1.112.1
+[verify:release] PASS SBOM is valid JSON and names pinned SDKs (/home/hatch/workspace/tmp/p040-cleanroom-T014/08_release/sbom.json)
+[verify:release] PASS REVIEW_INDEX.md lists every release source file (138)
+[verify:release] PASS — all 12 checks passed (138 release files)
+EXIT=0 :: verify:release
+=== npm test ===
+
+> provider-contract@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/tmp/p040-cleanroom-T014/04_source[39m
+
+ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 179[2mms[22m[39m
+ [32m✓[39m src/oracle/oracle.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 100[2mms[22m[39m
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 407[2mms[22m[39m
+ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 572[2mms[22m[39m
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 81[2mms[22m[39m
+ [32m✓[39m src/report/report.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 70[2mms[22m[39m
+ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [32m✓[39m src/mutations/mutation-runner.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [31m❯[39m src/cli/cli.test.ts [2m([22m[2m15 tests[22m[2m | [22m[33m15 skipped[39m[2m)[22m[32m 12[2mms[22m[39m
+   [2m[90m↓[39m[22m usage / version [2m(6)[22m
+     [2m[90m↓[39m[22m --help exits 0 and prints usage
+     [2m[90m↓[39m[22m --version exits 0
+     [2m[90m↓[39m[22m unknown command exits 2
+     [2m[90m↓[39m[22m run without --suite core exits 2
+     [2m[90m↓[39m[22m verify-report without a path exits 2
+     [2m[90m↓[39m[22m compare without --before/--after exits 2
+   [2m[90m↓[39m[22m doctor [2m(3)[22m
+     [2m[90m↓[39m[22m all checks pass with a stubbed healthy environment
+     [2m[90m↓[39m[22m a missing npm fails its check but the others still run
+     [2m[90m↓[39m[22m real doctor through the built CLI exits 0 on this VM
+   [2m[90m↓[39m[22m verify-report / compare via runCli [2m(3)[22m
+     [2m[90m↓[39m[22m verify-report accepts a synthetic run report and rejects a tampered one
+     [2m[90m↓[39m[22m verify-report on a missing file exits 2
+     [2m[90m↓[39m[22m compare of two identical verdict sets exits 0; a verdict change exits 1
+   [2m[90m↓[39m[22m mutations command [2m(1)[22m
+     [2m[90m↓[39m[22m detects 18/18 and exits 0
+   [2m[90m↓[39m[22m live run [2m(2)[22m
+     [2m[90m↓[39m[22m openai-node subset: 10/10 live fixtures PASS through the real SDK
+     [2m[90m↓[39m[22m run --adapter openai-node via runCli writes a valid report and exits 0
+ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 111110[2mms[22m[39m
+   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 15833[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 13235[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 12392[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 8159[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 9543[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 6292[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 6334[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 6026[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6355[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 6541[2mms[22m[39m
+     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 6142[2mms[22m[39m
+     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6387[2mms[22m[39m
+     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7828[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/cli/cli.test.ts[2m [ src/cli/cli.test.ts ][22m
+[31m[1mAssertionError[22m: expected false to be true // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2m❯[22m src/cli/cli.test.ts:[2m127:66[22m[39m
+    [90m125|[39m   [90m// The built-CLI test below needs dist/; `test:cli` builds first[39m
+    [90m126|[39m   [90m// (see package.json), so this only asserts it is present.[39m
+    [90m127|[39m   expect(existsSync(join(SOURCE_DIR, "dist", "cli", "main.js"))).toBe(…
+    [90m   |[39m                                                                  [31m^[39m
+    [90m128|[39m })[33m;[39m
+    [90m129|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m9 passed[39m[22m[90m (10)[39m
+[2m      Tests [22m [1m[32m189 passed[39m[22m[2m | [22m[33m15 skipped[39m[90m (204)[39m
+[2m   Start at [22m 11:44:17
+[2m   Duration [22m 113.02s[2m (tests 96%, import 2%, transform 2%)[22m
+
+EXIT=1 :: npm test
+=== CLEAN-ROOM: build + npm test (venv + node_modules already installed) — 2026-12-04T11:46:23Z ===
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.29 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-Bx2MnPJW.js   386.33 kB │ gzip: 87.87 kB
+✓ built in 1.88s
+EXIT=0 :: npm run build
+
+> provider-contract@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/tmp/p040-cleanroom-T014/04_source[39m
+
+ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 355[2mms[22m[39m
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 407[2mms[22m[39m
+ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 104[2mms[22m[39m
+ [32m✓[39m src/oracle/oracle.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 90[2mms[22m[39m
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 234[2mms[22m[39m
+ [32m✓[39m src/report/report.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/mutations/mutation-runner.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m src/cli/cli.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 14501[2mms[22m[39m
+   [32m✓[39m doctor [2m(3)[22m
+     [33m[2m✓[22m[39m real doctor through the built CLI exits 0 on this VM[33m 13699[2mms[22m[39m
+   [32m✓[39m live run [2m(2)[22m
+     [33m[2m✓[22m[39m openai-node subset: 10/10 live fixtures PASS through the real SDK[33m 391[2mms[22m[39m
+ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 92799[2mms[22m[39m
+   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 13167[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 8116[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 6723[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 6571[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 6284[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 6435[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 6727[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 6255[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6206[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 6381[2mms[22m[39m
+     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 6033[2mms[22m[39m
+     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6083[2mms[22m[39m
+     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7785[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m      Tests [22m [1m[32m204 passed[39m[22m[90m (204)[39m
+[2m   Start at [22m 11:46:39
+[2m   Duration [22m 93.60s[2m (tests 96%, import 3%)[22m
+
+EXIT=0 :: npm test

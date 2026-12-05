@@ -1,0 +1,24 @@
+cd /home/hatch/workspace/projects/P040-providercontract/04_source
+npm run lint
+npm run typecheck
+npm test
+npm run test:contract
+npm run test:fixtures
+npm run test:normalizer
+npm run test:cli
+npm run test:e2e
+LITELLM_LOCAL_MODEL_COST_MAP=true python3 -m pytest adapters/litellm-python/tests -q
+npm run contract:mutations
+npm run contract:run -- --suite core
+npm run verify:determinism -- --runs 100
+npm run verify:offline
+npm run doctor
+npm run verify:s0
+npm run verify:release
+(cd ../08_release && sha256sum -c SHA256SUMS)
+node 03_tasks/handoffs/P040-T014/privacy-scan.mjs
+node 03_tasks/handoffs/P040-T014/privacy-scan.mjs --extra-root 03_tasks/handoffs --extra-root 06_reviews --extra-root 08_release
+python3 03_tasks/handoffs/P040-T014/build-release.py
+git archive --format=zip --prefix=p040-providercontract/ -o 08_release/source-release.zip cc1fc95
+# clean-room (~/workspace/tmp/p040-cleanroom-T014): git archive cc1fc95 extraction + cp -r 08_release + git init + git add -A + python3 -m venv .venv + pip install -r requirements.lock + npm ci + npm run build + npm run verify:release + npm test
+# drive: files list (parent 1_DhCpKiXB79zaLks506EcNXcnTb6abNd, then 08_release subfolder 1PioyWaJHscQH2V8yXIKzMozfVfK9LLJI) before upload; +upload x18 --parent 1PioyWaJHscQH2V8yXIKzMozfVfK9LLJI; files list after (MD5+size verify); files get (PNG download-back, -o)

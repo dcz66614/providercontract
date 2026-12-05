@@ -1,0 +1,7 @@
+type: <class 'litellm.types.utils.ModelResponse'>
+status_code attr: <ABSENT>
+response attr: <ABSENT>
+hidden_params keys: ['_response_ms', 'additional_headers', 'api_base', 'callback_duration_ms', 'custom_llm_provider', 'litellm_call_id', 'litellm_model_name', 'litellm_overhead_time_ms', 'model_id', 'provider_response_model', 'region_name', 'response_cost']
+model_dump keys: ['choices', 'created', 'id', 'model', 'object', 'usage']
+model_dump status-ish: {}
+f12 probe exit=0

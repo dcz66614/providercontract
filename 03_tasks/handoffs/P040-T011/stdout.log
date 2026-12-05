@@ -1,0 +1,411 @@
+===== t011-environment.txt =====
+date (UTC): 2026-12-04T10:18:43Z
+node: v24.22.1
+npm: 10.9.4
+python3: Python 3.12.3
+git: git version 2.43.0
+playwright chromium: chromium-1228 chromium-1248 chromium-1254 chromium-1255 chromium_headless_shell-1228 chromium_headless_shell-1248 chromium_headless_shell-1254 chromium_headless_shell-1255 
+strace: strace -- version 6.8
+os: Linux htch-runtime 7.0.0-44-generic #1 SMP PREEMPT_DYNAMIC Fri Nov  6 01:23:31 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+               total        used        free      shared  buff/cache   available
+Mem:            7934        6546         156          94        1628        1387
+Swap:           1023         466         557
+/dev/mapper/rv  150G   86G   65G  57% /home/hatch
+
+===== t011-lint.log =====
+
+> provider-contract@0.1.0 lint
+> node scripts/lint.mjs
+
+[lint] scanned 63 first-party files (4 Python)
+[lint] PASS — no violations
+
+===== t011-typecheck.log =====
+
+> provider-contract@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+
+===== t011-test-contract.log =====
+
+> provider-contract@0.1.0 test:contract
+> vitest run --root .. 05_tests/contract
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract[39m
+
+ [32m✓[39m 05_tests/contract/mutations.contract.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 155[2mms[22m[39m
+ [32m✓[39m 05_tests/contract/oracle.contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 352[2mms[22m[39m
+ [32m✓[39m 05_tests/contract/determinism.contract.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 785[2mms[22m[39m
+   [32m✓[39m Determinism (100 in-process Oracle runs, fixed captures) [2m(1)[22m
+     [33m[2m✓[22m[39m produces 100/100 identical SHA-256 run hashes[33m 782[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 10:19:15
+[2m   Duration [22m 1.62s[2m (tests 66%, transform 18%, import 14%, worker 1%)[22m
+
+
+===== t011-test.log =====
+
+> provider-contract@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 205[2mms[22m[39m
+ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 485[2mms[22m[39m
+ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 91[2mms[22m[39m
+ [32m✓[39m src/oracle/oracle.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/mutations/mutation-runner.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/report/report.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/cli/cli.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 11821[2mms[22m[39m
+   [32m✓[39m doctor [2m(3)[22m
+     [33m[2m✓[22m[39m real doctor through the built CLI exits 0 on this VM[33m 11386[2mms[22m[39m
+ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 92458[2mms[22m[39m
+   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 13933[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 7367[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 6477[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 6177[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 6144[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 6413[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 6760[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 6141[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6033[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 6197[2mms[22m[39m
+     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 6245[2mms[22m[39m
+     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6619[2mms[22m[39m
+     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7921[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m      Tests [22m [1m[32m204 passed[39m[22m[90m (204)[39m
+[2m   Start at [22m 10:19:19
+[2m   Duration [22m 93.19s[2m (tests 97%, import 3%)[22m
+
+TEST_EXIT=0 WALL=94s
+
+===== t011-test-e2e.log =====
+
+> provider-contract@0.1.0 test:e2e
+> playwright test
+
+
+Running 12 tests using 1 worker
+
+  ✓   1 tests-e2e/ui.spec.ts:28:1 › matrix renders 3 adapters x 3 modes with status badges (3.8s)
+  ✓   2 tests-e2e/ui.spec.ts:44:1 › status legend lists all six statuses with text labels (2.3s)
+  ✓   3 tests-e2e/ui.spec.ts:59:1 › clicking a cell shows fixture detail with expected and actual request (2.1s)
+  ✓   4 tests-e2e/ui.spec.ts:78:1 › json_object cells carry the schema-constraint note (736ms)
+  ✓   5 tests-e2e/ui.spec.ts:89:1 › NOT_APPLICABLE is never displayed as PASS (593ms)
+  ✓   6 tests-e2e/ui.spec.ts:103:1 › import accepts a valid report and rejects invalid JSON (593ms)
+  ✓   7 tests-e2e/ui.spec.ts:118:1 › import rejects a structurally invalid report (wrong summary) (480ms)
+  ✓   8 tests-e2e/ui.spec.ts:127:1 › export downloads JSON and Markdown of the loaded report (479ms)
+  ✓   9 tests-e2e/ui.spec.ts:150:1 › Mutation Lab injects a fixed mutation and re-runs to DETECTED (578ms)
+  ✓  10 tests-e2e/ui.spec.ts:162:1 › Mutation Lab re-run all reports 18/18 detected (412ms)
+  ✓  11 tests-e2e/ui.spec.ts:168:1 › mutations run loads a failure detail view (574ms)
+  ✓  12 tests-e2e/ui.spec.ts:181:1 › narrow viewport shows adapter cards instead of the table (530ms)
+
+  12 passed (16.4s)
+TEST_E2E_EXIT=0 WALL=18s
+
+===== t011-verify-offline.log =====
+
+> provider-contract@0.1.0 verify:offline
+> node scripts/verify-offline.mjs
+
+[verify:offline] listeners before run: 127.0.0.1:8322
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.76s
+run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
+run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 90.9s)
+run: status PASS
+run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
+run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.json
+run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.md
+[verify:offline] live core suite wall time: 104.0s (exit 0)
+[verify:offline] listeners after run: (none)
+[verify:offline] strace connects: 14 total, addrs: 127.0.0.1
+[verify:offline] external hostname hits: 0
+[verify:offline] suite ≤120s: yes (104.0s)
+[verify:offline] audit written to /home/hatch/workspace/projects/P040-providercontract/07_evidence/runtime_logs/verify-offline.json
+[verify:offline] PASS — live run PASS, 0 external requests, loopback only
+VERIFY_OFFLINE_EXIT=0 WALL=104s
+
+===== t011-timing-run1.log =====
+
+> provider-contract@0.1.0 contract:run
+> node scripts/provider-contract.mjs run --suite core --out artifacts/t011-timing-run1.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.67s
+run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
+run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 62.6s)
+run: status PASS
+run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
+run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run1.json
+run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run1.md
+
+===== t011-timing-run2.log =====
+
+> provider-contract@0.1.0 contract:run
+> node scripts/provider-contract.mjs run --suite core --out artifacts/t011-timing-run2.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 2.10s
+run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
+run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 67.6s)
+run: status PASS
+run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
+run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run2.json
+run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run2.md
+
+===== t011-timing-run3.log =====
+
+> provider-contract@0.1.0 contract:run
+> node scripts/provider-contract.mjs run --suite core --out artifacts/t011-timing-run3.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.56s
+run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
+run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 64.7s)
+run: status PASS
+run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
+run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run3.json
+run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run3.md
+
+===== t011-verify-determinism.log =====
+
+> provider-contract@0.1.0 verify:determinism
+> node scripts/verify-determinism.mjs --runs 100
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.62s
+run 20/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 40/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 60/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 80/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 100/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+
+100 runs, 1 distinct SHA-256 hash(es)
+verify:determinism PASS — 100/100 identical (cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b)
+
+===== t011-contract-mutations.log =====
+
+> provider-contract@0.1.0 contract:mutations
+> node scripts/provider-contract.mjs mutations
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.78s
+mutations: 18 known mutations (PROJECT_BOOK.md §6.6), frozen mutation fixtures
+  DETECTED  ANTHROPIC-INCOMPLETE-AS-SUCCESS-01 (base ANTHROPIC-BOUNDARY-INCOMPLETE-01) expects INCOMPLETE_AS_SUCCESS | found [INCOMPLETE_AS_SUCCESS] | verdict CONTRACT_VIOLATION
+  DETECTED  ANTHROPIC-JSONTOOL-BETA-UNEXPECTED-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects BETA_HEADER_UNEXPECTED | found [BETA_HEADER_UNEXPECTED] | verdict CONTRACT_VIOLATION
+  DETECTED  ANTHROPIC-JSONTOOL-NOT-FORCED-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects TOOL_NOT_FORCED | found [TOOL_NOT_FORCED, TOOL_NOT_FORCED] | verdict CONTRACT_VIOLATION
+  DETECTED  ANTHROPIC-LOSE-OUTPUT-SCHEMA-01 (base ANTHROPIC-JSONSCHEMA-BASIC-01) expects SCHEMA_DROPPED | found [SCHEMA_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  ANTHROPIC-LOSE-TOOL-USE-ARGS-01 (base ANTHROPIC-JSONTOOL-HEADER-NEG-01) expects TOOL_ARGS_INCOMPLETE | found [TOOL_ARGS_INCOMPLETE] | verdict CONTRACT_VIOLATION
+  DETECTED  ANTHROPIC-NATIVE-MISSING-BETA-01 (base ANTHROPIC-JSONSCHEMA-BASIC-01) expects BETA_HEADER_MISSING | found [BETA_HEADER_MISSING] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-DROP-RESPONSE-FORMAT-01 (base LITELLM-ZAI-JSONSCHEMA-BASIC-01) expects PARAM_DROPPED | found [PARAM_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-JSON-MODE-LEAK-01 (base LITELLM-ZAI-MODE-SWITCH-01) expects UNSUPPORTED_PARAM_LEAKED | found [UNSUPPORTED_PARAM_LEAKED] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-JSONTOOL-AS-FREE-TEXT-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects JSON_TOOL_AS_FREE_TEXT | found [JSON_TOOL_AS_FREE_TEXT] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-LOSE-TOOL-CHOICE-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOL_CHOICE_DROPPED | found [TOOL_CHOICE_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-LOSE-TOOLS-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOLS_DROPPED | found [TOOLS_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  LITELLM-TOOL-CALL-NOT-NORMALIZED-01 (base LITELLM-ZAI-RESPONSE-TOOL-ARGS-01) expects TOOL_CALL_NOT_NORMALIZED | found [TOOL_CALL_NOT_NORMALIZED] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-DROP-RESPONSE-FORMAT-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects PARAM_DROPPED | found [PARAM_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-DROP-SCHEMA-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects SCHEMA_DROPPED | found [SCHEMA_DROPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-FIELD-WRONG-LEVEL-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects FIELD_WRONG_LEVEL | found [FIELD_WRONG_LEVEL] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-PROVIDER-ERROR-AS-SUCCESS-01 (base OPENAI-BOUNDARY-PROVIDER-ERROR-01) expects PROVIDER_ERROR_AS_SUCCESS | found [PROVIDER_ERROR_AS_SUCCESS] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-SCHEMA-MODE-SWAP-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects MODE_SWAPPED | found [MODE_SWAPPED] | verdict CONTRACT_VIOLATION
+  DETECTED  OPENAI-STRICT-FLIP-01 (base OPENAI-JSONSCHEMA-BASIC-01) expects STRICT_FLIPPED | found [STRICT_FLIPPED] | verdict CONTRACT_VIOLATION
+mutations: detected 18/18
+mutations: clean false positives 0/30 (budget 1)
+mutations: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/mutations.json
+mutations: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/mutations.md
+mutations PASS — 18/18 detected, clean FPR within budget
+
+===== t011-verify-report-compare.log =====
+
+> provider-contract@0.1.0 verify:report
+> node scripts/provider-contract.mjs verify-report artifacts/t011-timing-run1.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 2.31s
+verify-report: /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run1.json (run report)
+  PASS schema_version is provider-contract.report/v1
+  PASS 30 fixture reports are structurally valid
+  PASS summary counts match results
+  PASS status PASS matches worst verdict
+  PASS runHash d975d0d5c751265d… matches stored verdicts
+  PASS selfHash matches report content
+verify-report PASS — structure, hash and status are consistent
+VERIFY_REPORT_EXIT=0
+
+> provider-contract@0.1.0 contract:compare
+> node scripts/provider-contract.mjs compare --before artifacts/before.json --after artifacts/t011-timing-run1.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.51s
+compare: pc-core-20261204-094617 → pc-core-20261204-102316
+runHash: d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c → d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c (identical)
+summary delta: none
+IDENTICAL — no verdict or finding differences
+COMPARE_EXIT=0
+
+===== t011-build.log =====
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.62s
+
+===== t011-pytest-litellm.log =====
+...................                                                      [100%]
+19 passed in 97.24s (0:01:37)
+
+===== t011-verify-s0.log =====
+
+> provider-contract@0.1.0 verify:s0
+> node scripts/verify-s0.mjs
+
+[verify:s0] building (npm run build) ...
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.71s
+[verify:s0] strace connect audit: available
+[s0] P040 S0 verification started 2026-12-04T10:28:22.680Z
+[s0] base commit 20fad595bcce97617283f5333c90a22d74c10440
+[s0] fake key in use (never real): sk-fake-...
+[s0] mock provider listening on http://127.0.0.1:43129 (127.0.0.1 only)
+[s0] openai-node: error=none parsed="{\"answer\":\"yes\"}"
+[s0] vercel-ai-anthropic: error=none parsed="{\"answer\":\"yes\"}"
+[s0] litellm-zai: sdk=1.112.1 error=none parsed="{\"answer\":\"yes\"}"
+[s0] adapters captured+parsed: 3/3
+[s0] node fetch log: 2 request(s), 0 non-loopback
+[s0] status: S0 PASS
+[s0] evidence: /home/hatch/workspace/projects/P040-providercontract/07_evidence/s0
+[verify:s0] strace: 7 connect() calls, non-loopback targets: none
+[verify:s0] external-hostname hits in machine logs: 0
+[verify:s0] verifier exit=0, report status=S0 PASS
+[verify:s0] S0 PASS
+
+===== t011-privacy-scan.log =====
+fake-key distinct values collected: 1
+files scanned: 69
+fake-key literal hits in artifacts/logs/reports: 1
+real-key-prefix hits: 0
+HIT /home/hatch/workspace/projects/P040-providercontract/07_evidence/t006/T006_REPORT.md: fakeKeyHits=1 realKeyHits=0
+privacy-scan verdict: FAIL
+
+===== t011-screenshots.log =====
+desktop-matrix done
+desktop-mutation-lab done
+narrow-matrix done
+

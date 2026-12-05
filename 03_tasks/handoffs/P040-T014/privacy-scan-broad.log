@@ -1,0 +1,14 @@
+fake-key distinct values collected: 1
+files scanned: 251
+fake-key literal hits in artifacts/logs/reports: 33
+real-key-prefix hits: 0
+HIT 03_tasks/handoffs/P040-T002/diff.patch: fakeKeyHits=3 realKeyHits=0
+HIT 03_tasks/handoffs/P040-T004/diff.patch: fakeKeyHits=2 realKeyHits=0
+HIT 03_tasks/handoffs/P040-T005/diff.patch: fakeKeyHits=1 realKeyHits=0
+HIT 03_tasks/handoffs/P040-T006/diff.patch: fakeKeyHits=4 realKeyHits=0
+HIT 03_tasks/handoffs/P040-T012/commands.txt: fakeKeyHits=1 realKeyHits=0
+HIT 03_tasks/handoffs/P040-T012/diff.patch: fakeKeyHits=11 realKeyHits=0
+HIT 03_tasks/handoffs/P040-T013/diff.patch: fakeKeyHits=1 realKeyHits=0
+HIT 06_reviews/REVIEW_PACK_02.md: fakeKeyHits=9 realKeyHits=0
+HIT 06_reviews/independent-review/REVIEW_REPORT.md: fakeKeyHits=1 realKeyHits=0
+privacy-scan verdict: FAIL

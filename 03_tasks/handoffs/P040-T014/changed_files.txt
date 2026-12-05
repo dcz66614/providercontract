@@ -1,0 +1,19 @@
+03_tasks/handoffs/P040-T014/BASE_COMMIT.txt
+03_tasks/handoffs/P040-T014/TASK.md
+03_tasks/handoffs/P040-T014/privacy-scan-broad.log
+03_tasks/handoffs/P040-T014/privacy-scan-selftest.log
+03_tasks/handoffs/P040-T014/privacy-scan.log
+03_tasks/handoffs/P040-T014/privacy-scan.mjs
+--- paperwork (new, to be committed) ---
+NEW 03_tasks/handoffs/P040-T014/RESULT.md
+NEW 03_tasks/handoffs/P040-T014/SHA256SUMS
+NEW 03_tasks/handoffs/P040-T014/build-release.log
+NEW 03_tasks/handoffs/P040-T014/build-release.py
+NEW 03_tasks/handoffs/P040-T014/changed_files.txt
+NEW 03_tasks/handoffs/P040-T014/cleanroom.log
+NEW 03_tasks/handoffs/P040-T014/diff.patch
+NEW 03_tasks/handoffs/P040-T014/drive-list-after.json
+NEW 03_tasks/handoffs/P040-T014/drive-upload.log
+NEW 03_tasks/handoffs/P040-T014/gates-t014.log
+NEW 03_tasks/handoffs/P040-T014/run-gates.sh
+NEW 08_release/

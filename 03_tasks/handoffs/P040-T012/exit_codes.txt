@@ -1,0 +1,31 @@
+# Exit codes (T012, 2026-12-04)
+
+# Gate script 1 (gates.log)
+lint=0
+typecheck=0
+test:fixtures=0
+test:contract=0
+contract:mutations=0
+verify:determinism --runs 100=0
+contract:run (first attempt, reviewer error: missing --suite core)=2
+verify:report (first attempt, no valid run file)=2
+contract:compare (first attempt, no valid run file)=2
+doctor=0
+
+# Corrected live run (evidence t012-live-run.json/.md)
+contract:run -- --suite core=0
+verify:report (on fresh run)=0
+contract:compare (fresh run vs artifacts/before.json, correct form `-- --before --after`)=0
+# Note: one compare invocation in the npm-flag form (without `--`) exited 2
+# because npm swallowed --before; it is not a code failure.
+
+# Gate script 2 (gates2.log)
+pytest adapters/litellm-python/tests -q=0
+verify:offline=0
+npm test=0
+npm run test:e2e=0
+
+# verify:release (implemented by T012)
+verify:release=1
+# 8 checks PASS, 3 FAIL (release manifest / SHA256SUMS / SBOM absent — T014 deliverables).
+# Fail-closed by design; see REVIEW_REPORT.md F-03.

@@ -1,0 +1,12 @@
+npm lock entries: 152
+python lock entries: 60
+pins verified: TS 5.9.3, React 19.3.1, Vite 7.3.8, Vitest 5.1.2, Playwright 1.65.2, openai 7.69.0, ai 7.1.0, @ai-sdk/anthropic 4.0.114, litellm 1.112.1
+npm licenses resolved: 152, python: 60
+copyleft (GPL/AGPL) hits: 0
+unknown/lookup-failed: 0
+wrote sbom.json
+wrote THIRD_PARTY_NOTICES.md
+zip inventory: 377 files
+release source set (verify:release scope): 138 files
+wrote RELEASE_MANIFEST.json
+ZIP bytes=4422356 sha256=9eec053afee6f7a2e6ff47d4133b8cb1185fe87dc90f0dd4a91923f246b464a5 files=377
