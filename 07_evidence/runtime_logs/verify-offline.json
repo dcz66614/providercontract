@@ -1,0 +1,41 @@
+{
+  "tool": "verify:offline",
+  "dateUtc": "2026-12-04T10:49:09.156Z",
+  "liveRun": {
+    "exitCode": 0,
+    "durationMs": 104933,
+    "durationSec": 104.9,
+    "reportPath": "/home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-offline-run.json",
+    "status": "PASS",
+    "summary": {
+      "total": 30,
+      "pass": 28,
+      "contractViolation": 0,
+      "expectedUnsupported": 0,
+      "notApplicable": 2,
+      "harnessError": 0,
+      "inconclusive": 0
+    },
+    "runHash": "d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c",
+    "expectedRunHash": "d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c",
+    "runHashMatchesBaseline": true
+  },
+  "networkAudit": {
+    "method": "strace -f -e trace=connect (OS-level)",
+    "totalConnects": 14,
+    "connectAddresses": [
+      "127.0.0.1"
+    ],
+    "nonLoopbackConnects": [],
+    "externalHostnameHits": 0,
+    "externalHostnameHitFiles": [],
+    "listenersBefore": [
+      "127.0.0.1:8322"
+    ],
+    "listenersAfter": [],
+    "nonLoopbackListeners": []
+  },
+  "externalRequests": 0,
+  "failures": [],
+  "verdict": "PASS"
+}

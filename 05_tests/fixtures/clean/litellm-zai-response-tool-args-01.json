@@ -1,0 +1,84 @@
+{
+  "schema_version": "provider-contract.fixture/v1",
+  "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+  "adapter_id": "litellm-zai",
+  "mode": "json_tool",
+  "model_profile": "zai/glm-5.3",
+  "intent": {
+    "schemaName": "answer",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "answer"
+      ],
+      "additionalProperties": false
+    },
+    "strict": true
+  },
+  "expected": {
+    "capability": "EMULATED_TOOL",
+    "requestAssertions": [
+      {
+        "kind": "method-equals",
+        "value": "POST"
+      },
+      {
+        "kind": "path-equals",
+        "value": "/chat/completions"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.model",
+        "value": "glm-5.3"
+      },
+      {
+        "kind": "body-path-deep-equals",
+        "path": "$.tools",
+        "value": [
+          {
+            "type": "function",
+            "function": {
+              "name": "answer",
+              "description": "Return the answer as JSON.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.tool_choice.type",
+        "value": "function"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.tool_choice.function.name",
+        "value": "answer"
+      },
+      {
+        "kind": "body-path-absent",
+        "path": "$.response_format",
+        "note": "json_tool must not also carry a native response_format"
+      }
+    ],
+    "responseClass": "TOOL_ARGUMENTS",
+    "expectedVerdict": "PASS"
+  },
+  "syntheticResponseId": "LITELLM-ZAI-TOOL-ARGS-01"
+}

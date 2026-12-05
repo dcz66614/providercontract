@@ -1,0 +1,288 @@
+29660 +++ exited with 0 +++
+29668 +++ exited with 0 +++
+29681 +++ exited with 0 +++
+29678 +++ exited with 0 +++
+29679 +++ exited with 0 +++
+29675 +++ exited with 0 +++
+29676 +++ exited with 0 +++
+29677 +++ exited with 0 +++
+29680 +++ exited with 0 +++
+29674 +++ exited with 0 +++
+29673 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29674, si_uid=0, si_status=0, si_utime=916 /* 9.16 s */, si_stime=89 /* 0.89 s */} ---
+29718 +++ exited with 0 +++
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29729 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29719 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29723 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29724 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29730 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29722 --- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=29719, si_uid=0} ---
+29721 +++ exited with 0 +++
+29730 +++ exited with 0 +++
+29724 +++ exited with 0 +++
+29723 +++ exited with 0 +++
+29729 +++ exited with 0 +++
+29722 +++ exited with 0 +++
+29720 +++ exited with 0 +++
+29719 +++ exited with 0 +++
+29712 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29719, si_uid=0, si_status=0, si_utime=24 /* 0.24 s */, si_stime=9 /* 0.09 s */} ---
+29715 +++ exited with 0 +++
+29714 +++ exited with 0 +++
+29716 +++ exited with 0 +++
+29713 +++ exited with 0 +++
+29712 +++ exited with 0 +++
+29728 +++ exited with 0 +++
+29727 +++ exited with 0 +++
+29725 +++ exited with 0 +++
+29726 +++ exited with 0 +++
+29717 +++ exited with 0 +++
+29711 +++ exited with 0 +++
+29673 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29711, si_uid=0, si_status=0, si_utime=266 /* 2.66 s */, si_stime=65 /* 0.65 s */} ---
+29673 +++ exited with 0 +++
+29661 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29673, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29669 +++ exited with 0 +++
+29670 +++ exited with 0 +++
+29672 +++ exited with 0 +++
+29671 +++ exited with 0 +++
+29666 +++ exited with 0 +++
+29664 +++ exited with 0 +++
+29665 +++ exited with 0 +++
+29663 +++ exited with 0 +++
+29662 +++ exited with 0 +++
+29667 +++ exited with 0 +++
+29661 +++ exited with 0 +++
+29653 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29661, si_uid=0, si_status=0, si_utime=21 /* 0.21 s */, si_stime=7 /* 0.07 s */} ---
+29740 +++ exited with 0 +++
+29733 connect(19, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29733 connect(21, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29752 +++ exited with 0 +++
+29746 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29752, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29746 connect(3, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29746 +++ exited with 0 +++
+29733 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29746, si_uid=0, si_status=0, si_utime=597 /* 5.97 s */, si_stime=101 /* 1.01 s */} ---
+29768 +++ exited with 0 +++
+29758 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29768, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29758 connect(3, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29769 +++ exited with 0 +++
+29758 +++ exited with 0 +++
+29733 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29758, si_uid=0, si_status=0, si_utime=572 /* 5.72 s */, si_stime=96 /* 0.96 s */} ---
+29788 +++ exited with 0 +++
+29770 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29788, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29770 connect(3, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29789 +++ exited with 0 +++
+29770 +++ exited with 0 +++
+29734 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29770, si_uid=0, si_status=0, si_utime=569 /* 5.69 s */, si_stime=80 /* 0.80 s */} ---
+29801 +++ exited with 0 +++
+29790 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29801, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29790 connect(3, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29802 +++ exited with 0 +++
+29790 +++ exited with 0 +++
+29734 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29790, si_uid=0, si_status=0, si_utime=559 /* 5.59 s */, si_stime=76 /* 0.76 s */} ---
+29861 +++ exited with 0 +++
+29808 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29861, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29808 connect(3, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29862 +++ exited with 0 +++
+29808 +++ exited with 0 +++
+29734 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29808, si_uid=0, si_status=0, si_utime=613 /* 6.13 s */, si_stime=93 /* 0.93 s */} ---
+29874 +++ exited with 0 +++
+29863 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29874, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29863 connect(3, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29875 +++ exited with 0 +++
+29863 +++ exited with 0 +++
+29733 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29863, si_uid=0, si_status=0, si_utime=601 /* 6.01 s */, si_stime=93 /* 0.93 s */} ---
+29889 +++ exited with 0 +++
+29876 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29889, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29876 connect(3, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29890 +++ exited with 0 +++
+29876 +++ exited with 0 +++
+29733 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29876, si_uid=0, si_status=0, si_utime=587 /* 5.87 s */, si_stime=87 /* 0.87 s */} ---
+29902 +++ exited with 0 +++
+29891 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29902, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29891 connect(3, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29903 +++ exited with 0 +++
+29891 +++ exited with 0 +++
+29734 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29891, si_uid=0, si_status=0, si_utime=599 /* 5.99 s */, si_stime=98 /* 0.98 s */} ---
+29943 +++ exited with 0 +++
+29913 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29943, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29913 connect(3, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29944 +++ exited with 0 +++
+29913 +++ exited with 0 +++
+29733 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29913, si_uid=0, si_status=0, si_utime=576 /* 5.76 s */, si_stime=97 /* 0.97 s */} ---
+29979 +++ exited with 0 +++
+29945 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29979, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+29945 connect(3, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29980 +++ exited with 0 +++
+29945 +++ exited with 0 +++
+29734 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29945, si_uid=0, si_status=0, si_utime=573 /* 5.73 s */, si_stime=87 /* 0.87 s */} ---
+29733 connect(19, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29733 connect(21, {sa_family=AF_INET, sin_port=htons(44531), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+29736 +++ exited with 0 +++
+29738 +++ exited with 0 +++
+29737 +++ exited with 0 +++
+29735 +++ exited with 0 +++
+29734 +++ exited with 0 +++
+29739 +++ exited with 0 +++
+29733 +++ exited with 0 +++
+29653 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=29733, si_uid=0, si_status=0, si_utime=97 /* 0.97 s */, si_stime=26 /* 0.26 s */} ---
+29657 +++ exited with 0 +++
+29658 +++ exited with 0 +++
+29656 +++ exited with 0 +++
+29654 +++ exited with 0 +++
+29655 +++ exited with 0 +++
+29659 +++ exited with 0 +++
+29653 +++ exited with 0 +++

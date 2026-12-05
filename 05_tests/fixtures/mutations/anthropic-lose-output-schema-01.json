@@ -1,0 +1,70 @@
+{
+  "schema_version": "provider-contract.mutation/v1",
+  "mutation_id": "ANTHROPIC-LOSE-OUTPUT-SCHEMA-01",
+  "adapter_id": "vercel-ai-anthropic",
+  "base_fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+  "mutation": "lose-output-format-schema",
+  "description": "Vercel: output_config.format.schema removed from the native request.",
+  "basis": "capture-transform",
+  "transform": {
+    "op": "delete-path",
+    "path": "$.requestBody.output_config.format.schema"
+  },
+  "expected_finding_code": "SCHEMA_DROPPED",
+  "observation": {
+    "adapterId": "vercel-ai-anthropic",
+    "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+    "method": "POST",
+    "path": "/v1/messages",
+    "headers": {
+      "content-type": "application/json",
+      "anthropic-version": "2023-06-01"
+    },
+    "requestBody": {
+      "model": "claude-sonnet-4-5-20250929",
+      "max_tokens": 64000,
+      "output_config": {
+        "format": {
+          "type": "json_schema"
+        }
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer with JSON."
+            }
+          ]
+        }
+      ]
+    },
+    "responseStatus": 200,
+    "responseBody": {
+      "id": "msg_synth_01",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-sonnet-4-5-20250929",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"answer\":\"yes\"}"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 10,
+        "output_tokens": 5
+      }
+    },
+    "normalizedResult": {
+      "output": {
+        "answer": "yes"
+      },
+      "text": "{\"answer\":\"yes\"}",
+      "finishReason": "stop",
+      "toolCalls": null
+    }
+  }
+}

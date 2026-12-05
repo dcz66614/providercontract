@@ -1,0 +1,40 @@
+
+> provider-contract@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract/04_source[39m
+
+ [32m✓[39m src/adapters/openai/openai-adapter.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 205[2mms[22m[39m
+ [32m✓[39m src/adapters/vercel-anthropic/vercel-anthropic-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 485[2mms[22m[39m
+ [32m✓[39m src/core/response-normalizer.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m src/core/fixture-validation.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 91[2mms[22m[39m
+ [32m✓[39m src/oracle/oracle.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/mutations/mutation-runner.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/report/report.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m src/core/error-taxonomy.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/cli/cli.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 11821[2mms[22m[39m
+   [32m✓[39m doctor [2m(3)[22m
+     [33m[2m✓[22m[39m real doctor through the built CLI exits 0 on this VM[33m 11386[2mms[22m[39m
+ [32m✓[39m src/adapters/litellm/litellm-adapter.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 92458[2mms[22m[39m
+   [32m✓[39m litellm-zai adapter — frozen fixtures via the real SDK [2m(16)[22m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01 (json_schema / EXPLICIT_UNSUPPORTED)[33m 13933[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-INCOMPLETE-01 (json_schema / INCOMPLETE)[33m 7367[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-BOUNDARY-REFUSAL-01 (json_schema / REFUSAL)[33m 6477[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-BASIC-01 (json_schema / STRUCTURED_TEXT)[33m 6177[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-NESTED-01 (json_schema / STRUCTURED_TEXT)[33m 6144[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01 (json_schema / STRUCTURED_TEXT)[33m 6413[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-MODE-SWITCH-01 (json_object / JSON_OBJECT_TEXT)[33m 6760[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-JSON-OBJECT-01 (json_object / JSON_OBJECT_TEXT)[33m 6141[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01 (json_schema / STRUCTURED_TEXT)[33m 6033[2mms[22m[39m
+     [33m[2m✓[22m[39m fixture LITELLM-ZAI-RESPONSE-TOOL-ARGS-01 (json_tool / TOOL_ARGUMENTS)[33m 6197[2mms[22m[39m
+     [33m[2m✓[22m[39m json_schema is NOT silently dropped (ADR-001 / ADR-008)[33m 6245[2mms[22m[39m
+     [33m[2m✓[22m[39m strict:false is forwarded verbatim (not dropped, not flipped)[33m 6619[2mms[22m[39m
+     [33m[2m✓[22m[39m unreachable endpoint surfaces as a harness error, never as success[33m 7921[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m      Tests [22m [1m[32m204 passed[39m[22m[90m (204)[39m
+[2m   Start at [22m 10:19:19
+[2m   Duration [22m 93.19s[2m (tests 97%, import 3%)[22m
+
+TEST_EXIT=0 WALL=94s

@@ -1,0 +1,39 @@
+{
+  "schema_version": "provider-contract.fixture/v1",
+  "fixture_id": "OPENAI-MODE-SWITCH-01",
+  "adapter_id": "openai-node",
+  "mode": "json_object",
+  "model_profile": "gpt-4o-mini",
+  "intent": {},
+  "expected": {
+    "capability": "NATIVE",
+    "requestAssertions": [
+      {
+        "kind": "method-equals",
+        "value": "POST"
+      },
+      {
+        "kind": "path-equals",
+        "value": "/v1/chat/completions"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.model",
+        "value": "gpt-4o-mini"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.type",
+        "value": "json_object"
+      },
+      {
+        "kind": "body-path-absent",
+        "path": "$.response_format.json_schema",
+        "note": "json_object carries no schema; a json_schema key here would be a mode mix-up"
+      }
+    ],
+    "responseClass": "JSON_OBJECT_TEXT",
+    "expectedVerdict": "PASS"
+  },
+  "syntheticResponseId": "OPENAI-JSON-OBJECT-01"
+}

@@ -1,0 +1,539 @@
+{
+  "schema_version": "provider-contract.golden/v1",
+  "adapter_id": "litellm-zai",
+  "sdk": {
+    "name": "litellm",
+    "version": "1.112.1"
+  },
+  "model_profile": "zai/glm-5.3",
+  "syntheticResponses": {
+    "LITELLM-ZAI-STRUCTURED-TEXT-01": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-synth-01",
+        "object": "chat.completion",
+        "created": 1700000000,
+        "model": "glm-5.3",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "{\"answer\":\"yes\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        }
+      }
+    },
+    "LITELLM-ZAI-TOOL-ARGS-01": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-synth-01",
+        "object": "chat.completion",
+        "created": 1700000000,
+        "model": "glm-5.3",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_synth_01",
+                  "type": "function",
+                  "function": {
+                    "name": "answer",
+                    "arguments": "{\"answer\":\"yes\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        }
+      }
+    },
+    "LITELLM-ZAI-JSON-OBJECT-01": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-synth-01",
+        "object": "chat.completion",
+        "created": 1700000000,
+        "model": "glm-5.3",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "{\"answer\":\"yes\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        }
+      }
+    },
+    "LITELLM-ZAI-REFUSAL-01": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-synth-01",
+        "object": "chat.completion",
+        "created": 1700000000,
+        "model": "glm-5.3",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "refusal": "I can't help with that."
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        }
+      }
+    },
+    "LITELLM-ZAI-INCOMPLETE-01": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-synth-01",
+        "object": "chat.completion",
+        "created": 1700000000,
+        "model": "glm-5.3",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "{\"answer\":\"ye"
+            },
+            "finish_reason": "length"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        }
+      }
+    },
+    "LITELLM-ZAI-EXPLICIT-UNSUPPORTED-400-01": {
+      "status": 400,
+      "body": {
+        "error": {
+          "message": "response_format of type json_schema is not supported for this model (synthetic).",
+          "type": "invalid_request_error",
+          "code": "unsupported_response_format"
+        }
+      }
+    }
+  },
+  "contracts": {
+    "LITELLM-ZAI-JSONSCHEMA-BASIC-01": {
+      "method": "POST",
+      "path": "/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "glm-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "notes": "Primary wire shape for the CONDITIONAL capability (ADR-001): response_format forwarded intact. T006 records which allowed resolution the pinned litellm actually produces."
+    },
+    "LITELLM-ZAI-JSONSCHEMA-NESTED-01": {
+      "method": "POST",
+      "path": "/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "glm-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "contact_summary",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "title": "ContactSummary",
+              "description": "Synthetic nested contact summary used only for wire-contract checks.",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "age": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 150
+                },
+                "address": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    },
+                    "postcode": {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 10
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ],
+                  "additionalProperties": false
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 0,
+                  "maxItems": 5
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "new",
+                    "active",
+                    "closed"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "age",
+                "address",
+                "tags",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01": {
+      "method": "POST",
+      "path": "/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "glm-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": false,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "LITELLM-ZAI-MODE-SWITCH-01": {
+      "method": "POST",
+      "path": "/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "glm-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_object"
+        }
+      }
+    },
+    "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01": {
+      "method": "POST",
+      "path": "/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "glm-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01": {
+      "method": "POST",
+      "path": "/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "glm-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "answer",
+              "description": "Return the answer as JSON.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "function",
+          "function": {
+            "name": "answer"
+          }
+        }
+      },
+      "notes": "T006 verifies the exact tools/tool_choice wire shape against litellm 1.112.1."
+    },
+    "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01": {
+      "method": "POST",
+      "path": "/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "glm-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_object"
+        }
+      }
+    },
+    "LITELLM-ZAI-BOUNDARY-REFUSAL-01": {
+      "method": "POST",
+      "path": "/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "glm-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01": {
+      "method": "POST",
+      "path": "/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "glm-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01": {
+      "method": "POST",
+      "path": "/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "glm-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "notes": "Request side is the normal json_schema request; the EXPLICIT_UNSUPPORTED resolution is carried by the synthetic 400 response."
+    }
+  }
+}

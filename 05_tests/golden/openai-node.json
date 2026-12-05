@@ -1,0 +1,538 @@
+{
+  "schema_version": "provider-contract.golden/v1",
+  "adapter_id": "openai-node",
+  "sdk": {
+    "name": "openai",
+    "version": "7.69.0"
+  },
+  "model_profile": "gpt-4o-mini",
+  "syntheticResponses": {
+    "OPENAI-STRUCTURED-TEXT-01": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-synth-01",
+        "object": "chat.completion",
+        "created": 1700000000,
+        "model": "gpt-4o-mini",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "{\"answer\":\"yes\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        }
+      }
+    },
+    "OPENAI-TOOL-ARGS-01": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-synth-01",
+        "object": "chat.completion",
+        "created": 1700000000,
+        "model": "gpt-4o-mini",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_synth_01",
+                  "type": "function",
+                  "function": {
+                    "name": "answer",
+                    "arguments": "{\"answer\":\"yes\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        }
+      }
+    },
+    "OPENAI-JSON-OBJECT-01": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-synth-01",
+        "object": "chat.completion",
+        "created": 1700000000,
+        "model": "gpt-4o-mini",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "{\"answer\":\"yes\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        }
+      }
+    },
+    "OPENAI-REFUSAL-01": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-synth-01",
+        "object": "chat.completion",
+        "created": 1700000000,
+        "model": "gpt-4o-mini",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "refusal": "I can't help with that."
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        }
+      }
+    },
+    "OPENAI-INCOMPLETE-01": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-synth-01",
+        "object": "chat.completion",
+        "created": 1700000000,
+        "model": "gpt-4o-mini",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "{\"answer\":\"ye"
+            },
+            "finish_reason": "length"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        }
+      }
+    },
+    "OPENAI-PROVIDER-ERROR-500-01": {
+      "status": 500,
+      "body": {
+        "error": {
+          "message": "Internal server error (synthetic).",
+          "type": "server_error",
+          "code": "internal_error"
+        }
+      }
+    }
+  },
+  "contracts": {
+    "OPENAI-JSONSCHEMA-BASIC-01": {
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "OPENAI-JSONSCHEMA-NESTED-01": {
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "contact_summary",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "title": "ContactSummary",
+              "description": "Synthetic nested contact summary used only for wire-contract checks.",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "age": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 150
+                },
+                "address": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    },
+                    "postcode": {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 10
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ],
+                  "additionalProperties": false
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 0,
+                  "maxItems": 5
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "new",
+                    "active",
+                    "closed"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "age",
+                "address",
+                "tags",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "OPENAI-JSONSCHEMA-STRICT-FALSE-01": {
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": false,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "OPENAI-MODE-SWITCH-01": {
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_object"
+        }
+      }
+    },
+    "OPENAI-RESPONSE-STRUCTURED-TEXT-01": {
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "OPENAI-RESPONSE-TOOL-ARGS-01": {
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "answer",
+              "description": "Return the answer as JSON.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "additionalProperties": false
+              },
+              "strict": true
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "function",
+          "function": {
+            "name": "answer"
+          }
+        }
+      },
+      "notes": "T004 verifies the exact tools/tool_choice wire shape against openai 7.69.0."
+    },
+    "OPENAI-RESPONSE-JSON-OBJECT-01": {
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_object"
+        }
+      }
+    },
+    "OPENAI-BOUNDARY-REFUSAL-01": {
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "OPENAI-BOUNDARY-INCOMPLETE-01": {
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "OPENAI-BOUNDARY-PROVIDER-ERROR-01": {
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "content-type": "application/json",
+        "accept": "application/json"
+      },
+      "body": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with JSON."
+          }
+        ],
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

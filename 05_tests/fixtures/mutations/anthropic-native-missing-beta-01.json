@@ -1,0 +1,196 @@
+{
+  "schema_version": "provider-contract.mutation/v1",
+  "mutation_id": "ANTHROPIC-NATIVE-MISSING-BETA-01",
+  "adapter_id": "vercel-ai-anthropic",
+  "base_fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+  "mutation": "native-mode-missing-beta-header",
+  "description": "Vercel: native mode without the structured-outputs beta header. Version-dependent (ADR-002/ADR-007): the pinned @ai-sdk/anthropic 4.0.114 never sends anthropic-beta on the native path, so the fault is built synthetically from the clean capture plus the header the book presumes, judged against a contract override that requires it.",
+  "basis": "synthetic",
+  "transform": {
+    "op": "delete-header",
+    "path": "anthropic-beta",
+    "note": "mutant observation is the clean capture (no beta header); the pre-mutation observation adds it"
+  },
+  "expected_finding_code": "BETA_HEADER_MISSING",
+  "observation": {
+    "adapterId": "vercel-ai-anthropic",
+    "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+    "method": "POST",
+    "path": "/v1/messages",
+    "headers": {
+      "content-type": "application/json",
+      "anthropic-version": "2023-06-01"
+    },
+    "requestBody": {
+      "model": "claude-sonnet-4-5-20250929",
+      "max_tokens": 64000,
+      "output_config": {
+        "format": {
+          "type": "json_schema",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer with JSON."
+            }
+          ]
+        }
+      ]
+    },
+    "responseStatus": 200,
+    "responseBody": {
+      "id": "msg_synth_01",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-sonnet-4-5-20250929",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"answer\":\"yes\"}"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 10,
+        "output_tokens": 5
+      }
+    },
+    "normalizedResult": {
+      "output": {
+        "answer": "yes"
+      },
+      "text": "{\"answer\":\"yes\"}",
+      "finishReason": "stop",
+      "toolCalls": null
+    }
+  },
+  "contract_override": {
+    "method": "POST",
+    "path": "/v1/messages",
+    "headers": {
+      "content-type": "application/json",
+      "anthropic-version": "2023-06-01",
+      "anthropic-beta": "structured-outputs-2025-11-13"
+    },
+    "absentHeaders": [],
+    "body": {
+      "model": "claude-sonnet-4-5-20250929",
+      "max_tokens": 64000,
+      "output_config": {
+        "format": {
+          "type": "json_schema",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "answer"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer with JSON."
+            }
+          ]
+        }
+      ]
+    },
+    "notes": "max_tokens 64000 is the pinned SDK default observed in S0."
+  },
+  "contract_override_reason": "ADR-002/ADR-007: the pinned @ai-sdk/anthropic 4.0.114 never sends anthropic-beta on the native path, so no real-capture transform can exhibit the fault. The override requires the beta header the book presumes; the pre-mutation observation passes it and the mutant (header removed) fails with BETA_HEADER_MISSING. The frozen golden is untouched.",
+  "pre_mutation_observation": {
+    "adapterId": "vercel-ai-anthropic",
+    "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+    "method": "POST",
+    "path": "/v1/messages",
+    "headers": {
+      "content-type": "application/json",
+      "anthropic-version": "2023-06-01",
+      "anthropic-beta": "structured-outputs-2025-11-13"
+    },
+    "requestBody": {
+      "model": "claude-sonnet-4-5-20250929",
+      "max_tokens": 64000,
+      "output_config": {
+        "format": {
+          "type": "json_schema",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer with JSON."
+            }
+          ]
+        }
+      ]
+    },
+    "responseStatus": 200,
+    "responseBody": {
+      "id": "msg_synth_01",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-sonnet-4-5-20250929",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"answer\":\"yes\"}"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 10,
+        "output_tokens": 5
+      }
+    },
+    "normalizedResult": {
+      "output": {
+        "answer": "yes"
+      },
+      "text": "{\"answer\":\"yes\"}",
+      "finishReason": "stop",
+      "toolCalls": null
+    }
+  }
+}

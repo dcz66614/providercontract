@@ -1,0 +1,6 @@
+
+> provider-contract@0.1.0 lint
+> node scripts/lint.mjs
+
+[lint] scanned 63 first-party files (4 Python)
+[lint] PASS — no violations

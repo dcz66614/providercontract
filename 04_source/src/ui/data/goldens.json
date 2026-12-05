@@ -1,0 +1,1597 @@
+{
+ "litellm-zai": {
+  "contracts": {
+   "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "glm-5.3",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "notes": "Request side is the normal json_schema request; the EXPLICIT_UNSUPPORTED resolution is carried by the synthetic 400 response.",
+    "path": "/chat/completions"
+   },
+   "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "glm-5.3",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/chat/completions"
+   },
+   "LITELLM-ZAI-BOUNDARY-REFUSAL-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "glm-5.3",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/chat/completions"
+   },
+   "LITELLM-ZAI-JSONSCHEMA-BASIC-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "glm-5.3",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "notes": "Primary wire shape for the CONDITIONAL capability (ADR-001): response_format forwarded intact. T006 records which allowed resolution the pinned litellm actually produces.",
+    "path": "/chat/completions"
+   },
+   "LITELLM-ZAI-JSONSCHEMA-NESTED-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "glm-5.3",
+     "response_format": {
+      "json_schema": {
+       "name": "contact_summary",
+       "schema": {
+        "additionalProperties": false,
+        "description": "Synthetic nested contact summary used only for wire-contract checks.",
+        "properties": {
+         "address": {
+          "additionalProperties": false,
+          "properties": {
+           "city": {
+            "type": "string"
+           },
+           "postcode": {
+            "maxLength": 10,
+            "minLength": 3,
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ],
+          "type": "object"
+         },
+         "age": {
+          "maximum": 150,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+         },
+         "status": {
+          "enum": [
+           "new",
+           "active",
+           "closed"
+          ],
+          "type": "string"
+         },
+         "tags": {
+          "items": {
+           "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 0,
+          "type": "array"
+         }
+        },
+        "required": [
+         "name",
+         "age",
+         "address",
+         "tags",
+         "status"
+        ],
+        "title": "ContactSummary",
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/chat/completions"
+   },
+   "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "glm-5.3",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/chat/completions"
+   },
+   "LITELLM-ZAI-MODE-SWITCH-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "glm-5.3",
+     "response_format": {
+      "type": "json_object"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/chat/completions"
+   },
+   "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "glm-5.3",
+     "response_format": {
+      "type": "json_object"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/chat/completions"
+   },
+   "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "glm-5.3",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/chat/completions"
+   },
+   "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "glm-5.3",
+     "tool_choice": {
+      "function": {
+       "name": "answer"
+      },
+      "type": "function"
+     },
+     "tools": [
+      {
+       "function": {
+        "description": "Return the answer as JSON.",
+        "name": "answer",
+        "parameters": {
+         "additionalProperties": false,
+         "properties": {
+          "answer": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "answer"
+         ],
+         "type": "object"
+        }
+       },
+       "type": "function"
+      }
+     ]
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "notes": "T006 verifies the exact tools/tool_choice wire shape against litellm 1.112.1.",
+    "path": "/chat/completions"
+   }
+  },
+  "model_profile": "zai/glm-5.3",
+  "sdk": {
+   "name": "litellm",
+   "version": "1.112.1"
+  },
+  "syntheticResponses": {
+   "LITELLM-ZAI-EXPLICIT-UNSUPPORTED-400-01": {
+    "body": {
+     "error": {
+      "code": "unsupported_response_format",
+      "message": "response_format of type json_schema is not supported for this model (synthetic).",
+      "type": "invalid_request_error"
+     }
+    },
+    "status": 400
+   },
+   "LITELLM-ZAI-INCOMPLETE-01": {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "length",
+       "index": 0,
+       "message": {
+        "content": "{\"answer\":\"ye",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 1700000000,
+     "id": "chatcmpl-synth-01",
+     "model": "glm-5.3",
+     "object": "chat.completion",
+     "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 10,
+      "total_tokens": 15
+     }
+    },
+    "status": 200
+   },
+   "LITELLM-ZAI-JSON-OBJECT-01": {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"answer\":\"yes\"}",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 1700000000,
+     "id": "chatcmpl-synth-01",
+     "model": "glm-5.3",
+     "object": "chat.completion",
+     "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 10,
+      "total_tokens": 15
+     }
+    },
+    "status": 200
+   },
+   "LITELLM-ZAI-REFUSAL-01": {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": null,
+        "refusal": "I can't help with that.",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 1700000000,
+     "id": "chatcmpl-synth-01",
+     "model": "glm-5.3",
+     "object": "chat.completion",
+     "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 10,
+      "total_tokens": 15
+     }
+    },
+    "status": 200
+   },
+   "LITELLM-ZAI-STRUCTURED-TEXT-01": {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"answer\":\"yes\"}",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 1700000000,
+     "id": "chatcmpl-synth-01",
+     "model": "glm-5.3",
+     "object": "chat.completion",
+     "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 10,
+      "total_tokens": 15
+     }
+    },
+    "status": 200
+   },
+   "LITELLM-ZAI-TOOL-ARGS-01": {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "tool_calls",
+       "index": 0,
+       "message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "function": {
+           "arguments": "{\"answer\":\"yes\"}",
+           "name": "answer"
+          },
+          "id": "call_synth_01",
+          "type": "function"
+         }
+        ]
+       }
+      }
+     ],
+     "created": 1700000000,
+     "id": "chatcmpl-synth-01",
+     "model": "glm-5.3",
+     "object": "chat.completion",
+     "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 10,
+      "total_tokens": 15
+     }
+    },
+    "status": 200
+   }
+  }
+ },
+ "openai-node": {
+  "contracts": {
+   "OPENAI-BOUNDARY-INCOMPLETE-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/chat/completions"
+   },
+   "OPENAI-BOUNDARY-PROVIDER-ERROR-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/chat/completions"
+   },
+   "OPENAI-BOUNDARY-REFUSAL-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/chat/completions"
+   },
+   "OPENAI-JSONSCHEMA-BASIC-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/chat/completions"
+   },
+   "OPENAI-JSONSCHEMA-NESTED-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini",
+     "response_format": {
+      "json_schema": {
+       "name": "contact_summary",
+       "schema": {
+        "additionalProperties": false,
+        "description": "Synthetic nested contact summary used only for wire-contract checks.",
+        "properties": {
+         "address": {
+          "additionalProperties": false,
+          "properties": {
+           "city": {
+            "type": "string"
+           },
+           "postcode": {
+            "maxLength": 10,
+            "minLength": 3,
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ],
+          "type": "object"
+         },
+         "age": {
+          "maximum": 150,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+         },
+         "status": {
+          "enum": [
+           "new",
+           "active",
+           "closed"
+          ],
+          "type": "string"
+         },
+         "tags": {
+          "items": {
+           "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 0,
+          "type": "array"
+         }
+        },
+        "required": [
+         "name",
+         "age",
+         "address",
+         "tags",
+         "status"
+        ],
+        "title": "ContactSummary",
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/chat/completions"
+   },
+   "OPENAI-JSONSCHEMA-STRICT-FALSE-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/chat/completions"
+   },
+   "OPENAI-MODE-SWITCH-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini",
+     "response_format": {
+      "type": "json_object"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/chat/completions"
+   },
+   "OPENAI-RESPONSE-JSON-OBJECT-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini",
+     "response_format": {
+      "type": "json_object"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/chat/completions"
+   },
+   "OPENAI-RESPONSE-STRUCTURED-TEXT-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini",
+     "response_format": {
+      "json_schema": {
+       "name": "answer",
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "strict": true
+      },
+      "type": "json_schema"
+     }
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/chat/completions"
+   },
+   "OPENAI-RESPONSE-TOOL-ARGS-01": {
+    "body": {
+     "messages": [
+      {
+       "content": "Answer with JSON.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini",
+     "tool_choice": {
+      "function": {
+       "name": "answer"
+      },
+      "type": "function"
+     },
+     "tools": [
+      {
+       "function": {
+        "description": "Return the answer as JSON.",
+        "name": "answer",
+        "parameters": {
+         "additionalProperties": false,
+         "properties": {
+          "answer": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "answer"
+         ],
+         "type": "object"
+        },
+        "strict": true
+       },
+       "type": "function"
+      }
+     ]
+    },
+    "headers": {
+     "accept": "application/json",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "notes": "T004 verifies the exact tools/tool_choice wire shape against openai 7.69.0.",
+    "path": "/v1/chat/completions"
+   }
+  },
+  "model_profile": "gpt-4o-mini",
+  "sdk": {
+   "name": "openai",
+   "version": "7.69.0"
+  },
+  "syntheticResponses": {
+   "OPENAI-INCOMPLETE-01": {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "length",
+       "index": 0,
+       "message": {
+        "content": "{\"answer\":\"ye",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 1700000000,
+     "id": "chatcmpl-synth-01",
+     "model": "gpt-4o-mini",
+     "object": "chat.completion",
+     "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 10,
+      "total_tokens": 15
+     }
+    },
+    "status": 200
+   },
+   "OPENAI-JSON-OBJECT-01": {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"answer\":\"yes\"}",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 1700000000,
+     "id": "chatcmpl-synth-01",
+     "model": "gpt-4o-mini",
+     "object": "chat.completion",
+     "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 10,
+      "total_tokens": 15
+     }
+    },
+    "status": 200
+   },
+   "OPENAI-PROVIDER-ERROR-500-01": {
+    "body": {
+     "error": {
+      "code": "internal_error",
+      "message": "Internal server error (synthetic).",
+      "type": "server_error"
+     }
+    },
+    "status": 500
+   },
+   "OPENAI-REFUSAL-01": {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": null,
+        "refusal": "I can't help with that.",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 1700000000,
+     "id": "chatcmpl-synth-01",
+     "model": "gpt-4o-mini",
+     "object": "chat.completion",
+     "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 10,
+      "total_tokens": 15
+     }
+    },
+    "status": 200
+   },
+   "OPENAI-STRUCTURED-TEXT-01": {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"answer\":\"yes\"}",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 1700000000,
+     "id": "chatcmpl-synth-01",
+     "model": "gpt-4o-mini",
+     "object": "chat.completion",
+     "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 10,
+      "total_tokens": 15
+     }
+    },
+    "status": 200
+   },
+   "OPENAI-TOOL-ARGS-01": {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "tool_calls",
+       "index": 0,
+       "message": {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "function": {
+           "arguments": "{\"answer\":\"yes\"}",
+           "name": "answer"
+          },
+          "id": "call_synth_01",
+          "type": "function"
+         }
+        ]
+       }
+      }
+     ],
+     "created": 1700000000,
+     "id": "chatcmpl-synth-01",
+     "model": "gpt-4o-mini",
+     "object": "chat.completion",
+     "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 10,
+      "total_tokens": 15
+     }
+    },
+    "status": 200
+   }
+  }
+ },
+ "vercel-ai-anthropic": {
+  "contracts": {
+   "ANTHROPIC-BOUNDARY-INCOMPLETE-01": {
+    "absentHeaders": [
+     "anthropic-beta"
+    ],
+    "body": {
+     "max_tokens": 64000,
+     "messages": [
+      {
+       "content": [
+        {
+         "text": "Answer with JSON.",
+         "type": "text"
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "claude-sonnet-4-5-20250929",
+     "output_config": {
+      "format": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "type": "json_schema"
+      }
+     }
+    },
+    "headers": {
+     "anthropic-version": "2023-06-01",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/messages"
+   },
+   "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01": {
+    "absentHeaders": [
+     "anthropic-beta"
+    ],
+    "body": {
+     "max_tokens": 64000,
+     "messages": [
+      {
+       "content": [
+        {
+         "text": "Answer with JSON.",
+         "type": "text"
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "claude-sonnet-4-5-20250929",
+     "output_config": {
+      "format": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "type": "json_schema"
+      }
+     }
+    },
+    "headers": {
+     "anthropic-version": "2023-06-01",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/messages"
+   },
+   "ANTHROPIC-BOUNDARY-REFUSAL-01": {
+    "absentHeaders": [
+     "anthropic-beta"
+    ],
+    "body": {
+     "max_tokens": 64000,
+     "messages": [
+      {
+       "content": [
+        {
+         "text": "Answer with JSON.",
+         "type": "text"
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "claude-sonnet-4-5-20250929",
+     "output_config": {
+      "format": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "type": "json_schema"
+      }
+     }
+    },
+    "headers": {
+     "anthropic-version": "2023-06-01",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/messages"
+   },
+   "ANTHROPIC-JSONSCHEMA-BASIC-01": {
+    "absentHeaders": [
+     "anthropic-beta"
+    ],
+    "body": {
+     "max_tokens": 64000,
+     "messages": [
+      {
+       "content": [
+        {
+         "text": "Answer with JSON.",
+         "type": "text"
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "claude-sonnet-4-5-20250929",
+     "output_config": {
+      "format": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "type": "json_schema"
+      }
+     }
+    },
+    "headers": {
+     "anthropic-version": "2023-06-01",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "notes": "max_tokens 64000 is the pinned SDK default observed in S0.",
+    "path": "/v1/messages"
+   },
+   "ANTHROPIC-JSONSCHEMA-NESTED-01": {
+    "absentHeaders": [
+     "anthropic-beta"
+    ],
+    "body": {
+     "max_tokens": 64000,
+     "messages": [
+      {
+       "content": [
+        {
+         "text": "Answer with JSON.",
+         "type": "text"
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "claude-sonnet-4-5-20250929",
+     "output_config": {
+      "format": {
+       "schema": {
+        "additionalProperties": false,
+        "description": "Synthetic nested contact summary used only for wire-contract checks.",
+        "properties": {
+         "address": {
+          "additionalProperties": false,
+          "properties": {
+           "city": {
+            "type": "string"
+           },
+           "postcode": {
+            "description": "min length: 3; max length: 10.",
+            "type": "string"
+           }
+          },
+          "required": [
+           "city"
+          ],
+          "type": "object"
+         },
+         "age": {
+          "description": "minimum: 0; maximum: 150.",
+          "type": "integer"
+         },
+         "name": {
+          "description": "min length: 1; max length: 80.",
+          "type": "string"
+         },
+         "status": {
+          "enum": [
+           "new",
+           "active",
+           "closed"
+          ],
+          "type": "string"
+         },
+         "tags": {
+          "description": "min items: 0; max items: 5.",
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "name",
+         "age",
+         "address",
+         "tags",
+         "status"
+        ],
+        "title": "ContactSummary",
+        "type": "object"
+       },
+       "type": "json_schema"
+      }
+     }
+    },
+    "headers": {
+     "anthropic-version": "2023-06-01",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "notes": "ADR-006: @ai-sdk/anthropic 4.0.114 sanitizeJsonSchema folds constraint keywords (minLength/maxLength/minimum/maximum/minItems/maxItems) into synthetic description strings and drops the keywords from the wire schema; the D6 verbatim-schema prediction is falsified for this fixture. Intent schema unchanged.",
+    "path": "/v1/messages"
+   },
+   "ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01": {
+    "absentHeaders": [
+     "anthropic-beta"
+    ],
+    "body": {
+     "max_tokens": 64000,
+     "messages": [
+      {
+       "content": [
+        {
+         "text": "Answer with JSON.",
+         "type": "text"
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "claude-sonnet-4-5-20250929",
+     "output_config": {
+      "format": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "type": "json_schema"
+      }
+     }
+    },
+    "headers": {
+     "anthropic-version": "2023-06-01",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "notes": "Anthropic native output_config carries no strict wire field; strict:false is satisfiable with no strictness expressed. strict:true for this adapter is an open T005 question (see decisions.md D5) and is not asserted here.",
+    "path": "/v1/messages"
+   },
+   "ANTHROPIC-JSONTOOL-HEADER-NEG-01": {
+    "absentHeaders": [
+     "anthropic-beta"
+    ],
+    "body": {
+     "max_tokens": 64000,
+     "messages": [
+      {
+       "content": [
+        {
+         "text": "Answer with JSON.",
+         "type": "text"
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "claude-sonnet-4-5-20250929",
+     "tool_choice": {
+      "disable_parallel_tool_use": true,
+      "type": "any"
+     },
+     "tools": [
+      {
+       "description": "Respond with a JSON object.",
+       "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "name": "json"
+      }
+     ]
+    },
+    "headers": {
+     "anthropic-version": "2023-06-01",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "notes": "PROJECT_BOOK.md \u00a77.2 example fixture. ADR-005: the pinned SDK's jsonTool path uses its own fixed tool named \"json\" (description \"Respond with a JSON object.\") forced via tool_choice {type: \"any\", disable_parallel_tool_use: true}; the D6 prediction (tool \"answer\" / tool_choice {type: \"tool\", name: \"answer\"}) is falsified for @ai-sdk/anthropic 4.0.114. The beta-header rule (no anthropic-beta on jsonTool) still holds and is the point of this fixture.",
+    "path": "/v1/messages"
+   },
+   "ANTHROPIC-MODE-SWITCH-01": null,
+   "ANTHROPIC-RESPONSE-JSON-OBJECT-01": null,
+   "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01": {
+    "absentHeaders": [
+     "anthropic-beta"
+    ],
+    "body": {
+     "max_tokens": 64000,
+     "messages": [
+      {
+       "content": [
+        {
+         "text": "Answer with JSON.",
+         "type": "text"
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "claude-sonnet-4-5-20250929",
+     "output_config": {
+      "format": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "answer": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "answer"
+        ],
+        "type": "object"
+       },
+       "type": "json_schema"
+      }
+     }
+    },
+    "headers": {
+     "anthropic-version": "2023-06-01",
+     "content-type": "application/json"
+    },
+    "method": "POST",
+    "path": "/v1/messages"
+   }
+  },
+  "model_profile": "claude-sonnet-4-5-20250929",
+  "sdk": {
+   "name": "@ai-sdk/anthropic",
+   "version": "4.0.114"
+  },
+  "syntheticResponses": {
+   "ANTHROPIC-INCOMPLETE-01": {
+    "body": {
+     "content": [
+      {
+       "text": "{\"answer\":\"ye",
+       "type": "text"
+      }
+     ],
+     "id": "msg_synth_01",
+     "model": "claude-sonnet-4-5-20250929",
+     "role": "assistant",
+     "stop_reason": "max_tokens",
+     "type": "message",
+     "usage": {
+      "input_tokens": 10,
+      "output_tokens": 5
+     }
+    },
+    "status": 200
+   },
+   "ANTHROPIC-JSON-OBJECT-01": {
+    "body": {
+     "content": [
+      {
+       "text": "{\"answer\":\"yes\"}",
+       "type": "text"
+      }
+     ],
+     "id": "msg_synth_01",
+     "model": "claude-sonnet-4-5-20250929",
+     "role": "assistant",
+     "stop_reason": "end_turn",
+     "type": "message",
+     "usage": {
+      "input_tokens": 10,
+      "output_tokens": 5
+     }
+    },
+    "status": 200
+   },
+   "ANTHROPIC-PROVIDER-ERROR-429-01": {
+    "body": {
+     "error": {
+      "message": "Rate limit exceeded (synthetic).",
+      "type": "rate_limit_error"
+     },
+     "type": "error"
+    },
+    "status": 429
+   },
+   "ANTHROPIC-REFUSAL-01": {
+    "body": {
+     "content": [
+      {
+       "text": "I can't help with that.",
+       "type": "text"
+      }
+     ],
+     "id": "msg_synth_01",
+     "model": "claude-sonnet-4-5-20250929",
+     "role": "assistant",
+     "stop_reason": "refusal",
+     "type": "message",
+     "usage": {
+      "input_tokens": 10,
+      "output_tokens": 5
+     }
+    },
+    "status": 200
+   },
+   "ANTHROPIC-STRUCTURED-TEXT-01": {
+    "body": {
+     "content": [
+      {
+       "text": "{\"answer\":\"yes\"}",
+       "type": "text"
+      }
+     ],
+     "id": "msg_synth_01",
+     "model": "claude-sonnet-4-5-20250929",
+     "role": "assistant",
+     "stop_reason": "end_turn",
+     "type": "message",
+     "usage": {
+      "input_tokens": 10,
+      "output_tokens": 5
+     }
+    },
+    "status": 200
+   },
+   "ANTHROPIC-TOOL-RESPONSE-01": {
+    "body": {
+     "content": [
+      {
+       "id": "toolu_synth_01",
+       "input": {
+        "answer": "yes"
+       },
+       "name": "json",
+       "type": "tool_use"
+      }
+     ],
+     "id": "msg_synth_01",
+     "model": "claude-sonnet-4-5-20250929",
+     "role": "assistant",
+     "stop_reason": "tool_use",
+     "type": "message",
+     "usage": {
+      "input_tokens": 10,
+      "output_tokens": 5
+     }
+    },
+    "status": 200
+   }
+  }
+ }
+}

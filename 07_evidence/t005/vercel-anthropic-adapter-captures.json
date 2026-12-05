@@ -1,0 +1,694 @@
+{
+  "schema_version": "provider-contract.t005-captures/v1",
+  "adapter_id": "vercel-ai-anthropic",
+  "sdk": {
+    "name": "@ai-sdk/anthropic",
+    "version": "4.0.114",
+    "ai": "7.1.0"
+  },
+  "model_profile": "claude-sonnet-4-5-20250929",
+  "verdicts": [
+    {
+      "fixture_id": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+      "mode": "json_schema",
+      "response_class": "INCOMPLETE",
+      "expected_verdict": "PASS",
+      "verdict": "PASS",
+      "assertion_failures": [],
+      "golden_match": true,
+      "response_check": null,
+      "wire": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer\":\"ye"
+            }
+          ],
+          "stop_reason": "max_tokens",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedError": {
+          "category": "INCOMPLETE",
+          "messageClass": "AI_NoObjectGeneratedError"
+        }
+      }
+    },
+    {
+      "fixture_id": "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
+      "mode": "json_schema",
+      "response_class": "PROVIDER_ERROR",
+      "expected_verdict": "PASS",
+      "verdict": "PASS",
+      "assertion_failures": [],
+      "golden_match": true,
+      "response_check": null,
+      "wire": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 429,
+        "responseBody": {
+          "type": "error",
+          "error": {
+            "type": "rate_limit_error",
+            "message": "Rate limit exceeded (synthetic)."
+          }
+        },
+        "normalizedError": {
+          "category": "PROVIDER_ERROR",
+          "code": "429",
+          "messageClass": "AI_APICallError"
+        }
+      }
+    },
+    {
+      "fixture_id": "ANTHROPIC-BOUNDARY-REFUSAL-01",
+      "mode": "json_schema",
+      "response_class": "REFUSAL",
+      "expected_verdict": "PASS",
+      "verdict": "PASS",
+      "assertion_failures": [],
+      "golden_match": true,
+      "response_check": null,
+      "wire": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-BOUNDARY-REFUSAL-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't help with that."
+            }
+          ],
+          "stop_reason": "refusal",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedError": {
+          "category": "REFUSAL",
+          "messageClass": "AI_NoObjectGeneratedError"
+        }
+      }
+    },
+    {
+      "fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+      "mode": "json_schema",
+      "response_class": "STRUCTURED_TEXT",
+      "expected_verdict": "PASS",
+      "verdict": "PASS",
+      "assertion_failures": [],
+      "golden_match": true,
+      "response_check": null,
+      "wire": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer\":\"yes\"}"
+            }
+          ],
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      }
+    },
+    {
+      "fixture_id": "ANTHROPIC-JSONSCHEMA-NESTED-01",
+      "mode": "json_schema",
+      "response_class": "STRUCTURED_TEXT",
+      "expected_verdict": "PASS",
+      "verdict": "PASS",
+      "assertion_failures": [],
+      "golden_match": true,
+      "response_check": null,
+      "wire": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-JSONSCHEMA-NESTED-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "title": "ContactSummary",
+                "description": "Synthetic nested contact summary used only for wire-contract checks.",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "min length: 1; max length: 80."
+                  },
+                  "age": {
+                    "type": "integer",
+                    "description": "minimum: 0; maximum: 150."
+                  },
+                  "address": {
+                    "type": "object",
+                    "properties": {
+                      "city": {
+                        "type": "string"
+                      },
+                      "postcode": {
+                        "type": "string",
+                        "description": "min length: 3; max length: 10."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "city"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "min items: 0; max items: 5."
+                  },
+                  "status": {
+                    "enum": [
+                      "new",
+                      "active",
+                      "closed"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "age",
+                  "address",
+                  "tags",
+                  "status"
+                ]
+              }
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer\":\"yes\"}"
+            }
+          ],
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      }
+    },
+    {
+      "fixture_id": "ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01",
+      "mode": "json_schema",
+      "response_class": "STRUCTURED_TEXT",
+      "expected_verdict": "PASS",
+      "verdict": "PASS",
+      "assertion_failures": [],
+      "golden_match": true,
+      "response_check": null,
+      "wire": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer\":\"yes\"}"
+            }
+          ],
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      }
+    },
+    {
+      "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+      "mode": "json_tool",
+      "response_class": "TOOL_ARGUMENTS",
+      "expected_verdict": "PASS",
+      "verdict": "PASS",
+      "assertion_failures": [],
+      "golden_match": true,
+      "response_check": null,
+      "wire": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "name": "json",
+              "description": "Respond with a JSON object.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "any",
+            "disable_parallel_tool_use": true
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_synth_01",
+              "name": "json",
+              "input": {
+                "answer": "yes"
+              }
+            }
+          ],
+          "stop_reason": "tool_use",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": [
+            {
+              "id": "toolu_synth_01",
+              "name": "json",
+              "arguments": "{\"answer\":\"yes\"}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fixture_id": "ANTHROPIC-MODE-SWITCH-01",
+      "mode": "json_object",
+      "response_class": "JSON_OBJECT_TEXT",
+      "expected_verdict": "NOT_APPLICABLE",
+      "verdict": "NOT_APPLICABLE",
+      "assertion_failures": [],
+      "golden_match": null,
+      "response_check": null,
+      "wire": null
+    },
+    {
+      "fixture_id": "ANTHROPIC-RESPONSE-JSON-OBJECT-01",
+      "mode": "json_object",
+      "response_class": "JSON_OBJECT_TEXT",
+      "expected_verdict": "NOT_APPLICABLE",
+      "verdict": "NOT_APPLICABLE",
+      "assertion_failures": [],
+      "golden_match": null,
+      "response_check": null,
+      "wire": null
+    },
+    {
+      "fixture_id": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
+      "mode": "json_schema",
+      "response_class": "STRUCTURED_TEXT",
+      "expected_verdict": "PASS",
+      "verdict": "PASS",
+      "assertion_failures": [],
+      "golden_match": true,
+      "response_check": null,
+      "wire": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer\":\"yes\"}"
+            }
+          ],
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      }
+    }
+  ]
+}

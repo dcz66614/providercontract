@@ -1,0 +1,16 @@
+{
+  "schema_version": "provider-contract.fixture/v1",
+  "fixture_id": "ANTHROPIC-RESPONSE-JSON-OBJECT-01",
+  "adapter_id": "vercel-ai-anthropic",
+  "mode": "json_object",
+  "model_profile": "claude-sonnet-4-5-20250929",
+  "intent": {},
+  "expected": {
+    "capability": "NOT_APPLICABLE",
+    "reason": "The pinned AI SDK (ai 7.1.0 + @ai-sdk/anthropic 4.0.114) exposes no json_object-only output mode for Anthropic: generateText output is either a structured object (native json_schema) or jsonTool. There is no wire request to assert, so this combination is NOT_APPLICABLE, declared explicitly rather than silently dropped.",
+    "requestAssertions": [],
+    "responseClass": "JSON_OBJECT_TEXT",
+    "expectedVerdict": "NOT_APPLICABLE"
+  },
+  "syntheticResponseId": "ANTHROPIC-JSON-OBJECT-01"
+}

@@ -1,0 +1,6 @@
+fake-key distinct values collected: 1
+files scanned: 69
+fake-key literal hits in artifacts/logs/reports: 1
+real-key-prefix hits: 0
+HIT /home/hatch/workspace/projects/P040-providercontract/07_evidence/t006/T006_REPORT.md: fakeKeyHits=1 realKeyHits=0
+privacy-scan verdict: FAIL

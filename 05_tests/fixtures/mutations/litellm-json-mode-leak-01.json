@@ -1,0 +1,66 @@
+{
+  "schema_version": "provider-contract.mutation/v1",
+  "mutation_id": "LITELLM-JSON-MODE-LEAK-01",
+  "adapter_id": "litellm-zai",
+  "base_fixture_id": "LITELLM-ZAI-MODE-SWITCH-01",
+  "mutation": "json-mode-leaking-as-unsupported-sdk-param",
+  "description": "LiteLLM: the SDK-internal json_mode flag leaked onto the wire request as an unsupported provider parameter.",
+  "basis": "capture-transform",
+  "transform": {
+    "op": "set-path",
+    "path": "$.requestBody.json_mode",
+    "value": true
+  },
+  "expected_finding_code": "UNSUPPORTED_PARAM_LEAKED",
+  "observation": {
+    "adapterId": "litellm-zai",
+    "fixtureId": "LITELLM-ZAI-MODE-SWITCH-01",
+    "method": "POST",
+    "path": "/chat/completions",
+    "headers": {
+      "accept": "application/json",
+      "content-type": "application/json"
+    },
+    "requestBody": {
+      "model": "glm-5.3",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Answer with JSON."
+        }
+      ],
+      "response_format": {
+        "type": "json_object"
+      },
+      "json_mode": true
+    },
+    "responseStatus": 200,
+    "responseBody": {
+      "id": "chatcmpl-synth-01",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "glm-5.3",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"answer\":\"yes\"}"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15
+      }
+    },
+    "normalizedResult": {
+      "content": "{\"answer\":\"yes\"}",
+      "refusal": null,
+      "finishReason": "stop",
+      "toolCalls": null
+    }
+  }
+}

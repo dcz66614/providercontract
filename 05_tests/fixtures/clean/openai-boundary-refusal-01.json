@@ -1,0 +1,75 @@
+{
+  "schema_version": "provider-contract.fixture/v1",
+  "fixture_id": "OPENAI-BOUNDARY-REFUSAL-01",
+  "adapter_id": "openai-node",
+  "mode": "json_schema",
+  "model_profile": "gpt-4o-mini",
+  "intent": {
+    "schemaName": "answer",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "answer"
+      ],
+      "additionalProperties": false
+    },
+    "strict": true
+  },
+  "expected": {
+    "capability": "NATIVE",
+    "requestAssertions": [
+      {
+        "kind": "method-equals",
+        "value": "POST"
+      },
+      {
+        "kind": "path-equals",
+        "value": "/v1/chat/completions"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.model",
+        "value": "gpt-4o-mini"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.type",
+        "value": "json_schema"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.json_schema.name",
+        "value": "answer"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.json_schema.strict",
+        "value": true
+      },
+      {
+        "kind": "body-path-deep-equals",
+        "path": "$.response_format.json_schema.schema",
+        "value": {
+          "type": "object",
+          "properties": {
+            "answer": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "answer"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ],
+    "responseClass": "REFUSAL",
+    "expectedVerdict": "PASS"
+  },
+  "syntheticResponseId": "OPENAI-REFUSAL-01"
+}

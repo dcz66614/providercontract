@@ -1,0 +1,25 @@
+
+> provider-contract@0.1.0 verify:determinism
+> node scripts/verify-determinism.mjs --runs 100
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.62s
+run 20/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 40/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 60/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 80/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+run 100/100: cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b
+
+100 runs, 1 distinct SHA-256 hash(es)
+verify:determinism PASS — 100/100 identical (cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b)

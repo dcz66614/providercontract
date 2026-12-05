@@ -1,0 +1,131 @@
+{
+  "task": "P040-T011",
+  "dateUtc": "2026-12-04",
+  "baseCommit": "20fad595bcce97617283f5333c90a22d74c10440",
+  "gates": {
+    "lint": {
+      "exit": 0,
+      "filesScanned": 63,
+      "violations": 0
+    },
+    "typecheck": {
+      "exit": 0
+    },
+    "test": {
+      "exit": 0,
+      "passed": 204,
+      "total": 204,
+      "files": 10,
+      "wallSec": 94,
+      "vitestDurationSec": 93.19
+    },
+    "test:contract": {
+      "exit": 0,
+      "passed": 9,
+      "total": 9,
+      "files": 3,
+      "durationSec": 1.62
+    },
+    "test:e2e": {
+      "exit": 0,
+      "passed": 12,
+      "total": 12,
+      "wallSec": 18,
+      "playwrightDurationSec": 16.4
+    },
+    "verify:offline": {
+      "exit": 0,
+      "externalRequests": 0,
+      "nonLoopbackConnects": 0,
+      "externalHostnameHits": 0,
+      "straceTotalConnects": 14,
+      "straceAddresses": [
+        "127.0.0.1"
+      ],
+      "liveRunInternalSec": 90.9,
+      "liveRunWallSec": 104.0
+    },
+    "verify:determinism": {
+      "exit": 0,
+      "runs": 100,
+      "identical": 100,
+      "hash": "cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b"
+    },
+    "build": {
+      "exit": 0,
+      "distWebJsKb": 385.62
+    }
+  },
+  "liveSuite30Fixture": {
+    "runsSec": [
+      62.6,
+      67.6,
+      64.7
+    ],
+    "medianSec": 64.7,
+    "maxSec": 67.6,
+    "p95SecNearestRank": 67.6,
+    "budgetSec": 120,
+    "withinBudget": true,
+    "runHash": "d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c",
+    "runHashMatchesBaseline": true,
+    "summary": {
+      "total": 30,
+      "pass": 28,
+      "contractViolation": 0,
+      "expectedUnsupported": 0,
+      "notApplicable": 2,
+      "harnessError": 0,
+      "inconclusive": 0
+    }
+  },
+  "mutations": {
+    "detected": 18,
+    "total": 18,
+    "cleanFalsePositives": 0,
+    "cleanTotal": 30
+  },
+  "cleanFpr": "0/30",
+  "determinismHash": "cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b",
+  "externalRequests": 0,
+  "privacyScan": {
+    "filesScanned": 69,
+    "realCredentialHits": 0,
+    "fakePlaceholderLiteralHits": 1,
+    "fakePlaceholderHitLocation": "07_evidence/t006/T006_REPORT.md:10 (pre-existing T006 report prose; fix card P040-T011-FIX-01)",
+    "scope": "07_evidence/**, 04_source/artifacts/**, 03_tasks/handoffs/P040-T011/**, 04_source/test-results/**"
+  },
+  "regressions": {
+    "verify:s0": {
+      "exit": 0,
+      "adapters": "3/3",
+      "straceConnects": 7,
+      "nonLoopback": 0,
+      "externalHostnameHits": 0
+    },
+    "pytestLitellm": {
+      "exit": 0,
+      "passed": 19,
+      "total": 19,
+      "durationSec": 97.24,
+      "note": "pytest 9.2.0 reinstalled system-wide first (reboot-fragile, per T011 brief)"
+    },
+    "verify:report": {
+      "exit": 0,
+      "verdict": "PASS"
+    },
+    "contract:compare": {
+      "exit": 0,
+      "verdict": "IDENTICAL (runHash identical to T009 before.json)"
+    }
+  },
+  "environment": {
+    "node": "v24.22.1",
+    "npm": "10.9.4",
+    "python3": "Python 3.12.3",
+    "git": "2.43.0",
+    "strace": "6.8",
+    "playwrightChromium": "159.0.8154.6 (chromium-1255 cache)",
+    "memoryFreeMbAtStart": 156
+  }
+}

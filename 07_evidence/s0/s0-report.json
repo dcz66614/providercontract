@@ -1,0 +1,268 @@
+{
+  "schemaVersion": "provider-contract.s0-report/v1",
+  "status": "S0 PASS",
+  "generatedAtUtc": "2026-12-04T07:28:43.456Z",
+  "baseCommit": "80fac7afa9353738501e8ab4fe67c4933b92dd52",
+  "adapters": [
+    {
+      "adapterId": "openai-node",
+      "sdkName": "openai",
+      "sdkVersion": "7.69.0",
+      "model": "gpt-4o-mini",
+      "capture": {
+        "sequence": 0,
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "accept": "application/json",
+          "content-type": "application/json"
+        },
+        "otherHeaderNames": [
+          "accept-encoding",
+          "accept-language",
+          "authorization",
+          "connection",
+          "content-length",
+          "host",
+          "sec-fetch-mode",
+          "user-agent",
+          "x-stainless-arch",
+          "x-stainless-lang",
+          "x-stainless-os",
+          "x-stainless-package-version",
+          "x-stainless-retry-count",
+          "x-stainless-runtime",
+          "x-stainless-runtime-version"
+        ],
+        "body": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "answer",
+              "strict": true,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-s0-synthetic",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"answer\":\"yes\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "receivedAtIso": "2026-12-04T07:28:32.012Z"
+      },
+      "parsedContent": "{\"answer\":\"yes\"}",
+      "finishReason": "stop",
+      "error": null
+    },
+    {
+      "adapterId": "vercel-ai-anthropic",
+      "sdkName": "@ai-sdk/anthropic",
+      "sdkVersion": "4.0.114",
+      "model": "claude-sonnet-4-5-20250929",
+      "capture": {
+        "sequence": 1,
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
+          "accept": "*/*"
+        },
+        "otherHeaderNames": [
+          "accept-encoding",
+          "accept-language",
+          "connection",
+          "content-length",
+          "host",
+          "sec-fetch-mode",
+          "user-agent",
+          "x-api-key"
+        ],
+        "body": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_s0_synthetic",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer\":\"yes\"}"
+            }
+          ],
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "receivedAtIso": "2026-12-04T07:28:32.055Z"
+      },
+      "parsedContent": "{\"answer\":\"yes\"}",
+      "finishReason": "stop",
+      "error": null
+    },
+    {
+      "adapterId": "litellm-zai",
+      "sdkName": "litellm",
+      "sdkVersion": "1.112.1",
+      "model": "zai/glm-5.3",
+      "capture": {
+        "sequence": 2,
+        "method": "POST",
+        "path": "/chat/completions",
+        "headers": {
+          "accept": "application/json",
+          "content-type": "application/json"
+        },
+        "otherHeaderNames": [
+          "accept-encoding",
+          "authorization",
+          "connection",
+          "content-length",
+          "host",
+          "user-agent",
+          "x-stainless-arch",
+          "x-stainless-async",
+          "x-stainless-lang",
+          "x-stainless-os",
+          "x-stainless-package-version",
+          "x-stainless-raw-response",
+          "x-stainless-read-timeout",
+          "x-stainless-retry-count",
+          "x-stainless-runtime",
+          "x-stainless-runtime-version"
+        ],
+        "body": {
+          "model": "glm-5.3",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "response_format": {
+            "type": "json_object"
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-s0-synthetic",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"answer\":\"yes\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "receivedAtIso": "2026-12-04T07:28:41.989Z"
+      },
+      "parsedContent": "{\"answer\":\"yes\"}",
+      "finishReason": "stop",
+      "error": null
+    }
+  ],
+  "networkAudit": {
+    "method": "in-process fetch log (Node adapters) + strace connect audit (wrapper, if available)",
+    "fetchLog": [
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:39265/v1/chat/completions"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:39265/v1/messages"
+      }
+    ],
+    "fetchExternalCount": 0,
+    "strace": {
+      "available": true,
+      "logPath": "/home/hatch/workspace/projects/P040-providercontract/07_evidence/s0/strace-connect.log",
+      "totalConnects": 7,
+      "nonLoopbackConnects": []
+    },
+    "externalHostnameHits": 0,
+    "externalRequests": 0
+  },
+  "notes": []
+}

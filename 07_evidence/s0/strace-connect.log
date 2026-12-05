@@ -1,0 +1,74 @@
+3813  +++ exited with 0 +++
+3821  connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 EPERM (Operation not permitted)
+3821  connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 EPERM (Operation not permitted)
+3823  +++ exited with 0 +++
+3822  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3823, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3822  +++ exited with 0 +++
+3821  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3822, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3825  +++ exited with 0 +++
+3824  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3825, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3824  +++ exited with 0 +++
+3821  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3824, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3827  +++ exited with 0 +++
+3826  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3827, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3826  +++ exited with 0 +++
+3821  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3826, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3828  +++ exited with 1 +++
+3821  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3828, si_uid=0, si_status=1, si_utime=0, si_stime=0} ---
+3830  +++ exited with 0 +++
+3829  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3830, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3829  +++ exited with 0 +++
+3821  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3829, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3832  +++ exited with 0 +++
+3833  +++ exited with 0 +++
+3831  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3832, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3831  +++ exited with 0 +++
+3821  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3831, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3821  +++ exited with 0 +++
+3806  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3821, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3806  connect(20, {sa_family=AF_INET, sin_port=htons(39265), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+3806  connect(22, {sa_family=AF_INET, sin_port=htons(39265), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+3849  +++ exited with 0 +++
+3838  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3849, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3838  connect(3, {sa_family=AF_INET, sin_port=htons(39265), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+3850  +++ exited with 0 +++
+3838  +++ exited with 0 +++
+3806  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3838, si_uid=0, si_status=0, si_utime=591 /* 5.91 s */, si_stime=81 /* 0.81 s */} ---
+3851  connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 EPERM (Operation not permitted)
+3851  connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 EPERM (Operation not permitted)
+3853  +++ exited with 0 +++
+3852  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3853, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3852  +++ exited with 0 +++
+3851  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3852, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3855  +++ exited with 0 +++
+3854  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3855, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3854  +++ exited with 0 +++
+3851  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3854, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3857  +++ exited with 0 +++
+3856  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3857, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3856  +++ exited with 0 +++
+3851  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3856, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3858  +++ exited with 1 +++
+3851  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3858, si_uid=0, si_status=1, si_utime=0, si_stime=0} ---
+3860  +++ exited with 0 +++
+3859  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3860, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3859  +++ exited with 0 +++
+3851  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3859, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3862  +++ exited with 0 +++
+3863  +++ exited with 0 +++
+3861  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3862, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3861  +++ exited with 0 +++
+3851  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3861, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3851  +++ exited with 0 +++
+3806  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3851, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
+3810  +++ exited with 0 +++
+3809  +++ exited with 0 +++
+3808  +++ exited with 0 +++
+3807  +++ exited with 0 +++
+3811  +++ exited with 0 +++
+3837  +++ exited with 0 +++
+3834  +++ exited with 0 +++
+3836  +++ exited with 0 +++
+3835  +++ exited with 0 +++
+3812  +++ exited with 0 +++
+3806  +++ exited with 0 +++

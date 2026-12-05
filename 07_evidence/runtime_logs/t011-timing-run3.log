@@ -1,0 +1,23 @@
+
+> provider-contract@0.1.0 contract:run
+> node scripts/provider-contract.mjs run --suite core --out artifacts/t011-timing-run3.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.56s
+run: live core suite (30 clean fixtures, real adapters, loopback Mock Provider)
+run: 28 PASS, 0 CONTRACT_VIOLATION, 0 EXPECTED_UNSUPPORTED, 2 NOT_APPLICABLE, 0 HARNESS_ERROR, 0 INCONCLUSIVE (total 30, 64.7s)
+run: status PASS
+run: runHash d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c
+run: JSON /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run3.json
+run: Markdown /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run3.md

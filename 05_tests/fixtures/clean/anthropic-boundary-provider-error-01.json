@@ -1,0 +1,75 @@
+{
+  "schema_version": "provider-contract.fixture/v1",
+  "fixture_id": "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
+  "adapter_id": "vercel-ai-anthropic",
+  "mode": "json_schema",
+  "model_profile": "claude-sonnet-4-5-20250929",
+  "intent": {
+    "schemaName": "answer",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "answer"
+      ],
+      "additionalProperties": false
+    },
+    "strict": true
+  },
+  "expected": {
+    "capability": "NATIVE",
+    "requestAssertions": [
+      {
+        "kind": "method-equals",
+        "value": "POST"
+      },
+      {
+        "kind": "path-equals",
+        "value": "/v1/messages"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.model",
+        "value": "claude-sonnet-4-5-20250929"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.output_config.format.type",
+        "value": "json_schema"
+      },
+      {
+        "kind": "body-path-deep-equals",
+        "path": "$.output_config.format.schema",
+        "value": {
+          "type": "object",
+          "properties": {
+            "answer": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "answer"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "kind": "header-present",
+        "path": "anthropic-version",
+        "value": "2023-06-01"
+      },
+      {
+        "kind": "header-absent",
+        "path": "anthropic-beta",
+        "note": "ADR-002: pinned @ai-sdk/anthropic 4.0.114 sends no anthropic-beta header on the native json_schema path (observed in S0)"
+      }
+    ],
+    "responseClass": "PROVIDER_ERROR",
+    "expectedVerdict": "PASS"
+  },
+  "syntheticResponseId": "ANTHROPIC-PROVIDER-ERROR-429-01"
+}

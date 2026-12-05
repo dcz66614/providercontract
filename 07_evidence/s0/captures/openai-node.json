@@ -1,0 +1,86 @@
+{
+  "adapterId": "openai-node",
+  "sdkName": "openai",
+  "sdkVersion": "7.69.0",
+  "model": "gpt-4o-mini",
+  "capture": {
+    "sequence": 0,
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "application/json",
+      "content-type": "application/json"
+    },
+    "otherHeaderNames": [
+      "accept-encoding",
+      "accept-language",
+      "authorization",
+      "connection",
+      "content-length",
+      "host",
+      "sec-fetch-mode",
+      "user-agent",
+      "x-stainless-arch",
+      "x-stainless-lang",
+      "x-stainless-os",
+      "x-stainless-package-version",
+      "x-stainless-retry-count",
+      "x-stainless-runtime",
+      "x-stainless-runtime-version"
+    ],
+    "body": {
+      "model": "gpt-4o-mini",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Answer with JSON."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "answer",
+          "strict": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "answer"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "responseStatus": 200,
+    "responseBody": {
+      "id": "chatcmpl-s0-synthetic",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-4o-mini",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"answer\":\"yes\"}"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15
+      }
+    },
+    "receivedAtIso": "2026-12-04T07:28:32.012Z"
+  },
+  "parsedContent": "{\"answer\":\"yes\"}",
+  "finishReason": "stop",
+  "error": null
+}

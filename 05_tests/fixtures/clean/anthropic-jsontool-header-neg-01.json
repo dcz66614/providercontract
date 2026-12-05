@@ -1,0 +1,94 @@
+{
+  "schema_version": "provider-contract.fixture/v1",
+  "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+  "adapter_id": "vercel-ai-anthropic",
+  "mode": "json_tool",
+  "model_profile": "claude-sonnet-4-5-20250929",
+  "intent": {
+    "schemaName": "answer",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "answer"
+      ],
+      "additionalProperties": false
+    },
+    "strict": true
+  },
+  "expected": {
+    "capability": "EMULATED_TOOL",
+    "requestAssertions": [
+      {
+        "kind": "method-equals",
+        "value": "POST"
+      },
+      {
+        "kind": "path-equals",
+        "value": "/v1/messages"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.model",
+        "value": "claude-sonnet-4-5-20250929"
+      },
+      {
+        "kind": "body-path-deep-equals",
+        "path": "$.tools",
+        "value": [
+          {
+            "name": "json",
+            "description": "Respond with a JSON object.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "note": "ADR-005: pinned SDK jsonTool uses its own fixed tool named \"json\"; D6 prediction (tool \"answer\") falsified."
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.tool_choice.type",
+        "value": "any",
+        "note": "ADR-005: pinned SDK forces the json tool via tool_choice {type: \"any\", disable_parallel_tool_use: true}."
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.tool_choice.disable_parallel_tool_use",
+        "value": true,
+        "note": "ADR-005: the SDK's jsonTool tool_choice carries no name; parallel tool use is disabled instead."
+      },
+      {
+        "kind": "body-path-absent",
+        "path": "$.output_config",
+        "note": "jsonTool fallback must not also carry native output_config"
+      },
+      {
+        "kind": "header-present",
+        "path": "anthropic-version",
+        "value": "2023-06-01"
+      },
+      {
+        "kind": "header-absent",
+        "path": "anthropic-beta",
+        "note": "PROJECT_BOOK.md §7.2 example: jsonTool must not carry the structured-outputs beta header (Vercel AI #11850 class)"
+      }
+    ],
+    "responseClass": "TOOL_ARGUMENTS",
+    "expectedVerdict": "PASS"
+  },
+  "syntheticResponseId": "ANTHROPIC-TOOL-RESPONSE-01"
+}

@@ -1,0 +1,2207 @@
+{
+  "schema_version": "provider-contract.report/v1",
+  "kind": "run",
+  "run_id": "pc-mutations-20261204-095955",
+  "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+  "suite": "mutations",
+  "status": "CONTRACT_VIOLATION",
+  "summary": {
+    "total": 18,
+    "pass": 0,
+    "contractViolation": 18,
+    "expectedUnsupported": 0,
+    "notApplicable": 0,
+    "harnessError": 0,
+    "inconclusive": 0
+  },
+  "adapters": [
+    {
+      "id": "litellm-zai",
+      "sdkName": "litellm",
+      "sdkVersion": "1.112.1"
+    },
+    {
+      "id": "vercel-ai-anthropic",
+      "sdkName": "@ai-sdk/anthropic",
+      "sdkVersion": "4.0.114"
+    },
+    {
+      "id": "openai-node",
+      "sdkName": "openai",
+      "sdkVersion": "7.69.0"
+    }
+  ],
+  "durationMs": 58,
+  "runHash": "fafd5c7b344aac37b13b6955d5fc5f49e3f78602ff405bc2dbdd631e3d06547f",
+  "results": [
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "vercel-ai-anthropic",
+        "sdk_version": "4.0.114"
+      },
+      "fixture_id": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+      "findings": [
+        {
+          "code": "INCOMPLETE_AS_SUCCESS",
+          "path": "$.response.adapterOutcome",
+          "kind": "VALUE_CHANGED",
+          "expected": "incomplete output normalized as INCOMPLETE",
+          "actual": "adapter recorded success (STRUCTURED_TEXT)",
+          "fixture_id": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+          "adapter_id": "vercel-ai-anthropic"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+        "adapterId": "vercel-ai-anthropic",
+        "mode": "json_schema",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "INCOMPLETE_AS_SUCCESS",
+            "path": "$.response.adapterOutcome",
+            "kind": "VALUE_CHANGED",
+            "expected": "incomplete output normalized as INCOMPLETE",
+            "actual": "adapter recorded success (STRUCTURED_TEXT)",
+            "fixture_id": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+            "adapter_id": "vercel-ai-anthropic"
+          }
+        ],
+        "normalizedCategory": "INCOMPLETE",
+        "adapterClaim": "STRUCTURED_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"STRUCTURED_TEXT\",\"adapterId\":\"vercel-ai-anthropic\",\"findings\":[{\"actual\":\"adapter recorded success (STRUCTURED_TEXT)\",\"adapter_id\":\"vercel-ai-anthropic\",\"code\":\"INCOMPLETE_AS_SUCCESS\",\"expected\":\"incomplete output normalized as INCOMPLETE\",\"fixture_id\":\"ANTHROPIC-BOUNDARY-INCOMPLETE-01\",\"kind\":\"VALUE_CHANGED\",\"path\":\"$.response.adapterOutcome\"}],\"fixtureId\":\"ANTHROPIC-BOUNDARY-INCOMPLETE-01\",\"mode\":\"json_schema\",\"normalizedCategory\":\"INCOMPLETE\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer\":\"ye"
+            }
+          ],
+          "stop_reason": "max_tokens",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "ANTHROPIC-INCOMPLETE-AS-SUCCESS-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "vercel-ai-anthropic",
+        "sdk_version": "4.0.114"
+      },
+      "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+      "findings": [
+        {
+          "code": "BETA_HEADER_UNEXPECTED",
+          "path": "$.headers.anthropic-beta",
+          "kind": "UNEXPECTED",
+          "expected": "absent",
+          "actual": "structured-outputs-2025-11-13",
+          "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+          "adapter_id": "vercel-ai-anthropic"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+        "adapterId": "vercel-ai-anthropic",
+        "mode": "json_tool",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "BETA_HEADER_UNEXPECTED",
+            "path": "$.headers.anthropic-beta",
+            "kind": "UNEXPECTED",
+            "expected": "absent",
+            "actual": "structured-outputs-2025-11-13",
+            "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+            "adapter_id": "vercel-ai-anthropic"
+          }
+        ],
+        "normalizedCategory": "TOOL_ARGUMENTS",
+        "adapterClaim": "TOOL_ARGUMENTS",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"TOOL_ARGUMENTS\",\"adapterId\":\"vercel-ai-anthropic\",\"findings\":[{\"actual\":\"structured-outputs-2025-11-13\",\"adapter_id\":\"vercel-ai-anthropic\",\"code\":\"BETA_HEADER_UNEXPECTED\",\"expected\":\"absent\",\"fixture_id\":\"ANTHROPIC-JSONTOOL-HEADER-NEG-01\",\"kind\":\"UNEXPECTED\",\"path\":\"$.headers.anthropic-beta\"}],\"fixtureId\":\"ANTHROPIC-JSONTOOL-HEADER-NEG-01\",\"mode\":\"json_tool\",\"normalizedCategory\":\"TOOL_ARGUMENTS\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01",
+          "anthropic-beta": "structured-outputs-2025-11-13"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "name": "json",
+              "description": "Respond with a JSON object.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "any",
+            "disable_parallel_tool_use": true
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_synth_01",
+              "name": "json",
+              "input": {
+                "answer": "yes"
+              }
+            }
+          ],
+          "stop_reason": "tool_use",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": [
+            {
+              "id": "toolu_synth_01",
+              "name": "json",
+              "arguments": "{\"answer\":\"yes\"}"
+            }
+          ]
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "ANTHROPIC-JSONTOOL-BETA-UNEXPECTED-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "vercel-ai-anthropic",
+        "sdk_version": "4.0.114"
+      },
+      "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+      "findings": [
+        {
+          "code": "TOOL_NOT_FORCED",
+          "path": "$.tool_choice.disable_parallel_tool_use",
+          "kind": "MISSING",
+          "expected": "true",
+          "actual": null,
+          "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+          "adapter_id": "vercel-ai-anthropic"
+        },
+        {
+          "code": "TOOL_NOT_FORCED",
+          "path": "$.tool_choice.type",
+          "kind": "VALUE_CHANGED",
+          "expected": "any",
+          "actual": "auto",
+          "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+          "adapter_id": "vercel-ai-anthropic"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+        "adapterId": "vercel-ai-anthropic",
+        "mode": "json_tool",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "TOOL_NOT_FORCED",
+            "path": "$.tool_choice.disable_parallel_tool_use",
+            "kind": "MISSING",
+            "expected": "true",
+            "actual": null,
+            "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+            "adapter_id": "vercel-ai-anthropic"
+          },
+          {
+            "code": "TOOL_NOT_FORCED",
+            "path": "$.tool_choice.type",
+            "kind": "VALUE_CHANGED",
+            "expected": "any",
+            "actual": "auto",
+            "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+            "adapter_id": "vercel-ai-anthropic"
+          }
+        ],
+        "normalizedCategory": "TOOL_ARGUMENTS",
+        "adapterClaim": "TOOL_ARGUMENTS",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"TOOL_ARGUMENTS\",\"adapterId\":\"vercel-ai-anthropic\",\"findings\":[{\"actual\":null,\"adapter_id\":\"vercel-ai-anthropic\",\"code\":\"TOOL_NOT_FORCED\",\"expected\":\"true\",\"fixture_id\":\"ANTHROPIC-JSONTOOL-HEADER-NEG-01\",\"kind\":\"MISSING\",\"path\":\"$.tool_choice.disable_parallel_tool_use\"},{\"actual\":\"auto\",\"adapter_id\":\"vercel-ai-anthropic\",\"code\":\"TOOL_NOT_FORCED\",\"expected\":\"any\",\"fixture_id\":\"ANTHROPIC-JSONTOOL-HEADER-NEG-01\",\"kind\":\"VALUE_CHANGED\",\"path\":\"$.tool_choice.type\"}],\"fixtureId\":\"ANTHROPIC-JSONTOOL-HEADER-NEG-01\",\"mode\":\"json_tool\",\"normalizedCategory\":\"TOOL_ARGUMENTS\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "name": "json",
+              "description": "Respond with a JSON object.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "auto"
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_synth_01",
+              "name": "json",
+              "input": {
+                "answer": "yes"
+              }
+            }
+          ],
+          "stop_reason": "tool_use",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": [
+            {
+              "id": "toolu_synth_01",
+              "name": "json",
+              "arguments": "{\"answer\":\"yes\"}"
+            }
+          ]
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "ANTHROPIC-JSONTOOL-NOT-FORCED-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "vercel-ai-anthropic",
+        "sdk_version": "4.0.114"
+      },
+      "fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+      "findings": [
+        {
+          "code": "SCHEMA_DROPPED",
+          "path": "$.output_config.format.schema",
+          "kind": "MISSING",
+          "expected": "{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}",
+          "actual": null,
+          "fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+          "adapter_id": "vercel-ai-anthropic"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+        "adapterId": "vercel-ai-anthropic",
+        "mode": "json_schema",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "SCHEMA_DROPPED",
+            "path": "$.output_config.format.schema",
+            "kind": "MISSING",
+            "expected": "{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}",
+            "actual": null,
+            "fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+            "adapter_id": "vercel-ai-anthropic"
+          }
+        ],
+        "normalizedCategory": "STRUCTURED_TEXT",
+        "adapterClaim": "STRUCTURED_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"STRUCTURED_TEXT\",\"adapterId\":\"vercel-ai-anthropic\",\"findings\":[{\"actual\":null,\"adapter_id\":\"vercel-ai-anthropic\",\"code\":\"SCHEMA_DROPPED\",\"expected\":\"{\\\"additionalProperties\\\":false,\\\"properties\\\":{\\\"answer\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"answer\\\"],\\\"type\\\":\\\"object\\\"}\",\"fixture_id\":\"ANTHROPIC-JSONSCHEMA-BASIC-01\",\"kind\":\"MISSING\",\"path\":\"$.output_config.format.schema\"}],\"fixtureId\":\"ANTHROPIC-JSONSCHEMA-BASIC-01\",\"mode\":\"json_schema\",\"normalizedCategory\":\"STRUCTURED_TEXT\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema"
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer\":\"yes\"}"
+            }
+          ],
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "ANTHROPIC-LOSE-OUTPUT-SCHEMA-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "vercel-ai-anthropic",
+        "sdk_version": "4.0.114"
+      },
+      "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+      "findings": [
+        {
+          "code": "TOOL_ARGS_INCOMPLETE",
+          "path": "$.payload[0].arguments.answer",
+          "kind": "MISSING",
+          "expected": "tool arguments matching the intent schema",
+          "actual": "required property \"answer\" is missing from the payload",
+          "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+          "adapter_id": "vercel-ai-anthropic"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+        "adapterId": "vercel-ai-anthropic",
+        "mode": "json_tool",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "TOOL_ARGS_INCOMPLETE",
+            "path": "$.payload[0].arguments.answer",
+            "kind": "MISSING",
+            "expected": "tool arguments matching the intent schema",
+            "actual": "required property \"answer\" is missing from the payload",
+            "fixture_id": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+            "adapter_id": "vercel-ai-anthropic"
+          }
+        ],
+        "normalizedCategory": "TOOL_ARGUMENTS",
+        "adapterClaim": "TOOL_ARGUMENTS",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"TOOL_ARGUMENTS\",\"adapterId\":\"vercel-ai-anthropic\",\"findings\":[{\"actual\":\"required property \\\"answer\\\" is missing from the payload\",\"adapter_id\":\"vercel-ai-anthropic\",\"code\":\"TOOL_ARGS_INCOMPLETE\",\"expected\":\"tool arguments matching the intent schema\",\"fixture_id\":\"ANTHROPIC-JSONTOOL-HEADER-NEG-01\",\"kind\":\"MISSING\",\"path\":\"$.payload[0].arguments.answer\"}],\"fixtureId\":\"ANTHROPIC-JSONTOOL-HEADER-NEG-01\",\"mode\":\"json_tool\",\"normalizedCategory\":\"TOOL_ARGUMENTS\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "name": "json",
+              "description": "Respond with a JSON object.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "any",
+            "disable_parallel_tool_use": true
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_synth_01",
+              "name": "json",
+              "input": {}
+            }
+          ],
+          "stop_reason": "tool_use",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {},
+          "text": "{}",
+          "finishReason": "stop",
+          "toolCalls": [
+            {
+              "id": "toolu_synth_01",
+              "name": "json",
+              "arguments": "{}"
+            }
+          ]
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "ANTHROPIC-LOSE-TOOL-USE-ARGS-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "vercel-ai-anthropic",
+        "sdk_version": "4.0.114"
+      },
+      "fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+      "findings": [
+        {
+          "code": "BETA_HEADER_MISSING",
+          "path": "$.headers.anthropic-beta",
+          "kind": "MISSING",
+          "expected": "structured-outputs-2025-11-13",
+          "actual": null,
+          "fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+          "adapter_id": "vercel-ai-anthropic"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+        "adapterId": "vercel-ai-anthropic",
+        "mode": "json_schema",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "BETA_HEADER_MISSING",
+            "path": "$.headers.anthropic-beta",
+            "kind": "MISSING",
+            "expected": "structured-outputs-2025-11-13",
+            "actual": null,
+            "fixture_id": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+            "adapter_id": "vercel-ai-anthropic"
+          }
+        ],
+        "normalizedCategory": "STRUCTURED_TEXT",
+        "adapterClaim": "STRUCTURED_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"STRUCTURED_TEXT\",\"adapterId\":\"vercel-ai-anthropic\",\"findings\":[{\"actual\":null,\"adapter_id\":\"vercel-ai-anthropic\",\"code\":\"BETA_HEADER_MISSING\",\"expected\":\"structured-outputs-2025-11-13\",\"fixture_id\":\"ANTHROPIC-JSONSCHEMA-BASIC-01\",\"kind\":\"MISSING\",\"path\":\"$.headers.anthropic-beta\"}],\"fixtureId\":\"ANTHROPIC-JSONSCHEMA-BASIC-01\",\"mode\":\"json_schema\",\"normalizedCategory\":\"STRUCTURED_TEXT\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "vercel-ai-anthropic",
+        "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01"
+        },
+        "requestBody": {
+          "model": "claude-sonnet-4-5-20250929",
+          "max_tokens": 64000,
+          "output_config": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Answer with JSON."
+                }
+              ]
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "msg_synth_01",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-5-20250929",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer\":\"yes\"}"
+            }
+          ],
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        },
+        "normalizedResult": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "ANTHROPIC-NATIVE-MISSING-BETA-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "litellm-zai",
+        "sdk_version": "1.112.1"
+      },
+      "fixture_id": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
+      "findings": [
+        {
+          "code": "PARAM_DROPPED",
+          "path": "$.response_format",
+          "kind": "MISSING",
+          "expected": "{\"json_schema\":{\"name\":\"answer\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"},\"strict\":true},\"type\":\"json_schema\"}",
+          "actual": null,
+          "fixture_id": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
+          "adapter_id": "litellm-zai"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
+        "adapterId": "litellm-zai",
+        "mode": "json_schema",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "PARAM_DROPPED",
+            "path": "$.response_format",
+            "kind": "MISSING",
+            "expected": "{\"json_schema\":{\"name\":\"answer\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"},\"strict\":true},\"type\":\"json_schema\"}",
+            "actual": null,
+            "fixture_id": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
+            "adapter_id": "litellm-zai"
+          }
+        ],
+        "normalizedCategory": "STRUCTURED_TEXT",
+        "adapterClaim": "STRUCTURED_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"STRUCTURED_TEXT\",\"adapterId\":\"litellm-zai\",\"findings\":[{\"actual\":null,\"adapter_id\":\"litellm-zai\",\"code\":\"PARAM_DROPPED\",\"expected\":\"{\\\"json_schema\\\":{\\\"name\\\":\\\"answer\\\",\\\"schema\\\":{\\\"additionalProperties\\\":false,\\\"properties\\\":{\\\"answer\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"answer\\\"],\\\"type\\\":\\\"object\\\"},\\\"strict\\\":true},\\\"type\\\":\\\"json_schema\\\"}\",\"fixture_id\":\"LITELLM-ZAI-JSONSCHEMA-BASIC-01\",\"kind\":\"MISSING\",\"path\":\"$.response_format\"}],\"fixtureId\":\"LITELLM-ZAI-JSONSCHEMA-BASIC-01\",\"mode\":\"json_schema\",\"normalizedCategory\":\"STRUCTURED_TEXT\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "litellm-zai",
+        "fixtureId": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
+        "method": "POST",
+        "path": "/chat/completions",
+        "headers": {
+          "accept": "application/json",
+          "content-type": "application/json"
+        },
+        "requestBody": {
+          "model": "glm-5.3",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "glm-5.3",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"answer\":\"yes\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": "{\"answer\":\"yes\"}",
+          "refusal": null,
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "LITELLM-DROP-RESPONSE-FORMAT-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "litellm-zai",
+        "sdk_version": "1.112.1"
+      },
+      "fixture_id": "LITELLM-ZAI-MODE-SWITCH-01",
+      "findings": [
+        {
+          "code": "UNSUPPORTED_PARAM_LEAKED",
+          "path": "$.json_mode",
+          "kind": "UNEXPECTED",
+          "expected": "null",
+          "actual": "true",
+          "fixture_id": "LITELLM-ZAI-MODE-SWITCH-01",
+          "adapter_id": "litellm-zai"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "LITELLM-ZAI-MODE-SWITCH-01",
+        "adapterId": "litellm-zai",
+        "mode": "json_object",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "UNSUPPORTED_PARAM_LEAKED",
+            "path": "$.json_mode",
+            "kind": "UNEXPECTED",
+            "expected": "null",
+            "actual": "true",
+            "fixture_id": "LITELLM-ZAI-MODE-SWITCH-01",
+            "adapter_id": "litellm-zai"
+          }
+        ],
+        "normalizedCategory": "JSON_OBJECT_TEXT",
+        "adapterClaim": "JSON_OBJECT_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"JSON_OBJECT_TEXT\",\"adapterId\":\"litellm-zai\",\"findings\":[{\"actual\":\"true\",\"adapter_id\":\"litellm-zai\",\"code\":\"UNSUPPORTED_PARAM_LEAKED\",\"expected\":\"null\",\"fixture_id\":\"LITELLM-ZAI-MODE-SWITCH-01\",\"kind\":\"UNEXPECTED\",\"path\":\"$.json_mode\"}],\"fixtureId\":\"LITELLM-ZAI-MODE-SWITCH-01\",\"mode\":\"json_object\",\"normalizedCategory\":\"JSON_OBJECT_TEXT\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "litellm-zai",
+        "fixtureId": "LITELLM-ZAI-MODE-SWITCH-01",
+        "method": "POST",
+        "path": "/chat/completions",
+        "headers": {
+          "accept": "application/json",
+          "content-type": "application/json"
+        },
+        "requestBody": {
+          "model": "glm-5.3",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "response_format": {
+            "type": "json_object"
+          },
+          "json_mode": true
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "glm-5.3",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"answer\":\"yes\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": "{\"answer\":\"yes\"}",
+          "refusal": null,
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "LITELLM-JSON-MODE-LEAK-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "litellm-zai",
+        "sdk_version": "1.112.1"
+      },
+      "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+      "findings": [
+        {
+          "code": "JSON_TOOL_AS_FREE_TEXT",
+          "path": "$.tools",
+          "kind": "MISSING",
+          "expected": "[{\"function\":{\"description\":\"Return the answer as JSON.\",\"name\":\"answer\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}},\"type\":\"function\"}]",
+          "actual": null,
+          "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+          "adapter_id": "litellm-zai"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+        "adapterId": "litellm-zai",
+        "mode": "json_tool",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "JSON_TOOL_AS_FREE_TEXT",
+            "path": "$.tools",
+            "kind": "MISSING",
+            "expected": "[{\"function\":{\"description\":\"Return the answer as JSON.\",\"name\":\"answer\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}},\"type\":\"function\"}]",
+            "actual": null,
+            "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+            "adapter_id": "litellm-zai"
+          }
+        ],
+        "normalizedCategory": "TOOL_ARGUMENTS",
+        "adapterClaim": "TOOL_ARGUMENTS",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"TOOL_ARGUMENTS\",\"adapterId\":\"litellm-zai\",\"findings\":[{\"actual\":null,\"adapter_id\":\"litellm-zai\",\"code\":\"JSON_TOOL_AS_FREE_TEXT\",\"expected\":\"[{\\\"function\\\":{\\\"description\\\":\\\"Return the answer as JSON.\\\",\\\"name\\\":\\\"answer\\\",\\\"parameters\\\":{\\\"additionalProperties\\\":false,\\\"properties\\\":{\\\"answer\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"answer\\\"],\\\"type\\\":\\\"object\\\"}},\\\"type\\\":\\\"function\\\"}]\",\"fixture_id\":\"LITELLM-ZAI-RESPONSE-TOOL-ARGS-01\",\"kind\":\"MISSING\",\"path\":\"$.tools\"}],\"fixtureId\":\"LITELLM-ZAI-RESPONSE-TOOL-ARGS-01\",\"mode\":\"json_tool\",\"normalizedCategory\":\"TOOL_ARGUMENTS\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "litellm-zai",
+        "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+        "method": "POST",
+        "path": "/chat/completions",
+        "headers": {
+          "accept": "application/json",
+          "content-type": "application/json"
+        },
+        "requestBody": {
+          "model": "glm-5.3",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "response_format": {
+            "type": "json_object"
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "glm-5.3",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": null,
+                "tool_calls": [
+                  {
+                    "id": "call_synth_01",
+                    "type": "function",
+                    "function": {
+                      "name": "answer",
+                      "arguments": "{\"answer\":\"yes\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": "tool_calls"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": null,
+          "refusal": null,
+          "finishReason": "tool_calls",
+          "toolCalls": [
+            {
+              "id": "call_synth_01",
+              "name": "answer",
+              "arguments": "{\"answer\":\"yes\"}"
+            }
+          ]
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "LITELLM-JSONTOOL-AS-FREE-TEXT-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "litellm-zai",
+        "sdk_version": "1.112.1"
+      },
+      "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+      "findings": [
+        {
+          "code": "TOOL_CHOICE_DROPPED",
+          "path": "$.tool_choice",
+          "kind": "MISSING",
+          "expected": "{\"function\":{\"name\":\"answer\"},\"type\":\"function\"}",
+          "actual": null,
+          "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+          "adapter_id": "litellm-zai"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+        "adapterId": "litellm-zai",
+        "mode": "json_tool",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "TOOL_CHOICE_DROPPED",
+            "path": "$.tool_choice",
+            "kind": "MISSING",
+            "expected": "{\"function\":{\"name\":\"answer\"},\"type\":\"function\"}",
+            "actual": null,
+            "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+            "adapter_id": "litellm-zai"
+          }
+        ],
+        "normalizedCategory": "TOOL_ARGUMENTS",
+        "adapterClaim": "TOOL_ARGUMENTS",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"TOOL_ARGUMENTS\",\"adapterId\":\"litellm-zai\",\"findings\":[{\"actual\":null,\"adapter_id\":\"litellm-zai\",\"code\":\"TOOL_CHOICE_DROPPED\",\"expected\":\"{\\\"function\\\":{\\\"name\\\":\\\"answer\\\"},\\\"type\\\":\\\"function\\\"}\",\"fixture_id\":\"LITELLM-ZAI-RESPONSE-TOOL-ARGS-01\",\"kind\":\"MISSING\",\"path\":\"$.tool_choice\"}],\"fixtureId\":\"LITELLM-ZAI-RESPONSE-TOOL-ARGS-01\",\"mode\":\"json_tool\",\"normalizedCategory\":\"TOOL_ARGUMENTS\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "litellm-zai",
+        "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+        "method": "POST",
+        "path": "/chat/completions",
+        "headers": {
+          "accept": "application/json",
+          "content-type": "application/json"
+        },
+        "requestBody": {
+          "model": "glm-5.3",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "answer",
+                "description": "Return the answer as JSON.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "answer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "answer"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "glm-5.3",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": null,
+                "tool_calls": [
+                  {
+                    "id": "call_synth_01",
+                    "type": "function",
+                    "function": {
+                      "name": "answer",
+                      "arguments": "{\"answer\":\"yes\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": "tool_calls"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": null,
+          "refusal": null,
+          "finishReason": "tool_calls",
+          "toolCalls": [
+            {
+              "id": "call_synth_01",
+              "name": "answer",
+              "arguments": "{\"answer\":\"yes\"}"
+            }
+          ]
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "LITELLM-LOSE-TOOL-CHOICE-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "litellm-zai",
+        "sdk_version": "1.112.1"
+      },
+      "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+      "findings": [
+        {
+          "code": "TOOLS_DROPPED",
+          "path": "$.tools",
+          "kind": "MISSING",
+          "expected": "[{\"function\":{\"description\":\"Return the answer as JSON.\",\"name\":\"answer\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}},\"type\":\"function\"}]",
+          "actual": null,
+          "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+          "adapter_id": "litellm-zai"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+        "adapterId": "litellm-zai",
+        "mode": "json_tool",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "TOOLS_DROPPED",
+            "path": "$.tools",
+            "kind": "MISSING",
+            "expected": "[{\"function\":{\"description\":\"Return the answer as JSON.\",\"name\":\"answer\",\"parameters\":{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}},\"type\":\"function\"}]",
+            "actual": null,
+            "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+            "adapter_id": "litellm-zai"
+          }
+        ],
+        "normalizedCategory": "TOOL_ARGUMENTS",
+        "adapterClaim": "TOOL_ARGUMENTS",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"TOOL_ARGUMENTS\",\"adapterId\":\"litellm-zai\",\"findings\":[{\"actual\":null,\"adapter_id\":\"litellm-zai\",\"code\":\"TOOLS_DROPPED\",\"expected\":\"[{\\\"function\\\":{\\\"description\\\":\\\"Return the answer as JSON.\\\",\\\"name\\\":\\\"answer\\\",\\\"parameters\\\":{\\\"additionalProperties\\\":false,\\\"properties\\\":{\\\"answer\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"answer\\\"],\\\"type\\\":\\\"object\\\"}},\\\"type\\\":\\\"function\\\"}]\",\"fixture_id\":\"LITELLM-ZAI-RESPONSE-TOOL-ARGS-01\",\"kind\":\"MISSING\",\"path\":\"$.tools\"}],\"fixtureId\":\"LITELLM-ZAI-RESPONSE-TOOL-ARGS-01\",\"mode\":\"json_tool\",\"normalizedCategory\":\"TOOL_ARGUMENTS\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "litellm-zai",
+        "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+        "method": "POST",
+        "path": "/chat/completions",
+        "headers": {
+          "accept": "application/json",
+          "content-type": "application/json"
+        },
+        "requestBody": {
+          "model": "glm-5.3",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "tool_choice": {
+            "type": "function",
+            "function": {
+              "name": "answer"
+            }
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "glm-5.3",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": null,
+                "tool_calls": [
+                  {
+                    "id": "call_synth_01",
+                    "type": "function",
+                    "function": {
+                      "name": "answer",
+                      "arguments": "{\"answer\":\"yes\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": "tool_calls"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": null,
+          "refusal": null,
+          "finishReason": "tool_calls",
+          "toolCalls": [
+            {
+              "id": "call_synth_01",
+              "name": "answer",
+              "arguments": "{\"answer\":\"yes\"}"
+            }
+          ]
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "LITELLM-LOSE-TOOLS-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "litellm-zai",
+        "sdk_version": "1.112.1"
+      },
+      "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+      "findings": [
+        {
+          "code": "TOOL_CALL_NOT_NORMALIZED",
+          "path": "$.response.adapterOutcome",
+          "kind": "VALUE_CHANGED",
+          "expected": "wire tool call normalized as TOOL_ARGUMENTS",
+          "actual": "adapter returned text instead of the forced tool call",
+          "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+          "adapter_id": "litellm-zai"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+        "adapterId": "litellm-zai",
+        "mode": "json_tool",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "TOOL_CALL_NOT_NORMALIZED",
+            "path": "$.response.adapterOutcome",
+            "kind": "VALUE_CHANGED",
+            "expected": "wire tool call normalized as TOOL_ARGUMENTS",
+            "actual": "adapter returned text instead of the forced tool call",
+            "fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+            "adapter_id": "litellm-zai"
+          }
+        ],
+        "normalizedCategory": "TOOL_ARGUMENTS",
+        "adapterClaim": "TEXT_INSTEAD_OF_TOOL_CALL",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"TEXT_INSTEAD_OF_TOOL_CALL\",\"adapterId\":\"litellm-zai\",\"findings\":[{\"actual\":\"adapter returned text instead of the forced tool call\",\"adapter_id\":\"litellm-zai\",\"code\":\"TOOL_CALL_NOT_NORMALIZED\",\"expected\":\"wire tool call normalized as TOOL_ARGUMENTS\",\"fixture_id\":\"LITELLM-ZAI-RESPONSE-TOOL-ARGS-01\",\"kind\":\"VALUE_CHANGED\",\"path\":\"$.response.adapterOutcome\"}],\"fixtureId\":\"LITELLM-ZAI-RESPONSE-TOOL-ARGS-01\",\"mode\":\"json_tool\",\"normalizedCategory\":\"TOOL_ARGUMENTS\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "litellm-zai",
+        "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+        "method": "POST",
+        "path": "/chat/completions",
+        "headers": {
+          "accept": "application/json",
+          "content-type": "application/json"
+        },
+        "requestBody": {
+          "model": "glm-5.3",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "answer",
+                "description": "Return the answer as JSON.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "answer": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "answer"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "function",
+            "function": {
+              "name": "answer"
+            }
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "glm-5.3",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": null,
+                "tool_calls": [
+                  {
+                    "id": "call_synth_01",
+                    "type": "function",
+                    "function": {
+                      "name": "answer",
+                      "arguments": "{\"answer\":\"yes\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": "tool_calls"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": "{\"answer\":\"yes\"}",
+          "refusal": null,
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "LITELLM-TOOL-CALL-NOT-NORMALIZED-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "openai-node",
+        "sdk_version": "7.69.0"
+      },
+      "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+      "findings": [
+        {
+          "code": "PARAM_DROPPED",
+          "path": "$.response_format",
+          "kind": "MISSING",
+          "expected": "{\"json_schema\":{\"name\":\"answer\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"},\"strict\":true},\"type\":\"json_schema\"}",
+          "actual": null,
+          "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+          "adapter_id": "openai-node"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+        "adapterId": "openai-node",
+        "mode": "json_schema",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "PARAM_DROPPED",
+            "path": "$.response_format",
+            "kind": "MISSING",
+            "expected": "{\"json_schema\":{\"name\":\"answer\",\"schema\":{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"},\"strict\":true},\"type\":\"json_schema\"}",
+            "actual": null,
+            "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+            "adapter_id": "openai-node"
+          }
+        ],
+        "normalizedCategory": "STRUCTURED_TEXT",
+        "adapterClaim": "STRUCTURED_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"STRUCTURED_TEXT\",\"adapterId\":\"openai-node\",\"findings\":[{\"actual\":null,\"adapter_id\":\"openai-node\",\"code\":\"PARAM_DROPPED\",\"expected\":\"{\\\"json_schema\\\":{\\\"name\\\":\\\"answer\\\",\\\"schema\\\":{\\\"additionalProperties\\\":false,\\\"properties\\\":{\\\"answer\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"answer\\\"],\\\"type\\\":\\\"object\\\"},\\\"strict\\\":true},\\\"type\\\":\\\"json_schema\\\"}\",\"fixture_id\":\"OPENAI-JSONSCHEMA-BASIC-01\",\"kind\":\"MISSING\",\"path\":\"$.response_format\"}],\"fixtureId\":\"OPENAI-JSONSCHEMA-BASIC-01\",\"mode\":\"json_schema\",\"normalizedCategory\":\"STRUCTURED_TEXT\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "openai-node",
+        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "requestBody": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ]
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"answer\":\"yes\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": "{\"answer\":\"yes\"}",
+          "refusal": null,
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "OPENAI-DROP-RESPONSE-FORMAT-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "openai-node",
+        "sdk_version": "7.69.0"
+      },
+      "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+      "findings": [
+        {
+          "code": "SCHEMA_DROPPED",
+          "path": "$.response_format.json_schema.schema",
+          "kind": "MISSING",
+          "expected": "{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}",
+          "actual": null,
+          "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+          "adapter_id": "openai-node"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+        "adapterId": "openai-node",
+        "mode": "json_schema",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "SCHEMA_DROPPED",
+            "path": "$.response_format.json_schema.schema",
+            "kind": "MISSING",
+            "expected": "{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}",
+            "actual": null,
+            "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+            "adapter_id": "openai-node"
+          }
+        ],
+        "normalizedCategory": "STRUCTURED_TEXT",
+        "adapterClaim": "STRUCTURED_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"STRUCTURED_TEXT\",\"adapterId\":\"openai-node\",\"findings\":[{\"actual\":null,\"adapter_id\":\"openai-node\",\"code\":\"SCHEMA_DROPPED\",\"expected\":\"{\\\"additionalProperties\\\":false,\\\"properties\\\":{\\\"answer\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"answer\\\"],\\\"type\\\":\\\"object\\\"}\",\"fixture_id\":\"OPENAI-JSONSCHEMA-BASIC-01\",\"kind\":\"MISSING\",\"path\":\"$.response_format.json_schema.schema\"}],\"fixtureId\":\"OPENAI-JSONSCHEMA-BASIC-01\",\"mode\":\"json_schema\",\"normalizedCategory\":\"STRUCTURED_TEXT\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "openai-node",
+        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "requestBody": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "answer",
+              "strict": true
+            }
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"answer\":\"yes\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": "{\"answer\":\"yes\"}",
+          "refusal": null,
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "OPENAI-DROP-SCHEMA-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "openai-node",
+        "sdk_version": "7.69.0"
+      },
+      "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+      "findings": [
+        {
+          "code": "FIELD_WRONG_LEVEL",
+          "path": "$.response_format.json_schema.schema",
+          "kind": "MISSING",
+          "expected": "{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}",
+          "actual": "present at $.response_format.schema instead of $.response_format.json_schema.schema",
+          "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+          "adapter_id": "openai-node"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+        "adapterId": "openai-node",
+        "mode": "json_schema",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "FIELD_WRONG_LEVEL",
+            "path": "$.response_format.json_schema.schema",
+            "kind": "MISSING",
+            "expected": "{\"additionalProperties\":false,\"properties\":{\"answer\":{\"type\":\"string\"}},\"required\":[\"answer\"],\"type\":\"object\"}",
+            "actual": "present at $.response_format.schema instead of $.response_format.json_schema.schema",
+            "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+            "adapter_id": "openai-node"
+          }
+        ],
+        "normalizedCategory": "STRUCTURED_TEXT",
+        "adapterClaim": "STRUCTURED_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"STRUCTURED_TEXT\",\"adapterId\":\"openai-node\",\"findings\":[{\"actual\":\"present at $.response_format.schema instead of $.response_format.json_schema.schema\",\"adapter_id\":\"openai-node\",\"code\":\"FIELD_WRONG_LEVEL\",\"expected\":\"{\\\"additionalProperties\\\":false,\\\"properties\\\":{\\\"answer\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"answer\\\"],\\\"type\\\":\\\"object\\\"}\",\"fixture_id\":\"OPENAI-JSONSCHEMA-BASIC-01\",\"kind\":\"MISSING\",\"path\":\"$.response_format.json_schema.schema\"}],\"fixtureId\":\"OPENAI-JSONSCHEMA-BASIC-01\",\"mode\":\"json_schema\",\"normalizedCategory\":\"STRUCTURED_TEXT\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "openai-node",
+        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "requestBody": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "answer",
+              "strict": true
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"answer\":\"yes\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": "{\"answer\":\"yes\"}",
+          "refusal": null,
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "OPENAI-FIELD-WRONG-LEVEL-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "openai-node",
+        "sdk_version": "7.69.0"
+      },
+      "fixture_id": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+      "findings": [
+        {
+          "code": "PROVIDER_ERROR_AS_SUCCESS",
+          "path": "$.response.adapterOutcome",
+          "kind": "VALUE_CHANGED",
+          "expected": "provider error normalized as PROVIDER_ERROR",
+          "actual": "adapter recorded success (STRUCTURED_TEXT)",
+          "fixture_id": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+          "adapter_id": "openai-node"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+        "adapterId": "openai-node",
+        "mode": "json_schema",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "PROVIDER_ERROR_AS_SUCCESS",
+            "path": "$.response.adapterOutcome",
+            "kind": "VALUE_CHANGED",
+            "expected": "provider error normalized as PROVIDER_ERROR",
+            "actual": "adapter recorded success (STRUCTURED_TEXT)",
+            "fixture_id": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+            "adapter_id": "openai-node"
+          }
+        ],
+        "normalizedCategory": "PROVIDER_ERROR",
+        "adapterClaim": "STRUCTURED_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"STRUCTURED_TEXT\",\"adapterId\":\"openai-node\",\"findings\":[{\"actual\":\"adapter recorded success (STRUCTURED_TEXT)\",\"adapter_id\":\"openai-node\",\"code\":\"PROVIDER_ERROR_AS_SUCCESS\",\"expected\":\"provider error normalized as PROVIDER_ERROR\",\"fixture_id\":\"OPENAI-BOUNDARY-PROVIDER-ERROR-01\",\"kind\":\"VALUE_CHANGED\",\"path\":\"$.response.adapterOutcome\"}],\"fixtureId\":\"OPENAI-BOUNDARY-PROVIDER-ERROR-01\",\"mode\":\"json_schema\",\"normalizedCategory\":\"PROVIDER_ERROR\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "openai-node",
+        "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "requestBody": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "answer",
+              "strict": true,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responseStatus": 500,
+        "responseBody": {
+          "error": {
+            "message": "Internal server error (synthetic).",
+            "type": "server_error",
+            "code": "internal_error"
+          }
+        },
+        "normalizedResult": {
+          "content": "{\"answer\":\"yes\"}",
+          "refusal": null,
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "OPENAI-PROVIDER-ERROR-AS-SUCCESS-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "openai-node",
+        "sdk_version": "7.69.0"
+      },
+      "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+      "findings": [
+        {
+          "code": "MODE_SWAPPED",
+          "path": "$.response_format.type",
+          "kind": "VALUE_CHANGED",
+          "expected": "json_schema",
+          "actual": "json_object",
+          "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+          "adapter_id": "openai-node"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+        "adapterId": "openai-node",
+        "mode": "json_schema",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "MODE_SWAPPED",
+            "path": "$.response_format.type",
+            "kind": "VALUE_CHANGED",
+            "expected": "json_schema",
+            "actual": "json_object",
+            "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+            "adapter_id": "openai-node"
+          }
+        ],
+        "normalizedCategory": "STRUCTURED_TEXT",
+        "adapterClaim": "STRUCTURED_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"STRUCTURED_TEXT\",\"adapterId\":\"openai-node\",\"findings\":[{\"actual\":\"json_object\",\"adapter_id\":\"openai-node\",\"code\":\"MODE_SWAPPED\",\"expected\":\"json_schema\",\"fixture_id\":\"OPENAI-JSONSCHEMA-BASIC-01\",\"kind\":\"VALUE_CHANGED\",\"path\":\"$.response_format.type\"}],\"fixtureId\":\"OPENAI-JSONSCHEMA-BASIC-01\",\"mode\":\"json_schema\",\"normalizedCategory\":\"STRUCTURED_TEXT\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "openai-node",
+        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "requestBody": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "response_format": {
+            "type": "json_object"
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"answer\":\"yes\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": "{\"answer\":\"yes\"}",
+          "refusal": null,
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "OPENAI-SCHEMA-MODE-SWAP-01"
+    },
+    {
+      "schema_version": "provider-contract.report/v1",
+      "run_id": "pc-mutations-20261204-095955",
+      "generatedAtUtc": "2026-12-04T09:59:55.064Z",
+      "status": "CONTRACT_VIOLATION",
+      "adapter": {
+        "id": "openai-node",
+        "sdk_version": "7.69.0"
+      },
+      "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+      "findings": [
+        {
+          "code": "STRICT_FLIPPED",
+          "path": "$.response_format.json_schema.strict",
+          "kind": "VALUE_CHANGED",
+          "expected": "true",
+          "actual": "false",
+          "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+          "adapter_id": "openai-node"
+        }
+      ],
+      "summary": {
+        "total": 1,
+        "pass": 0,
+        "contractViolation": 1,
+        "expectedUnsupported": 0,
+        "notApplicable": 0,
+        "harnessError": 0,
+        "inconclusive": 0
+      },
+      "verdict": {
+        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+        "adapterId": "openai-node",
+        "mode": "json_schema",
+        "verdict": "CONTRACT_VIOLATION",
+        "findings": [
+          {
+            "code": "STRICT_FLIPPED",
+            "path": "$.response_format.json_schema.strict",
+            "kind": "VALUE_CHANGED",
+            "expected": "true",
+            "actual": "false",
+            "fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+            "adapter_id": "openai-node"
+          }
+        ],
+        "normalizedCategory": "STRUCTURED_TEXT",
+        "adapterClaim": "STRUCTURED_TEXT",
+        "resolution": null,
+        "canonical": "{\"adapterClaim\":\"STRUCTURED_TEXT\",\"adapterId\":\"openai-node\",\"findings\":[{\"actual\":\"false\",\"adapter_id\":\"openai-node\",\"code\":\"STRICT_FLIPPED\",\"expected\":\"true\",\"fixture_id\":\"OPENAI-JSONSCHEMA-BASIC-01\",\"kind\":\"VALUE_CHANGED\",\"path\":\"$.response_format.json_schema.strict\"}],\"fixtureId\":\"OPENAI-JSONSCHEMA-BASIC-01\",\"mode\":\"json_schema\",\"normalizedCategory\":\"STRUCTURED_TEXT\",\"resolution\":null,\"verdict\":\"CONTRACT_VIOLATION\"}"
+      },
+      "observation": {
+        "adapterId": "openai-node",
+        "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "requestBody": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Answer with JSON."
+            }
+          ],
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "answer",
+              "strict": false,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responseStatus": 200,
+        "responseBody": {
+          "id": "chatcmpl-synth-01",
+          "object": "chat.completion",
+          "created": 1700000000,
+          "model": "gpt-4o-mini",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"answer\":\"yes\"}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "total_tokens": 15
+          }
+        },
+        "normalizedResult": {
+          "content": "{\"answer\":\"yes\"}",
+          "refusal": null,
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      },
+      "durationMs": 0,
+      "mutation_id": "OPENAI-STRICT-FLIP-01"
+    }
+  ],
+  "mutationSummary": {
+    "detected": 18,
+    "total": 18,
+    "missed": []
+  },
+  "selfHash": "80d3aaadad6d89001db70905f00b8d916c9433d702aac249b833805d821769e9"
+}

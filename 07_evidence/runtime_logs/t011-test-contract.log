@@ -1,0 +1,18 @@
+
+> provider-contract@0.1.0 test:contract
+> vitest run --root .. 05_tests/contract
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/hatch/workspace/projects/P040-providercontract[39m
+
+ [32m✓[39m 05_tests/contract/mutations.contract.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 155[2mms[22m[39m
+ [32m✓[39m 05_tests/contract/oracle.contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 352[2mms[22m[39m
+ [32m✓[39m 05_tests/contract/determinism.contract.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 785[2mms[22m[39m
+   [32m✓[39m Determinism (100 in-process Oracle runs, fixed captures) [2m(1)[22m
+     [33m[2m✓[22m[39m produces 100/100 identical SHA-256 run hashes[33m 782[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 10:19:15
+[2m   Duration [22m 1.62s[2m (tests 66%, transform 18%, import 14%, worker 1%)[22m
+

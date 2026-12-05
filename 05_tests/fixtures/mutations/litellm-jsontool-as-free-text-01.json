@@ -1,0 +1,96 @@
+{
+  "schema_version": "provider-contract.mutation/v1",
+  "mutation_id": "LITELLM-JSONTOOL-AS-FREE-TEXT-01",
+  "adapter_id": "litellm-zai",
+  "base_fixture_id": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+  "mutation": "json-tool-mis-mapped-as-free-text",
+  "description": "LiteLLM: a json_tool intent mapped to a free-text response_format json_object instead of a forced tool call.",
+  "basis": "capture-transform",
+  "transform": {
+    "op": "multi",
+    "steps": [
+      {
+        "op": "delete-path",
+        "path": "$.requestBody.tools"
+      },
+      {
+        "op": "delete-path",
+        "path": "$.requestBody.tool_choice"
+      },
+      {
+        "op": "set-path",
+        "path": "$.requestBody.response_format",
+        "value": {
+          "type": "json_object"
+        }
+      }
+    ]
+  },
+  "expected_finding_code": "JSON_TOOL_AS_FREE_TEXT",
+  "observation": {
+    "adapterId": "litellm-zai",
+    "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+    "method": "POST",
+    "path": "/chat/completions",
+    "headers": {
+      "accept": "application/json",
+      "content-type": "application/json"
+    },
+    "requestBody": {
+      "model": "glm-5.3",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Answer with JSON."
+        }
+      ],
+      "response_format": {
+        "type": "json_object"
+      }
+    },
+    "responseStatus": 200,
+    "responseBody": {
+      "id": "chatcmpl-synth-01",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "glm-5.3",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_synth_01",
+                "type": "function",
+                "function": {
+                  "name": "answer",
+                  "arguments": "{\"answer\":\"yes\"}"
+                }
+              }
+            ]
+          },
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15
+      }
+    },
+    "normalizedResult": {
+      "content": null,
+      "refusal": null,
+      "finishReason": "tool_calls",
+      "toolCalls": [
+        {
+          "id": "call_synth_01",
+          "name": "answer",
+          "arguments": "{\"answer\":\"yes\"}"
+        }
+      ]
+    }
+  }
+}

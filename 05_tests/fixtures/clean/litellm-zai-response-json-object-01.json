@@ -1,0 +1,38 @@
+{
+  "schema_version": "provider-contract.fixture/v1",
+  "fixture_id": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
+  "adapter_id": "litellm-zai",
+  "mode": "json_object",
+  "model_profile": "zai/glm-5.3",
+  "intent": {},
+  "expected": {
+    "capability": "NATIVE",
+    "requestAssertions": [
+      {
+        "kind": "method-equals",
+        "value": "POST"
+      },
+      {
+        "kind": "path-equals",
+        "value": "/chat/completions"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.model",
+        "value": "glm-5.3"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.type",
+        "value": "json_object"
+      },
+      {
+        "kind": "body-path-absent",
+        "path": "$.response_format.json_schema"
+      }
+    ],
+    "responseClass": "JSON_OBJECT_TEXT",
+    "expectedVerdict": "PASS"
+  },
+  "syntheticResponseId": "LITELLM-ZAI-JSON-OBJECT-01"
+}

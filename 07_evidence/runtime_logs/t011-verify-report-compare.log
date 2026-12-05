@@ -1,0 +1,48 @@
+
+> provider-contract@0.1.0 verify:report
+> node scripts/provider-contract.mjs verify-report artifacts/t011-timing-run1.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 2.31s
+verify-report: /home/hatch/workspace/projects/P040-providercontract/04_source/artifacts/t011-timing-run1.json (run report)
+  PASS schema_version is provider-contract.report/v1
+  PASS 30 fixture reports are structurally valid
+  PASS summary counts match results
+  PASS status PASS matches worst verdict
+  PASS runHash d975d0d5c751265d… matches stored verdicts
+  PASS selfHash matches report content
+verify-report PASS — structure, hash and status are consistent
+VERIFY_REPORT_EXIT=0
+
+> provider-contract@0.1.0 contract:compare
+> node scripts/provider-contract.mjs compare --before artifacts/before.json --after artifacts/t011-timing-run1.json
+
+
+> provider-contract@0.1.0 build
+> tsc -p tsconfig.json && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-web/index.html                   0.42 kB │ gzip:  0.28 kB
+dist-web/assets/index-B19dynNL.css    4.21 kB │ gzip:  1.40 kB
+dist-web/assets/index-BiRWUHqM.js   385.62 kB │ gzip: 87.66 kB
+✓ built in 1.51s
+compare: pc-core-20261204-094617 → pc-core-20261204-102316
+runHash: d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c → d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c (identical)
+summary delta: none
+IDENTICAL — no verdict or finding differences
+COMPARE_EXIT=0

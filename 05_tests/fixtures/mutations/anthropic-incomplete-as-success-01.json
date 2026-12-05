@@ -1,0 +1,99 @@
+{
+  "schema_version": "provider-contract.mutation/v1",
+  "mutation_id": "ANTHROPIC-INCOMPLETE-AS-SUCCESS-01",
+  "adapter_id": "vercel-ai-anthropic",
+  "base_fixture_id": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+  "mutation": "incomplete-mapped-as-success",
+  "description": "Vercel: the wire still signals stop_reason max_tokens (truncated), but the adapter recorded a success result instead of the incomplete error.",
+  "basis": "capture-transform",
+  "transform": {
+    "op": "multi",
+    "steps": [
+      {
+        "op": "delete-path",
+        "path": "$.normalizedError"
+      },
+      {
+        "op": "set-path",
+        "path": "$.normalizedResult",
+        "value": {
+          "output": {
+            "answer": "yes"
+          },
+          "text": "{\"answer\":\"yes\"}",
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      }
+    ]
+  },
+  "expected_finding_code": "INCOMPLETE_AS_SUCCESS",
+  "observation": {
+    "adapterId": "vercel-ai-anthropic",
+    "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+    "method": "POST",
+    "path": "/v1/messages",
+    "headers": {
+      "content-type": "application/json",
+      "anthropic-version": "2023-06-01"
+    },
+    "requestBody": {
+      "model": "claude-sonnet-4-5-20250929",
+      "max_tokens": 64000,
+      "output_config": {
+        "format": {
+          "type": "json_schema",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Answer with JSON."
+            }
+          ]
+        }
+      ]
+    },
+    "responseStatus": 200,
+    "responseBody": {
+      "id": "msg_synth_01",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-sonnet-4-5-20250929",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"answer\":\"ye"
+        }
+      ],
+      "stop_reason": "max_tokens",
+      "usage": {
+        "input_tokens": 10,
+        "output_tokens": 5
+      }
+    },
+    "normalizedResult": {
+      "output": {
+        "answer": "yes"
+      },
+      "text": "{\"answer\":\"yes\"}",
+      "finishReason": "stop",
+      "toolCalls": null
+    }
+  }
+}

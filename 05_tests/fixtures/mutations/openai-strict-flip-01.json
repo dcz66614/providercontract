@@ -1,0 +1,81 @@
+{
+  "schema_version": "provider-contract.mutation/v1",
+  "mutation_id": "OPENAI-STRICT-FLIP-01",
+  "adapter_id": "openai-node",
+  "base_fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+  "mutation": "flip-strict",
+  "description": "OpenAI: response_format.json_schema.strict flipped true -> false.",
+  "basis": "capture-transform",
+  "transform": {
+    "op": "set-path",
+    "path": "$.requestBody.response_format.json_schema.strict",
+    "value": false
+  },
+  "expected_finding_code": "STRICT_FLIPPED",
+  "observation": {
+    "adapterId": "openai-node",
+    "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json"
+    },
+    "requestBody": {
+      "model": "gpt-4o-mini",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Answer with JSON."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "answer",
+          "strict": false,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "answer"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "responseStatus": 200,
+    "responseBody": {
+      "id": "chatcmpl-synth-01",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-4o-mini",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"answer\":\"yes\"}"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15
+      }
+    },
+    "normalizedResult": {
+      "content": "{\"answer\":\"yes\"}",
+      "refusal": null,
+      "finishReason": "stop",
+      "toolCalls": null
+    }
+  }
+}

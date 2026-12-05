@@ -1,0 +1,167 @@
+{
+  "schema_version": "provider-contract.fixture/v1",
+  "fixture_id": "OPENAI-JSONSCHEMA-NESTED-01",
+  "adapter_id": "openai-node",
+  "mode": "json_schema",
+  "model_profile": "gpt-4o-mini",
+  "intent": {
+    "schemaName": "contact_summary",
+    "schema": {
+      "type": "object",
+      "title": "ContactSummary",
+      "description": "Synthetic nested contact summary used only for wire-contract checks.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "age": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 150
+        },
+        "address": {
+          "type": "object",
+          "properties": {
+            "city": {
+              "type": "string"
+            },
+            "postcode": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 10
+            }
+          },
+          "required": [
+            "city"
+          ],
+          "additionalProperties": false
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 0,
+          "maxItems": 5
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "active",
+            "closed"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "age",
+        "address",
+        "tags",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "strict": true
+  },
+  "expected": {
+    "capability": "NATIVE",
+    "requestAssertions": [
+      {
+        "kind": "method-equals",
+        "value": "POST"
+      },
+      {
+        "kind": "path-equals",
+        "value": "/v1/chat/completions"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.model",
+        "value": "gpt-4o-mini"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.type",
+        "value": "json_schema"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.json_schema.name",
+        "value": "contact_summary"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.json_schema.strict",
+        "value": true
+      },
+      {
+        "kind": "body-path-deep-equals",
+        "path": "$.response_format.json_schema.schema",
+        "value": {
+          "type": "object",
+          "title": "ContactSummary",
+          "description": "Synthetic nested contact summary used only for wire-contract checks.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "age": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 150
+            },
+            "address": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "postcode": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 10
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 0,
+              "maxItems": 5
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "new",
+                "active",
+                "closed"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "age",
+            "address",
+            "tags",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ],
+    "responseClass": "STRUCTURED_TEXT",
+    "expectedVerdict": "PASS"
+  },
+  "syntheticResponseId": "OPENAI-STRUCTURED-TEXT-01"
+}

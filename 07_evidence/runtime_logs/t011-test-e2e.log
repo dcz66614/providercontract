@@ -1,0 +1,22 @@
+
+> provider-contract@0.1.0 test:e2e
+> playwright test
+
+
+Running 12 tests using 1 worker
+
+  ✓   1 tests-e2e/ui.spec.ts:28:1 › matrix renders 3 adapters x 3 modes with status badges (3.8s)
+  ✓   2 tests-e2e/ui.spec.ts:44:1 › status legend lists all six statuses with text labels (2.3s)
+  ✓   3 tests-e2e/ui.spec.ts:59:1 › clicking a cell shows fixture detail with expected and actual request (2.1s)
+  ✓   4 tests-e2e/ui.spec.ts:78:1 › json_object cells carry the schema-constraint note (736ms)
+  ✓   5 tests-e2e/ui.spec.ts:89:1 › NOT_APPLICABLE is never displayed as PASS (593ms)
+  ✓   6 tests-e2e/ui.spec.ts:103:1 › import accepts a valid report and rejects invalid JSON (593ms)
+  ✓   7 tests-e2e/ui.spec.ts:118:1 › import rejects a structurally invalid report (wrong summary) (480ms)
+  ✓   8 tests-e2e/ui.spec.ts:127:1 › export downloads JSON and Markdown of the loaded report (479ms)
+  ✓   9 tests-e2e/ui.spec.ts:150:1 › Mutation Lab injects a fixed mutation and re-runs to DETECTED (578ms)
+  ✓  10 tests-e2e/ui.spec.ts:162:1 › Mutation Lab re-run all reports 18/18 detected (412ms)
+  ✓  11 tests-e2e/ui.spec.ts:168:1 › mutations run loads a failure detail view (574ms)
+  ✓  12 tests-e2e/ui.spec.ts:181:1 › narrow viewport shows adapter cards instead of the table (530ms)
+
+  12 passed (16.4s)
+TEST_E2E_EXIT=0 WALL=18s

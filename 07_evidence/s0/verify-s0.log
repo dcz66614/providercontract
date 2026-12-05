@@ -1,0 +1,11 @@
+[s0] P040 S0 verification started 2026-12-04T07:28:31.873Z
+[s0] base commit 80fac7afa9353738501e8ab4fe67c4933b92dd52
+[s0] fake key in use (never real): sk-fake-...
+[s0] mock provider listening on http://127.0.0.1:39265 (127.0.0.1 only)
+[s0] openai-node: error=none parsed="{\"answer\":\"yes\"}"
+[s0] vercel-ai-anthropic: error=none parsed="{\"answer\":\"yes\"}"
+[s0] litellm-zai: sdk=1.112.1 error=none parsed="{\"answer\":\"yes\"}"
+[s0] adapters captured+parsed: 3/3
+[s0] node fetch log: 2 request(s), 0 non-loopback
+[s0] status: S0 PASS
+[s0] evidence: /home/hatch/workspace/projects/P040-providercontract/07_evidence/s0

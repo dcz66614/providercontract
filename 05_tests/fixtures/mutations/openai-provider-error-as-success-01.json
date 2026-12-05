@@ -1,0 +1,81 @@
+{
+  "schema_version": "provider-contract.mutation/v1",
+  "mutation_id": "OPENAI-PROVIDER-ERROR-AS-SUCCESS-01",
+  "adapter_id": "openai-node",
+  "base_fixture_id": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+  "mutation": "provider-error-mis-normalized-as-success",
+  "description": "OpenAI: the wire still carries the HTTP 500 provider error, but the adapter recorded a success result instead of the error.",
+  "basis": "capture-transform",
+  "transform": {
+    "op": "multi",
+    "steps": [
+      {
+        "op": "delete-path",
+        "path": "$.normalizedError"
+      },
+      {
+        "op": "set-path",
+        "path": "$.normalizedResult",
+        "value": {
+          "content": "{\"answer\":\"yes\"}",
+          "refusal": null,
+          "finishReason": "stop",
+          "toolCalls": null
+        }
+      }
+    ]
+  },
+  "expected_finding_code": "PROVIDER_ERROR_AS_SUCCESS",
+  "observation": {
+    "adapterId": "openai-node",
+    "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json"
+    },
+    "requestBody": {
+      "model": "gpt-4o-mini",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Answer with JSON."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "answer",
+          "strict": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "answer"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "responseStatus": 500,
+    "responseBody": {
+      "error": {
+        "message": "Internal server error (synthetic).",
+        "type": "server_error",
+        "code": "internal_error"
+      }
+    },
+    "normalizedResult": {
+      "content": "{\"answer\":\"yes\"}",
+      "refusal": null,
+      "finishReason": "stop",
+      "toolCalls": null
+    }
+  }
+}

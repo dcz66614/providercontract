@@ -1,0 +1,1441 @@
+{
+  "schema_version": "provider-contract.t007-log/v1",
+  "task": "P040-T007",
+  "cases": [
+    {
+      "case": "explicit-unsupported/400-litellm",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01",
+      "input": {
+        "status": 400,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "HTTP 400 unsupported_response_format, BadRequestError"
+      },
+      "output": {
+        "category": "EXPLICIT_UNSUPPORTED",
+        "inconclusive": false,
+        "reason": "HTTP 400 explicitly refuses the requested contract (code 400): provider-side explicit unsupported, not a silent drop"
+      }
+    },
+    {
+      "case": "explicit-unsupported/400-openai",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+      "input": {
+        "status": 400,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "HTTP 400 unsupported_response_format"
+      },
+      "output": {
+        "category": "EXPLICIT_UNSUPPORTED",
+        "inconclusive": false,
+        "reason": "HTTP 400 explicitly refuses the requested contract (code 400): provider-side explicit unsupported, not a silent drop"
+      }
+    },
+    {
+      "case": "explicit-unsupported/wire-over-adapter",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+      "input": {
+        "status": 400,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "adapter PROVIDER_ERROR vs wire unsupported 400"
+      },
+      "output": {
+        "category": "EXPLICIT_UNSUPPORTED",
+        "inconclusive": false,
+        "reason": "HTTP 400 explicitly refuses the requested contract (code unsupported_response_format): provider-side explicit unsupported, not a silent drop"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-BOUNDARY-EXPLICIT-UNSUPPORTED-01",
+      "input": {
+        "status": 400,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass EXPLICIT_UNSUPPORTED"
+      },
+      "output": {
+        "category": "EXPLICIT_UNSUPPORTED",
+        "inconclusive": false,
+        "reason": "HTTP 400 explicitly refuses the requested contract (code 400): provider-side explicit unsupported, not a silent drop"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass INCOMPLETE"
+      },
+      "output": {
+        "category": "INCOMPLETE",
+        "inconclusive": false,
+        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass REFUSAL"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-JSONSCHEMA-BASIC-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-JSONSCHEMA-NESTED-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-MODE-SWITCH-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_object",
+        "signal": "frozen expected.responseClass JSON_OBJECT_TEXT"
+      },
+      "output": {
+        "category": "JSON_OBJECT_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_object",
+        "signal": "frozen expected.responseClass JSON_OBJECT_TEXT"
+      },
+      "output": {
+        "category": "JSON_OBJECT_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_tool",
+        "signal": "frozen expected.responseClass TOOL_ARGUMENTS"
+      },
+      "output": {
+        "category": "TOOL_ARGUMENTS",
+        "inconclusive": false,
+        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass INCOMPLETE"
+      },
+      "output": {
+        "category": "INCOMPLETE",
+        "inconclusive": false,
+        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+      "input": {
+        "status": 500,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass PROVIDER_ERROR"
+      },
+      "output": {
+        "category": "PROVIDER_ERROR",
+        "inconclusive": false,
+        "reason": "HTTP 500 provider server error (internal_error)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass REFUSAL"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-JSONSCHEMA-NESTED-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-JSONSCHEMA-STRICT-FALSE-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-MODE-SWITCH-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_object",
+        "signal": "frozen expected.responseClass JSON_OBJECT_TEXT"
+      },
+      "output": {
+        "category": "JSON_OBJECT_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-JSON-OBJECT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_object",
+        "signal": "frozen expected.responseClass JSON_OBJECT_TEXT"
+      },
+      "output": {
+        "category": "JSON_OBJECT_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_tool",
+        "signal": "frozen expected.responseClass TOOL_ARGUMENTS"
+      },
+      "output": {
+        "category": "TOOL_ARGUMENTS",
+        "inconclusive": false,
+        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass INCOMPLETE"
+      },
+      "output": {
+        "category": "INCOMPLETE",
+        "inconclusive": false,
+        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
+      "input": {
+        "status": 429,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass PROVIDER_ERROR"
+      },
+      "output": {
+        "category": "PROVIDER_ERROR",
+        "inconclusive": false,
+        "reason": "HTTP 429 provider rate limit (429)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass REFUSAL"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-JSONSCHEMA-BASIC-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-JSONSCHEMA-NESTED-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-JSONSCHEMA-STRICT-FALSE-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_tool",
+        "signal": "frozen expected.responseClass TOOL_ARGUMENTS"
+      },
+      "output": {
+        "category": "TOOL_ARGUMENTS",
+        "inconclusive": false,
+        "reason": "tool call(s) received (json) with JSON-parsable arguments"
+      }
+    },
+    {
+      "case": "frozen-capture",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "frozen expected.responseClass STRUCTURED_TEXT"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "harness-error/500-unknown-body",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+      "input": {
+        "status": 500,
+        "envelope": "unknown",
+        "mode": "json_schema",
+        "signal": "HTTP 500, unrecognised body"
+      },
+      "output": {
+        "category": "HARNESS_ERROR",
+        "inconclusive": true,
+        "reason": "HTTP 500 with an unrecognised error envelope: not an OpenAI-style { error: {...} } or Anthropic-style { type: \"error\", error: {...} } body; cannot be judged a provider error"
+      }
+    },
+    {
+      "case": "harness-error/adapter-incomplete-vs-clean-success-wire",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "adapter INCOMPLETE vs clean success wire"
+      },
+      "output": {
+        "category": "HARNESS_ERROR",
+        "inconclusive": true,
+        "reason": "adapter reported INCOMPLETE but the wire carries a clean success envelope with no refusal/incomplete signal; contradiction is inconclusive"
+      }
+    },
+    {
+      "case": "harness-error/adapter-refusal-vs-clean-success-wire",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "adapter REFUSAL vs clean success wire"
+      },
+      "output": {
+        "category": "HARNESS_ERROR",
+        "inconclusive": true,
+        "reason": "adapter reported REFUSAL but the wire carries a clean success envelope with no refusal/incomplete signal; contradiction is inconclusive"
+      }
+    },
+    {
+      "case": "harness-error/adapter-reported",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 0,
+        "envelope": "unknown",
+        "mode": "json_schema",
+        "signal": "transport failure, status 0"
+      },
+      "output": {
+        "category": "HARNESS_ERROR",
+        "inconclusive": true,
+        "reason": "SDK/harness error (TypeError); harness failure, not a provider outcome"
+      }
+    },
+    {
+      "case": "harness-error/empty-success",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "HTTP 200, null content, finish stop"
+      },
+      "output": {
+        "category": "HARNESS_ERROR",
+        "inconclusive": true,
+        "reason": "success status with no text content, no tool call, no refusal and no incomplete signal; empty response cannot be judged"
+      }
+    },
+    {
+      "case": "harness-error/no-body",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "unknown",
+        "mode": "json_schema",
+        "signal": "null response body, no SDK result/error"
+      },
+      "output": {
+        "category": "HARNESS_ERROR",
+        "inconclusive": true,
+        "reason": "observation carries no response body and no SDK result/error; cannot be judged"
+      }
+    },
+    {
+      "case": "harness-error/non-object-body",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "unknown",
+        "mode": "json_schema",
+        "signal": "string response body"
+      },
+      "output": {
+        "category": "HARNESS_ERROR",
+        "inconclusive": true,
+        "reason": "success status with an unrecognised response envelope (neither OpenAI choices nor Anthropic content); cannot be judged"
+      }
+    },
+    {
+      "case": "harness-error/unknown-adapter-category",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "adapter category SOMETHING_NEW"
+      },
+      "output": {
+        "category": "HARNESS_ERROR",
+        "inconclusive": true,
+        "reason": "adapter reported unrecognised error category \"SOMETHING_NEW\"; cannot be trusted as a provider outcome"
+      }
+    },
+    {
+      "case": "harness-error/unknown-envelope",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "unknown",
+        "mode": "json_schema",
+        "signal": "HTTP 200, unrecognised body shape"
+      },
+      "output": {
+        "category": "HARNESS_ERROR",
+        "inconclusive": true,
+        "reason": "success status with an unrecognised response envelope (neither OpenAI choices nor Anthropic content); cannot be judged"
+      }
+    },
+    {
+      "case": "incomplete/anthropic-sdk-throw",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "NoObjectGeneratedError + stop_reason max_tokens"
+      },
+      "output": {
+        "category": "INCOMPLETE",
+        "inconclusive": false,
+        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
+      }
+    },
+    {
+      "case": "incomplete/anthropic-wire",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "stop_reason max_tokens, truncated JSON"
+      },
+      "output": {
+        "category": "INCOMPLETE",
+        "inconclusive": false,
+        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
+      }
+    },
+    {
+      "case": "incomplete/litellm",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "finish_reason length, truncated JSON"
+      },
+      "output": {
+        "category": "INCOMPLETE",
+        "inconclusive": false,
+        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
+      }
+    },
+    {
+      "case": "incomplete/openai",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "finish_reason length, truncated JSON"
+      },
+      "output": {
+        "category": "INCOMPLETE",
+        "inconclusive": false,
+        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
+      }
+    },
+    {
+      "case": "json-object-text/litellm",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_object",
+        "signal": "content JSON, json_object mode"
+      },
+      "output": {
+        "category": "JSON_OBJECT_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
+      }
+    },
+    {
+      "case": "json-object-text/mode-inferred",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-MODE-SWITCH-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_object",
+        "signal": "response_format json_object in request"
+      },
+      "output": {
+        "category": "JSON_OBJECT_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
+      }
+    },
+    {
+      "case": "json-object-text/openai",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-JSON-OBJECT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_object",
+        "signal": "content JSON, json_object mode"
+      },
+      "output": {
+        "category": "JSON_OBJECT_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
+      }
+    },
+    {
+      "case": "parse-error/non-json-text",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "content is not JSON"
+      },
+      "output": {
+        "category": "ADAPTER_PARSE_ERROR",
+        "inconclusive": false,
+        "reason": "text content is not valid JSON; cannot be parsed into the requested structured shape"
+      }
+    },
+    {
+      "case": "parse-error/sdk-throw-over-wire",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "valid JSON, wrong shape, SDK threw"
+      },
+      "output": {
+        "category": "ADAPTER_PARSE_ERROR",
+        "inconclusive": false,
+        "reason": "SDK failed to parse the response into the requested shape (AI_NoObjectGeneratedError); wire text is not trusted over the SDK failure"
+      }
+    },
+    {
+      "case": "parse-error/truncated-end-turn",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "NoObjectGeneratedError, end_turn, truncated JSON"
+      },
+      "output": {
+        "category": "ADAPTER_PARSE_ERROR",
+        "inconclusive": false,
+        "reason": "SDK failed to parse the response into the requested shape (AI_NoObjectGeneratedError); wire text is not trusted over the SDK failure"
+      }
+    },
+    {
+      "case": "provider-error/200-with-error-body",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+      "input": {
+        "status": 200,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "HTTP 200 but error envelope body"
+      },
+      "output": {
+        "category": "PROVIDER_ERROR",
+        "inconclusive": false,
+        "reason": "HTTP 200 provider HTTP 200 error (internal_error)"
+      }
+    },
+    {
+      "case": "provider-error/400-generic",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+      "input": {
+        "status": 400,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "HTTP 400 invalid_request, no unsupported signal"
+      },
+      "output": {
+        "category": "PROVIDER_ERROR",
+        "inconclusive": false,
+        "reason": "HTTP 400 provider bad request (invalid_request)"
+      }
+    },
+    {
+      "case": "provider-error/429-anthropic",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-PROVIDER-ERROR-01",
+      "input": {
+        "status": 429,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "HTTP 429 rate_limit_error"
+      },
+      "output": {
+        "category": "PROVIDER_ERROR",
+        "inconclusive": false,
+        "reason": "HTTP 429 provider rate limit (429)"
+      }
+    },
+    {
+      "case": "provider-error/500-openai",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+      "input": {
+        "status": 500,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "HTTP 500 server_error"
+      },
+      "output": {
+        "category": "PROVIDER_ERROR",
+        "inconclusive": false,
+        "reason": "HTTP 500 provider server error (internal_error)"
+      }
+    },
+    {
+      "case": "provider-error/503",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-PROVIDER-ERROR-01",
+      "input": {
+        "status": 503,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "HTTP 503, no adapter error recorded"
+      },
+      "output": {
+        "category": "PROVIDER_ERROR",
+        "inconclusive": false,
+        "reason": "HTTP 503 provider server error (overloaded)"
+      }
+    },
+    {
+      "case": "refusal/anthropic-sdk-throw",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "NoObjectGeneratedError + stop_reason refusal"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "refusal/anthropic-wire",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "stop_reason refusal"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "refusal/litellm",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "message.refusal set"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "refusal/openai",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "message.refusal set"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "structured-text/anthropic",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "text block JSON, end_turn"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "structured-text/litellm",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "content JSON, finish stop"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "structured-text/mode-inferred",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "response_format json_schema in request"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "structured-text/openai",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "content JSON, finish stop"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "tool-arguments/anthropic",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_tool",
+        "signal": "tool_use block, JSON input"
+      },
+      "output": {
+        "category": "TOOL_ARGUMENTS",
+        "inconclusive": false,
+        "reason": "tool call(s) received (json) with JSON-parsable arguments"
+      }
+    },
+    {
+      "case": "tool-arguments/bad-args",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_tool",
+        "signal": "tool_calls, unparseable arguments"
+      },
+      "output": {
+        "category": "ADAPTER_PARSE_ERROR",
+        "inconclusive": false,
+        "reason": "tool call \"answer\" arguments are not valid JSON; the call cannot be parsed into the requested shape"
+      }
+    },
+    {
+      "case": "tool-arguments/litellm",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_tool",
+        "signal": "tool_calls, JSON arguments"
+      },
+      "output": {
+        "category": "TOOL_ARGUMENTS",
+        "inconclusive": false,
+        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
+      }
+    },
+    {
+      "case": "tool-arguments/openai",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_tool",
+        "signal": "tool_calls, JSON arguments"
+      },
+      "output": {
+        "category": "TOOL_ARGUMENTS",
+        "inconclusive": false,
+        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
+      }
+    },
+    {
+      "case": "tool-arguments/text-instead",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_tool",
+        "signal": "text, no tool call, json_tool mode"
+      },
+      "output": {
+        "category": "ADAPTER_PARSE_ERROR",
+        "inconclusive": false,
+        "reason": "json_tool run returned text instead of the forced tool call; the required call never arrived"
+      }
+    },
+    {
+      "case": "unification/adapter-id-swap",
+      "adapterId": "litellm-zai",
+      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "message.refusal set"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "unification/adapter-id-swap",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "message.refusal set"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "unification/adapter-id-swap",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "message.refusal set"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "unification/matrix-incomplete",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "semantic incomplete per adapter"
+      },
+      "output": {
+        "category": "INCOMPLETE",
+        "inconclusive": false,
+        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
+      }
+    },
+    {
+      "case": "unification/matrix-incomplete",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "semantic incomplete per adapter"
+      },
+      "output": {
+        "category": "INCOMPLETE",
+        "inconclusive": false,
+        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
+      }
+    },
+    {
+      "case": "unification/matrix-incomplete",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-INCOMPLETE-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "semantic incomplete per adapter"
+      },
+      "output": {
+        "category": "INCOMPLETE",
+        "inconclusive": false,
+        "reason": "incomplete signal (finish_reason length / stop_reason max_tokens)"
+      }
+    },
+    {
+      "case": "unification/matrix-json-object-text",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-RESPONSE-JSON-OBJECT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_object",
+        "signal": "semantic json-object-text per adapter"
+      },
+      "output": {
+        "category": "JSON_OBJECT_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
+      }
+    },
+    {
+      "case": "unification/matrix-json-object-text",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-JSON-OBJECT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_object",
+        "signal": "semantic json-object-text per adapter"
+      },
+      "output": {
+        "category": "JSON_OBJECT_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
+      }
+    },
+    {
+      "case": "unification/matrix-json-object-text",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-RESPONSE-JSON-OBJECT-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_object",
+        "signal": "semantic json-object-text per adapter"
+      },
+      "output": {
+        "category": "JSON_OBJECT_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_object mode (JSON syntax only, no schema adherence claimed)"
+      }
+    },
+    {
+      "case": "unification/matrix-refusal",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "semantic refusal per adapter"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "unification/matrix-refusal",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "semantic refusal per adapter"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "unification/matrix-refusal",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-BOUNDARY-REFUSAL-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "semantic refusal per adapter"
+      },
+      "output": {
+        "category": "REFUSAL",
+        "inconclusive": false,
+        "reason": "refusal signal (refusal field / stop_reason refusal)"
+      }
+    },
+    {
+      "case": "unification/matrix-structured-text",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "semantic structured-text per adapter"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "unification/matrix-structured-text",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_schema",
+        "signal": "semantic structured-text per adapter"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "unification/matrix-structured-text",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-RESPONSE-STRUCTURED-TEXT-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_schema",
+        "signal": "semantic structured-text per adapter"
+      },
+      "output": {
+        "category": "STRUCTURED_TEXT",
+        "inconclusive": false,
+        "reason": "JSON-parsable text under json_schema mode"
+      }
+    },
+    {
+      "case": "unification/matrix-tool-arguments",
+      "adapterId": "litellm-zai",
+      "fixtureId": "LITELLM-ZAI-RESPONSE-TOOL-ARGS-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_tool",
+        "signal": "semantic tool-arguments per adapter"
+      },
+      "output": {
+        "category": "TOOL_ARGUMENTS",
+        "inconclusive": false,
+        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
+      }
+    },
+    {
+      "case": "unification/matrix-tool-arguments",
+      "adapterId": "openai-node",
+      "fixtureId": "OPENAI-RESPONSE-TOOL-ARGS-01",
+      "input": {
+        "status": 200,
+        "envelope": "openai",
+        "mode": "json_tool",
+        "signal": "semantic tool-arguments per adapter"
+      },
+      "output": {
+        "category": "TOOL_ARGUMENTS",
+        "inconclusive": false,
+        "reason": "tool call(s) received (answer) with JSON-parsable arguments"
+      }
+    },
+    {
+      "case": "unification/matrix-tool-arguments",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "ANTHROPIC-JSONTOOL-HEADER-NEG-01",
+      "input": {
+        "status": 200,
+        "envelope": "anthropic",
+        "mode": "json_tool",
+        "signal": "semantic tool-arguments per adapter"
+      },
+      "output": {
+        "category": "TOOL_ARGUMENTS",
+        "inconclusive": false,
+        "reason": "tool call(s) received (json) with JSON-parsable arguments"
+      }
+    },
+    {
+      "case": "unification/same-500-envelope",
+      "adapterId": "litellm-zai",
+      "fixtureId": "SYNTH-500",
+      "input": {
+        "status": 500,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "HTTP 500 server_error, identical body"
+      },
+      "output": {
+        "category": "PROVIDER_ERROR",
+        "inconclusive": false,
+        "reason": "HTTP 500 provider server error (internal_error)"
+      }
+    },
+    {
+      "case": "unification/same-500-envelope",
+      "adapterId": "openai-node",
+      "fixtureId": "SYNTH-500",
+      "input": {
+        "status": 500,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "HTTP 500 server_error, identical body"
+      },
+      "output": {
+        "category": "PROVIDER_ERROR",
+        "inconclusive": false,
+        "reason": "HTTP 500 provider server error (internal_error)"
+      }
+    },
+    {
+      "case": "unification/same-500-envelope",
+      "adapterId": "vercel-ai-anthropic",
+      "fixtureId": "SYNTH-500",
+      "input": {
+        "status": 500,
+        "envelope": "error",
+        "mode": "json_schema",
+        "signal": "HTTP 500 server_error, identical body"
+      },
+      "output": {
+        "category": "PROVIDER_ERROR",
+        "inconclusive": false,
+        "reason": "HTTP 500 provider server error (internal_error)"
+      }
+    }
+  ],
+  "counts_by_category": {
+    "ADAPTER_PARSE_ERROR": 5,
+    "EXPLICIT_UNSUPPORTED": 4,
+    "HARNESS_ERROR": 9,
+    "INCOMPLETE": 10,
+    "JSON_OBJECT_TEXT": 10,
+    "PROVIDER_ERROR": 10,
+    "REFUSAL": 13,
+    "STRUCTURED_TEXT": 19,
+    "TOOL_ARGUMENTS": 9
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "schema_version": "provider-contract.mutation/v1",
+  "mutation_id": "OPENAI-SCHEMA-MODE-SWAP-01",
+  "adapter_id": "openai-node",
+  "base_fixture_id": "OPENAI-JSONSCHEMA-BASIC-01",
+  "mutation": "json-schema-to-json-object-swap",
+  "description": "OpenAI: response_format.type json_schema replaced by json_object and the json_schema block dropped.",
+  "basis": "capture-transform",
+  "transform": {
+    "op": "set-path",
+    "path": "$.requestBody.response_format",
+    "value": {
+      "type": "json_object"
+    }
+  },
+  "expected_finding_code": "MODE_SWAPPED",
+  "observation": {
+    "adapterId": "openai-node",
+    "fixtureId": "OPENAI-JSONSCHEMA-BASIC-01",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json"
+    },
+    "requestBody": {
+      "model": "gpt-4o-mini",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Answer with JSON."
+        }
+      ],
+      "response_format": {
+        "type": "json_object"
+      }
+    },
+    "responseStatus": 200,
+    "responseBody": {
+      "id": "chatcmpl-synth-01",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-4o-mini",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"answer\":\"yes\"}"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15
+      }
+    },
+    "normalizedResult": {
+      "content": "{\"answer\":\"yes\"}",
+      "refusal": null,
+      "finishReason": "stop",
+      "toolCalls": null
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "schema_version": "provider-contract.fixture/v1",
+  "fixture_id": "LITELLM-ZAI-JSONSCHEMA-STRICT-FALSE-01",
+  "adapter_id": "litellm-zai",
+  "mode": "json_schema",
+  "model_profile": "zai/glm-5.3",
+  "intent": {
+    "schemaName": "answer",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "answer"
+      ],
+      "additionalProperties": false
+    },
+    "strict": false
+  },
+  "expected": {
+    "capability": "CONDITIONAL",
+    "reason": "CONDITIONAL per ADR-001 (PROJECT_BOOK.md §3.3): for Z.AI json_schema the book allows either a supported tool fallback or an explicit unsupported outcome. Allowed resolutions: NATIVE_PASSTHROUGH (response_format forwarded intact), EMULATED_TOOL_FALLBACK (forced tool call), EXPLICIT_UNSUPPORTED (clear provider/SDK error). Silent parameter drop is a CONTRACT_VIOLATION in every case and is not an allowed resolution. T006 resolves which one the pinned litellm 1.112.1 actually produces; this fixture does not guess.",
+    "requestAssertions": [
+      {
+        "kind": "method-equals",
+        "value": "POST"
+      },
+      {
+        "kind": "path-equals",
+        "value": "/chat/completions"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.model",
+        "value": "glm-5.3",
+        "note": "litellm strips the zai/ provider prefix on the wire (observed in S0)"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.type",
+        "value": "json_schema"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.json_schema.name",
+        "value": "answer"
+      },
+      {
+        "kind": "body-path-equals",
+        "path": "$.response_format.json_schema.strict",
+        "value": false
+      },
+      {
+        "kind": "body-path-deep-equals",
+        "path": "$.response_format.json_schema.schema",
+        "value": {
+          "type": "object",
+          "properties": {
+            "answer": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "answer"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ],
+    "responseClass": "STRUCTURED_TEXT",
+    "expectedVerdict": "PASS"
+  },
+  "syntheticResponseId": "LITELLM-ZAI-STRUCTURED-TEXT-01"
+}

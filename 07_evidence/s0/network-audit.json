@@ -1,0 +1,22 @@
+{
+  "method": "in-process fetch log (Node adapters) + strace connect audit (wrapper, if available)",
+  "fetchLog": [
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:39265/v1/chat/completions"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:39265/v1/messages"
+    }
+  ],
+  "fetchExternalCount": 0,
+  "strace": {
+    "available": true,
+    "logPath": "/home/hatch/workspace/projects/P040-providercontract/07_evidence/s0/strace-connect.log",
+    "totalConnects": 7,
+    "nonLoopbackConnects": []
+  },
+  "externalHostnameHits": 0,
+  "externalRequests": 0
+}

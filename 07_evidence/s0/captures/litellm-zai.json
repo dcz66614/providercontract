@@ -1,0 +1,71 @@
+{
+  "adapterId": "litellm-zai",
+  "sdkName": "litellm",
+  "sdkVersion": "1.112.1",
+  "model": "zai/glm-5.3",
+  "capture": {
+    "sequence": 2,
+    "method": "POST",
+    "path": "/chat/completions",
+    "headers": {
+      "accept": "application/json",
+      "content-type": "application/json"
+    },
+    "otherHeaderNames": [
+      "accept-encoding",
+      "authorization",
+      "connection",
+      "content-length",
+      "host",
+      "user-agent",
+      "x-stainless-arch",
+      "x-stainless-async",
+      "x-stainless-lang",
+      "x-stainless-os",
+      "x-stainless-package-version",
+      "x-stainless-raw-response",
+      "x-stainless-read-timeout",
+      "x-stainless-retry-count",
+      "x-stainless-runtime",
+      "x-stainless-runtime-version"
+    ],
+    "body": {
+      "model": "glm-5.3",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Answer with JSON."
+        }
+      ],
+      "response_format": {
+        "type": "json_object"
+      }
+    },
+    "responseStatus": 200,
+    "responseBody": {
+      "id": "chatcmpl-s0-synthetic",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-4o-mini",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"answer\":\"yes\"}"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15
+      }
+    },
+    "receivedAtIso": "2026-12-04T07:28:41.989Z"
+  },
+  "parsedContent": "{\"answer\":\"yes\"}",
+  "finishReason": "stop",
+  "error": null
+}
