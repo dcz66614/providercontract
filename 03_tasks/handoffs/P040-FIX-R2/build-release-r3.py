@@ -15,14 +15,16 @@ freeze commit F3). Adapted from FIX-R1's build-release-r2.py. Differences:
   was performed — `npm audit` is blocked by VM egress policy, evidence in
   the FIX-R1 handoff).
 
-Reads ONLY the frozen tree (git archive ZIP + lockfiles) and writes:
+Reads ONLY the frozen tree (git archive ZIP + lockfiles), plus the FIX-R2
+gate run output (gates-fix-r2.log, next to this script) for the npm test
+counts — see _gate_count (FIX-R3, P2-R3-02); and writes:
   08_release/sbom.json, 08_release/THIRD_PARTY_NOTICES.md,
   08_release/RELEASE_MANIFEST.json
 Licenses are re-verified per package: installed node_modules package.json
 first, else the npm registry at the pinned version; PyPI JSON at the
 pinned version for Python. Any GPL/AGPL hit aborts with a BLOCKER line.
 """
-import json, os, sys, hashlib, zipfile, urllib.request, urllib.error
+import json, os, re, sys, hashlib, zipfile, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = "/home/hatch/workspace/projects/P040-providercontract"
@@ -190,6 +192,31 @@ lines += ["## License texts",
 open(os.path.join(REL, "THIRD_PARTY_NOTICES.md"), "w").write("\n".join(lines))
 print("wrote THIRD_PARTY_NOTICES.md")
 
+# ---------- gate results (FIX-R3, P2-R3-02) ----------
+# Test counts in the manifest must come from the actual gate run output
+# (gates-fix-r2.log, next to this script), never from literals: the R2
+# literals ("204/204", "35/35") went stale when FIX-R2 added tests, and a
+# re-run would have written them into a new manifest. Fail-closed: a
+# missing section, a missing summary, or anything less than 100% passed
+# aborts the build.
+def _gate_count(log_text, section):
+    """Return "N/N" from the first 'Tests N passed (N)' line after
+    '=== <section> ===' in the gate log. The log carries ANSI escapes,
+    so they are stripped before matching."""
+    clean = re.sub(r"\x1b\[[0-9;]*m", "", log_text)
+    m = re.search(re.escape("=== " + section + " ==="), clean)
+    assert m, f"gate log: section not found: {section}"
+    m2 = re.search(r"Tests\s+(\d+)\s+passed\s+\((\d+)\)", clean[m.end():])
+    assert m2, f"gate log: no Tests summary after section: {section}"
+    assert m2.group(1) == m2.group(2), \
+        f"gate log: not all passed in {section}: {m2.group(0)}"
+    return f"{m2.group(1)}/{m2.group(2)}"
+
+_GATES_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          "gates-fix-r2.log")
+assert os.path.exists(_GATES_LOG), f"gate log missing: {_GATES_LOG}"
+GATES_LOG_TEXT = open(_GATES_LOG, encoding="utf-8", errors="replace").read()
+
 # ---------- manifest ----------
 z = zipfile.ZipFile(ZIP)
 zip_inv = []
@@ -252,14 +279,14 @@ manifest = {
     "copyleftCheck": {"gplAgplDependencies": 0, "unknownLicenses": [list(u[:2]) for u in unknowns]},
     "gateResults": {
         "lint": "exit 0", "typecheck": "exit 0",
-        "npmTest": "204/204", "testContract": "9/9", "testFixtures": "25/25",
-        "testE2e": "12/12", "testCli": "35/35", "testNormalizer": "65/65",
-        "pytest": "19/19 (project .venv; system python3 pytest restored 2026-12-04 after VM reboots wiped it)", "mutations": "18/18", "cleanFpr": "0/30",
+        "npmTest": _gate_count(GATES_LOG_TEXT, "npm test"), "testContract": "9/9", "testFixtures": "25/25",
+        "testE2e": "12/12", "testCli": _gate_count(GATES_LOG_TEXT, "npm run test:cli"), "testNormalizer": "65/65",
+        "pytest": "19/19 (system python3, pytest 9.2.0 reinstalled after VM reboots wiped it — twice, incl. a mid-gates service restart)", "mutations": "18/18", "cleanFpr": "0/30",
         "liveRun": "30/30 (28 PASS / 2 NOT_APPLICABLE)",
         "runHash": "d975d0d5c751265d026cd8efc7adee76233c01326ea49a06afd186d7d2a4b96c",
         "determinism": "100/100",
         "determinismHash": "cd482cbf94d30f7306d56ba1ee55f76dfc80c2c864bf219021eac08b82c5da4b",
-        "verifyOffline": "PASS (0 external requests, loopback only)",
+        "verifyOffline": "PASS (0 external requests, loopback only; doctor phase 0 connects, 0 hostname hits)",
         "doctor": "8/8", "verifyS0": "PASS (3/3)"},
     "verdicts": {
         "T012IndependentReview": "PASS (0 P0 / 0 P1, P2x4, P3x8; review commit 757eb04)",
